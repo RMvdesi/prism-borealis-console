@@ -59,18 +59,21 @@ const wsName=h=>S((qs(h,`${T('project-header-label')},.${PP}proj-name`)||h)?.tex
 const iRD=(h,d,s,f)=>d||s||f()||ga(h,BR_MOT)==='off'||ga(h,BR_MOT)==='reduced'||ga(h,CS_MOT)==='off'||ga(h,CS_PM)==='performance'||ga(h,CS_PM)==='eco'||(!g1(h,CS_IGRM)&&ga(h,BR_MOT)!=='full'&&!RM_RE.test(S(ga(h,CS_MOT)))&&!!ok(()=>isFn(root.matchMedia)&&root.matchMedia('(prefers-reduced-motion: reduce)').matches));
 const wsId=h=>{for(let c=h,d=0;d<7&&c;d+=1,c=pOf(c)){for(const k of WS_ATTRS){const v=cleanId(ga(c,k));if(v)return v;}if(ga(c,TID)==='conversation-list-sidebar')break;}return'';};
 const inEx=(el,stop)=>{for(let c=el;c&&c!==stop;c=pOf(c))if(g1(c,OWNED)||hasC(c,SLOT_CLS)||hasC(c,'agy-row-actions')||hasC(c,'ag-br-kit-icon'))return true;return false;};
+const isNav=el=>!!el&&(S(el.tagName).toLowerCase()==='a'||ga(el,'href')!==null||S(ga(el,'role')).toLowerCase()==='link');
+const isProt=el=>isNav(el)||!!qs(el,'a[href]');
 function dWt(row){
 let kind='';const nodes=[];
 if(g1(row,PP_Q)||ga(row,DST_A)==='question')kind='question';
 if(g1(row,PP_W)||g1(row,PP_A)||ga(row,DST_A)==='approval'||ga(row,AG_ST)==='waiting')kind='approval';
 for(const el of qsa(row,WAIT_Q)){
-if(!el||g1(el,KIT_SVG)||g1(el,OWNED)||inEx(el,row))continue;
-const cls=S(ga(el,'class')||el.className),sig=`${ga(el,TID)||''} ${ga(el,AL)||''} ${ga(el,'title')||''} ${ga(el,AG_ST)||''} ${ga(el,DST_A)||''}`;
+if(!el||g1(el,KIT_SVG)||g1(el,OWNED)||isNav(el)||inEx(el,row))continue;
+const tag=S(el.tagName).toLowerCase(),al=S(ga(el,AL)),tt=S(ga(el,'title')),tid=S(ga(el,TID)),ag=S(ga(el,AG_ST)),ds=S(ga(el,DST_A)),tx0=tag!=='svg'&&!tid&&!ag&&!ds&&!hasC(el,'ag-prism-sb-amber')?S(el.textContent).trim():'';
+const cls=S(ga(el,'class')||el.className),sig=`${tid} ${tx0&&al.trim()===tx0?'':al} ${tx0&&tt.trim()===tx0?'':tt} ${ag} ${ds}`;
 const hit=/lucide-(?:circle-help|help-circle|message-circle-question)\b/i.test(cls)||W_QUES.test(sig)?'question':(hasC(el,'ag-prism-sb-amber')||/lucide-(?:shield-alert|shield-question|hand|bell-ring|alert-circle)\b/i.test(cls)||W_APPR.test(sig)?'approval':'');
-if(!hit)continue;
+if(!hit||qs(el,'a[href]'))continue;
 if(hit==='approval'||!kind)kind=hit;
 const p=el.parentElement;
-nodes.push(S(el.tagName).toLowerCase()==='svg'&&p&&p!==row&&!S(p.textContent).trim()&&!inEx(p,row)?p:el);
+nodes.push(tag==='svg'&&p&&p!==row&&!isProt(p)&&!S(p.textContent).trim()&&!inEx(p,row)?p:el);
 }
 return{kind,nodes};
 }
@@ -108,7 +111,8 @@ const isHome=()=>g1(de(),BR_HOME),isRed=()=>iRD(de(),deadF,sus,isSuspFn);
 const iNM=isFn(root.MutationObserver)&&/\[native code\]/.test(S(root.MutationObserver));
 const iCN=kp=>{const h=de();if(!h)return false;if(g1(h,CS_COL))return true;if(kp)return false;const sb=getSb(getSt());if(isB(sb?.isOpen)&&!iAM())return !sb.isOpen;return gf(gTb(),AEXP);};
 const mkObs=(el,o,fn)=>(isFn(root.MutationObserver)&&el?ok(()=>{const x=new root.MutationObserver(fn);x.observe(el,o);return x;}):null);
-const hideSp=el=>{if(!el)return;s1(el,REP_SP,1);sp(el,'display','none','important');repSp.add(el);};
+const hideSp=el=>{if(!el||isProt(el))return;s1(el,REP_SP,1);sp(el,'display','none','important');repSp.add(el);};
+const unhideSp=el=>{if(!el||!g1(el,REP_SP)||cl(el,SET_SEL))return;ra(el,REP_SP);sp(el,'display',null);repSp.delete(el);};
 const setT=(k,fn,ms,f)=>{if(deadF||(!f&&Tms[k]))return;if(Tms[k])root.clearTimeout?.(Tms[k]);if(!isFn(root.setTimeout)){Tms[k]=0;fn();return;}let dn=0;const id=root.setTimeout(()=>{dn=1;Tms[k]=0;if(!deadF)fn();},ms);Tms[k]=dn?0:id;};
 const tx=(e,v)=>{if(e)e.textContent=v;};
 const pRf=()=>{
@@ -185,8 +189,8 @@ const unreg =(e, tid, rec)=>{
 const r = rec || slots.get(tid)|| null;
 ok(()=>{if(e?.unregisterThread)e.unregisterThread(tid);else if(e){e.setThreadState?.(tid, 'idle');const x = e.entries?.get?.(tid);if(x){ok(()=> e.clearSettleTimer?.(x));x.canvas = x.ctx = x.slotEl = null;e.entries.delete(tid);}e.syncRafLoop?.();}});
 if(r?.slot){if(tipAnc === r.slot)hideTip();rm(r.slot);}
-if(r?.host)sRA(r.host, 'idle');
 slots.delete(tid);
+if(r?.host){sRA(r.host, 'idle');if(!dead(r.host)){const keep=n=>{for(const o of slots.values())if(o?.host&&(o.host===n||o.host.contains?.(n)))return true;return false;};if(!keep(r.host)){unhideSp(r.host);for(const x of qsa(r.host,`[${REP_SP}="1"]`))if(!keep(x))unhideSp(x);}}}
 };
 const ensureEng =()=>{
 if(eng || deadF)return eng;
