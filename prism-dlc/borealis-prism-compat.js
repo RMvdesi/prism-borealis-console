@@ -187,17 +187,17 @@ const vars=(p,s,pr='--')=>s.split('|').map((e)=>{const i=e.indexOf(':'),k=e.slic
 function mkPulse(L,pr){
 const p=pal(L,pr),mv=':is($Qqs,.bar>.chip){$k~z}';
 return imp(p,
-`:host,:host([data-pv-light="1"]){${vars(p,'ch:i2|mu:i3|f:i1|lb:i2|card:sf|bg:sf|cd:sf|ce:sf|c:sf|ct:cb|t:tr|b:$t|d:$t|sp:$t|ac:ac|em:ai|pv-tint:ri|g0:ac|wn:at|er:ci|ok:oi|s:k3|sh:k3|bf:none|br-ri:ri|br-ct:i1|br-s2:s2')}font-family:${FN_S}~;font-variant-numeric:tabular-nums~;max-width:100%~;min-width:0$!}`+
+`:host,:host([data-pv-light="1"]){${vars(p,'ch:i2|mu:i3|f:i1|lb:i2|card:sf|bg:sf|cd:sf|ce:sf|c:sf|ct:cb|t:tr|b:$t|d:$t|sp:$t|ac:ac|em:ai|pv-tint:ri|g0:ac|wn:at|er:ci|ok:oi|s:k3|sh:k3|bf:none|br-ri:ri|br-ct:i1|br-s2:s2')}--ui:${FN_S}~;font-family:${FN_S}~;font-variant-numeric:tabular-nums~;max-width:100%~;min-width:0$!}`+
 ':host([$2="warn"]){--pv-tint:^am;--g0:^am;--br-ri:^am;--br-ct:^at;--br-s2:^am}:host([$2="crit"]){--pv-tint:^cr;--g0:^cr;--br-ri:^cr;--br-ct:^ci;--br-s2:^cr}'+
 '$0{$xflex-wrap:nowrap~;~t2px~;min-width:0~;max-width:100%~;'+
 '&[data-br-folded="1"]::before{~kdisplay:inline-block~;$w4px~;$h4px~;$q$b^i3;$o.4~;~s4px~;~m$M}'+
-'>.chip$H{$x~m$w~ymin-width:0~;max-width:~z$h26px~;$p0 6px~;~t4px~;$m0~;$d$q$v$n$f$c^i2;~a11.5px~;~b1~;$j500~;~c-.005em~;$o1~;$e~zpointer-events:auto~;~o$k~i~;'+
+'>.chip$H{$x~m$w~ymin-width:0~;max-width:~z$h26px~;$p0 6px~;~t4px~;$m0~;$d$q$v$n$f$c^i2;~a11.5px~;~b1.45~;$j500~;~c-.005em~;$o1~;$e~zpointer-events:auto~;~o$k~i~;>*:not(#context-ring){~omax-width:~z}'+
 'strong{$j580~;$cinherit~;text-shadow:none$!}:is([data-i18n],.br-cl,.br-tk){$o.78~;$j480$!}.br-tk{$c^i3;~s2px$!}'+
 '&:is(~n,:focus-visible,$X){$b^hv;$c^i1;$n}&[$1="warn"]{$c^at}&[$1="crit"]{$b^cs;$c^ci;$d$n}}'+
 '>.chip::before{content:~z$N}>.chip[$3="1"]:not([data-br-first="1"]){$F~r7px~;&::before{~kdisplay:block~;~j~u-5px~;~x50%~;$w3px~;$h3px~;$q$b^i3;$o.44~;$etranslateY(-50%)~;$M}}'+
 '>~g[data-br-live="1"] #tps{$c^ai;$kcolor .24s ease$!}>~g[data-br-sp="1"] #tps::after{content:"/s";~a10.5px;$j500;$o.72;~r.5px}'+
 '>:is(.dot,.chip[$4="1"]),>.chip>*:is(.rounds,.sub-badge,.context-label,$Qcb,svg),>~g>span:last-child,>~f>:is(.cache-total,.dim),>~f[data-br-cl="1"] [data-i18n="cache"],>~f[data-br-fold-tok="1"] .br-tk,>~f[data-br-hc="1"]>:is(.br-cl,[data-i18n="cache"],#cache-rate),>~h[data-br-ttft="1"] :is([data-i18n="ttft"],#ttft-val){$N}'+
-'>$u #context-percent{display:inline~;max-width:~z$o1~;$e~z$m0~;$p0$!}'+
+'>$u #context-percent{display:inline~;$o1~;$e~z$m0~;$p0$!}>$u .route-mm$H{$x$o1~;$e~z$p0 3px~;~r2px~;pointer-events:auto$!}'+
 '>$u #context-ring{display:inline-block~;$F$w13px~;$h13px~;~m$r50%~;$O$n$a~z$e~z$bconic-gradient(var(--br-ri) $6,?rt 0)~;&::after{~k~jinset:2.4px~;$w~y$h~y$r50%~;$b^sf;$n}}'+
 '>$u:is(~n,:focus-visible,$X) #context-ring::after{$b^hv}}'+
 ':host([$2="crit"]) $0>$u #context-ring::after{$b^cs}'+
@@ -333,16 +333,18 @@ setA(sC,BL,okS&&st.live);
 }
 const tC=byK.ttft;
 if(tC){const ts=shortSec(byId(sr,'ttft-val')?.textContent);ensMir(doc,tC,'br-sh','strong',null,ts);setA(tC,'data-br-ttft',B(ts));}
-const w0=st.w||h.closest?.(FT_SEL)?.clientWidth||0,avail=w0>0?mx(62,w0-(w0<440?216:264)):9999;
-const ac=cs.filter(isOn),dr=new Set();let fT=!1,need=0;
-for(const c of ac){const k=ga(c,'data-card')||'';need+=k==='cache'?(hC?52:(CW.cache+(hasT?38:0))):(CW[k]||56);}
-if(need>avail&&hasT&&!hC&&isOn(cC)){fT=!0;need-=38;}
+const ft=h.closest?.(FT_SEL)||h.parentElement,w0=ft?.clientWidth||st.w||0;let o=0;
+if(ft?.children&&w0>0)for(const e of ft.children){const w=e!==h&&!e.hidden?e.offsetWidth:0;if(!w)continue;const c0=run(()=>root.getComputedStyle?.(e));if(/^[af]/.test(c0?.position||''))continue;if(N(c0?.flexGrow)>0){let s=0;for(const k of e.children||[]){const x=k.offsetWidth;if(x>0)s+=x+4;}if(s)o+=mn(w,s)+8;}else o+=w+8;}
+const avail=w0>0?mx(62,w0-(o>80?o+16:w0<440?216:264)):9999;
+const eC=cC&&hC&&!hasT?cC:null,act=(c)=>isOn(c)&&c!==eC,ac=cs.filter(act),dr=new Set(),cw=(k,t)=>k==='cache'?(hC?52:CW.cache+(t?38:0)):CW[k]||56;let fT=!1,need=0;
+for(const c of ac)need+=cw(ga(c,'data-card')||'',hasT);
+if(need>avail&&hasT&&!hC&&act(cC)){fT=!0;need-=38;}
 let left=ac.length;
-for(const k of DRP){if(need<=avail||left<=1)break;const c=byK[k];if(!c||!isOn(c))continue;dr.add(k);left-=1;need-=k==='cache'?(hC?52:CW.cache):(CW[k]||56);}
-const fd0=fT||dr.size>0,tier=!fd0?'full':(dr.has('five')||dr.has('week'))?(left<=1&&isOn(byK.context)?'min':'tight'):dr.has('cache')?'tight':'mid';
+for(const k of DRP){if(need<=avail||left<=1)break;if(!act(byK[k]))continue;dr.add(k);left-=1;need-=cw(k);}
+const H=(k)=>dr.has(k),fd0=fT||dr.size>0,tier=!fd0?'full':(H('five')||H('week'))?(left<=1&&act(byK.context)?'min':'tight'):H('cache')?'tight':'mid';
 setA(bar,BT,tier);setA(bar,BFD,fd0);if(cC)setA(cC,BFT,fT);
 let f1=!0;
-for(const c of cs){const k=ga(c,'data-card')||'',fd=dr.has(k),vis=isOn(c)&&!fd;setA(c,BD,fd);setA(c,BV,vis);setA(c,BF,vis&&f1);if(vis)f1=!1;}
+for(const c of cs){const fd=H(ga(c,'data-card')||'')||c===eC,vis=act(c)&&!fd;setA(c,BD,fd);setA(c,BV,vis);setA(c,BF,vis&&f1);if(vis)f1=!1;}
 }
 const clrPulse=(h,sr,st)=>run(()=>{
 cTm(st?.lT);if(st)st.lT=0;rmA(h,CL);

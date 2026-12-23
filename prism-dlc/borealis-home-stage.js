@@ -263,7 +263,7 @@ const loadUrl=(rel)=>(!eas?Promise.reject(new Error('no_asset_loader')):!rec?eas
 try{
 eo=oE.createBorealisOrbHost({orbCanvas:ui.oc,whipCanvas:ui.wc,initialSkin:skinId,initialBgHex:spec.baseBg,initialRimTint:spec.rimTint,initialRimStrength:spec.rimStrength,initialSuspended:susp,loadAssetUrl:loadUrl,
 onReady(){if(dead||!eo)return;oRdy=true;oHeal=false;const cur=cS();red=isRed();eo.setReducedMotion?.(red);if(skinId)setSk(skinId,1,0,0);eo.setBgHex?.(cur.baseBg,true,false);eo.setRimTint?.(cur.rimTint,cur.rimStrength,true);sWh();if(!doc?.hidden&&isLive()){if(susp)p1(eo);else pntO();showCv(ui.oc);showCv(ui.wc);}sDk();},
-onSkinChange:()=>{sWh();sDk();},onTiltChange:(v)=>sa(ui.or,'data-visible',!!v),onRetreatChange:(v)=>sa(ui.hh,'data-retreating',!!v)});
+onSkinChange:()=>{sWh();sDk();},onTiltChange:(v)=>sa(ui.or,'data-visible',!!v)});
 eo?.setReducedMotion?.(red);
 }catch{eo=null;}
 }

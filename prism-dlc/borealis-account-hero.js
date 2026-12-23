@@ -269,7 +269,7 @@ return null;
 function createAccountHeroController(doc, opts = {}) {
 let dead = false, hEl = null, qEl = null, qTitle = null, qBadge = null, qSub = null, qBody = null;
 let avBox = null, nmEl = null, emEl = null, mtEl = null, plEl = null, plTxt = null;
-let badUrl = '', lKey = '', lQKey = '', lSp = '', lPol = 'dark', susp = false, obs = null, oRoot = null, moT = 0, dfT = 0, dfT2 = 0, paT = 0, spAv = null, spOg = null;
+let badUrl = '', lKey = '', lQKey = '', lSp = '', lPol = 'dark', susp = false, obs = null, oRoot = null, moT = 0, dfT = 0, dfT2 = 0, dfT3 = 0, paT = 0, spAv = null, spOg = null;
 let navPill = null, navHost = null, pillVis = false, lastNavKey = '', lastNavTop = 0, paEl = null, paRaf = 0, npRaf = 0;
 const tSo = new Set(), tCd = new Set(), tPr = new Set(), tHd = new Set(), tHs = new Set(), tTw = new Set(), tTg = new Set(), lsns = [], gLsns = [], gTs = new Set();
 const dbg = { active: false, mounted: false, quotaMounted: false, mercuryActive: false, tileGroups: 0, lastPaneDir: '', hiddenPrivacy: false, hasAvatarImg: false, nameMasked: false, planLabel: '', signOutTagged: false, profileCardTagged: false, observerActive: false };
@@ -447,9 +447,12 @@ navPill = mk(doc, 'span', 'ag-br-sm-nav-pill');
 sa(navPill, OWNED, '1'); sa(navPill, 'aria-hidden', 'true'); sa(navPill, 'data-testid', 'borealis-settings-nav-pill');
 }
 if (navPill.parentNode !== host) safe(() => host.appendChild(navPill));
-const top = r1(ar.top - hr.top + (host.scrollTop || 0));
-const left = r1(ar.left - hr.left + (host.scrollLeft || 0));
-const w = r1(ar.width), h = r1(ar.height);
+const sx = (host.offsetWidth > 0 && hr.width > 0 && hr.width / host.offsetWidth > 0.25) ? (hr.width / host.offsetWidth) : 1;
+const sy = (host.offsetHeight > 0 && hr.height > 0 && hr.height / host.offsetHeight > 0.25) ? (hr.height / host.offsetHeight) : 1;
+const top = r1((ar.top - hr.top) / sy + (host.scrollTop || 0));
+const left = r1((ar.left - hr.left) / sx + (host.scrollLeft || 0));
+const w = r1(act.offsetWidth > 0 ? act.offsetWidth : (ar.width / sx));
+const h = r1(act.offsetHeight > 0 ? act.offsetHeight : (ar.height / sy));
 const key = `${ga(act, 'data-testid') || ''}|${headText(act)}`;
 const changed = Boolean(lastNavKey && key && key !== lastNavKey);
 const useInst = !pillVis || paused();
@@ -501,6 +504,7 @@ const unbind = () => {
 if (moT) { safe(() => root.clearTimeout?.(moT)); moT = 0; }
 if (dfT) { safe(() => root.clearTimeout?.(dfT)); dfT = 0; }
 if (dfT2) { safe(() => root.clearTimeout?.(dfT2)); dfT2 = 0; }
+if (dfT3) { safe(() => root.clearTimeout?.(dfT3)); dfT3 = 0; }
 if (obs) { safe(() => obs.disconnect()); obs = null; }
 oRoot = null;
 off(lsns);
@@ -659,6 +663,8 @@ if (!dfT2) { dfT2 = root.setTimeout(() => { dfT2 = 0; if (!dead) sync(lPol, susp
 };
 on(lsns, tg, 'click', imm, true);
 on(lsns, tg, 'change', imm, false);
+on(lsns, tg, 'animationend', (e) => { if (!dead && (!e || e.target === tg)) sync(lPol, susp); }, false);
+if (typeof root.setTimeout === 'function') { dfT3 = root.setTimeout(() => { dfT3 = 0; if (!dead) sync(lPol, susp); }, 380); safe(() => dfT3?.unref?.()); }
 const onQ = () => { if (!dead && dbg.mounted) sync(lPol, susp); };
 for (const ev of ['ag-prism-usage-updated', 'ag-br:quota-snapshot', 'ag-br-quota-updated']) on(lsns, root, ev, onQ, false);
 if (typeof root.MutationObserver === 'function') {

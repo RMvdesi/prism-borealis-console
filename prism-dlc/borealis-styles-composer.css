@@ -262,9 +262,9 @@ z-index:2147483000;width:328px;gap:5px;transition:visibility 0ms linear .14s;&[d
 .ag-br-mp-sheet-top,.ag-br-mp-sheet-bot{
 background-color:var(--b-sf)!important;border:0!important;outline:0;box-shadow:var(--cmsh);display:flex;flex-direction:column;transform-origin:18% 100%;opacity:0;transition:opacity .12s var(--b-eo),transform .13s var(--b-eo)}
 .ag-br-mp-sheet-top{
-position:relative;border-radius:20px 20px 10px 10px;padding:9px 8px;gap:1px;max-height:364px;overflow-y:auto;transform:translateY(10px) scale(.95)}
+position:relative;z-index:1;border-radius:20px 20px 10px 10px;padding:9px 8px;gap:1px;max-height:364px;overflow-y:auto;transform:translateY(10px) scale(.95)}
 .ag-br-mp-sheet-bot{
-border-radius:10px 10px 20px 20px;padding:10px 12px 12px;gap:8px;transform:translateY(12px) scale(.95)}
+position:relative;z-index:2;border-radius:10px 10px 20px 20px;padding:10px 12px 12px;gap:8px;transform:translateY(12px) scale(.95)}
 .ag-br-mp-pool-head,.ag-br-orch-head,.ag-br-mp-effort-head{
 display:flex;align-items:center;justify-content:space-between;user-select:none}
 .ag-br-mp-pool-quota,.ag-br-mp-row-left,.ag-br-mp-row-right,.ag-br-mp-chevron,.ag-br-mp-check,.ag-br-mp-effort-seg,.ag-br-mp-effort-locked-overlay{
