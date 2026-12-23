@@ -268,9 +268,10 @@ test('Issue 2: settings scrollbar aligns flush, all overlay scrollbars unify, an
   assert.equal(/width:\s*9px/.test(sbBlock), false, 'vertical overlay-scrollbar must not clamp width to 9px');
   assert.equal(/height:\s*9px/.test(sbBlock), false, 'horizontal overlay-scrollbar must not clamp height to 9px');
   assert.match(sbBlock, /&\[data-orientation="vertical"\]\{--w:3\.5px;/, 'vertical scrollbar rule must cover inline and fixed scrollbars');
+  assert.match(sbBlock, /&\[data-orientation="horizontal"\]\{--h:3\.5px;\[data-testid\$="-scrollbar-thumb"\]\{min-width:28px;height:var\(--h\)!important;opacity:\.28!important\}\}/, 'horizontal scrollbar resting opacity must match vertical .28');
   assert.match(css, /\[data-ag-cs-settings-nav="1"\],\[data-testid="settings-sidebar"\]\{padding:0!important;/, 'settings sidebar outer container must remove 20px shell padding');
-  assert.match(css, /\[data-testid="settings-sidebar"\]\{>div:first-child\{padding-inline:2px 4px!important;/, 'settings sidebar inner scroller must carry compact inset');
-  assert.match(css, />div:last-child:not\(:first-child\)\{padding:8px 10px 10px!important;/, 'account footer padding must skip single-child scroller');
+  assert.match(css, /\[data-testid="settings-sidebar"\]\{>div:first-of-type\{padding-inline:2px 4px!important;/, 'settings sidebar inner scroller must use first-of-type with compact inset');
+  assert.match(css, />div:last-of-type:not\(:first-of-type\)\{padding:8px 10px 10px!important;/, 'account footer padding must use last-of-type to stay immune to appended navPill span');
 
   // Runtime check on createAccountHeroController syncMercuryNav under scale(0.965)
   const { MiniEl, document } = createMiniDom();
@@ -410,6 +411,69 @@ test('Issue 3: pulse-bar restores --ui font, prevents vertical clipping, guards 
   cacheTotal.textContent = '12.4K';
   ctrl.sync('dark', false);
   assert.equal(cacheChip.getAttribute('data-br-vis'), '1', 'cache chip must re-appear once real token count arrives');
+  ctrl.destroy();
+});
+
+test('Issue 3b: nested pulse-bar skips self/ancestors, absolute overlays, and empty flex-1 spacers', () => {
+  const { MiniEl, document } = createMiniDom();
+  const footer = new MiniEl('div');
+  footer.className = 'agy-composer-footer';
+  footer.clientWidth = 480;
+
+  const leftGrow = new MiniEl('div');
+  leftGrow._computed = { position: 'relative', flexGrow: '1', overflowY: 'visible' };
+  leftGrow.offsetWidth = 300;
+  const modelBtn = new MiniEl('button');
+  modelBtn.offsetWidth = 90;
+  const absChild = new MiniEl('div');
+  absChild._computed = { position: 'absolute', flexGrow: '0', overflowY: 'visible' };
+  absChild.offsetWidth = 260;
+  const emptySpacer = new MiniEl('div');
+  emptySpacer._computed = { position: 'relative', flexGrow: '1', overflowY: 'visible' };
+  emptySpacer.offsetWidth = 220;
+  leftGrow.appendChild(modelBtn);
+  leftGrow.appendChild(absChild);
+  leftGrow.appendChild(emptySpacer);
+
+  const wrapper = new MiniEl('div');
+  wrapper._computed = { position: 'relative', flexGrow: '0', overflowY: 'visible' };
+  wrapper.offsetWidth = 260;
+  const host = new MiniEl('div');
+  host.id = 'ag-prism-pulse-bar';
+  host.offsetWidth = 240;
+  const sr = new MiniEl('div');
+  host.shadowRoot = sr;
+  const bar = new MiniEl('div');
+  bar.className = 'bar';
+  sr.appendChild(bar);
+  for (const card of ['five', 'week', 'context']) {
+    const c = new MiniEl('div');
+    c.className = 'chip';
+    c.setAttribute('data-card', card);
+    bar.appendChild(c);
+  }
+  wrapper.appendChild(host);
+  footer.appendChild(leftGrow);
+  footer.appendChild(wrapper);
+  document.body.appendChild(footer);
+
+  const win = {
+    document,
+    getComputedStyle: (el) => el._computed || { position: 'static', flexGrow: '0', overflowY: 'visible' },
+    setTimeout: () => 1,
+    clearTimeout() {},
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  win.window = win;
+  win.globalThis = win;
+  vm.runInNewContext(readDlc('borealis-prism-compat.js'), win);
+  const ctrl = win.__agPrismBorealisModules.createPrismCompatController(document);
+  ctrl.sync('dark', false);
+
+  // Occupied width = only modelBtn(90+4)+8 = 102 -> avail = 480 - (102+16) = 362 >= 172 (five+week+context)
+  assert.equal(bar.getAttribute('data-br-tier'), 'full', 'wrapped host must not count itself, absolute children, or empty flex-1 spacers');
+  assert.equal(bar.getAttribute('data-br-folded'), null, 'wide enough nested footer must not prematurely fold');
   ctrl.destroy();
 });
 
