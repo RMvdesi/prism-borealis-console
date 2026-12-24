@@ -129,10 +129,19 @@ class MiniEl {
   }
   appendChild(ch) {
     if (!ch) return ch;
-    ch.remove();
+    ch.remove?.();
     ch.parentNode = this;
     ch.parentElement = this;
     this.children.push(ch);
+    return ch;
+  }
+  removeChild(ch) {
+    const i = this.children.indexOf(ch);
+    if (i >= 0) {
+      this.children.splice(i, 1);
+      ch.parentNode = null;
+      ch.parentElement = null;
+    }
     return ch;
   }
   insertBefore(ch, ref) {
@@ -785,4 +794,130 @@ test('hotfix regression: borealis-client runs scoped qPS, setHomePreset, and ste
   // 4) bus-router destroy() source reset check
   const destroySlice = busJs.slice(busJs.indexOf('destroy() {'));
   assert.ok(destroySlice.includes('exitRetry.pop = 0;'), 'bus-router destroy() must reset exitRetry.pop = 0');
+});
+
+test('[TH-005] dual-track: official __agPrismThemePackSetPref RPC + currentThemePrefs merge vs standalone patch-batch fallback', () => {
+  const clientJs = readDlc('borealis-client.js');
+  const qsJs = readDlc('borealis-quick-settings.js');
+  const dockJs = readDlc('borealis-dock-themes-slot.js');
+
+  const runTrack = (withOfficialRpc) => {
+    const doc = makeMiniDoc();
+    Object.defineProperty(doc.documentElement.attributes, Symbol.iterator, {
+      value() {
+        return [...Map.prototype.entries.call(this)].map(([name, value]) => ({ name, value }))[Symbol.iterator]();
+      },
+    });
+    const lsMap = new Map();
+    const rpcCalls = [];
+    const settingCalls = [];
+    const slotEl = new MiniEl('div');
+    doc.body.appendChild(slotEl);
+
+    const win = {
+      document: doc,
+      innerWidth: 1280,
+      innerHeight: 800,
+      localStorage: {
+        getItem: (k) => (lsMap.has(k) ? lsMap.get(k) : null),
+        setItem: (k, v) => lsMap.set(String(k), String(v)),
+        removeItem: (k) => lsMap.delete(String(k)),
+      },
+      setTimeout: () => 1,
+      clearTimeout() {},
+      setInterval: () => 1,
+      clearInterval() {},
+      requestAnimationFrame: () => 1,
+      cancelAnimationFrame() {},
+      addEventListener() {},
+      removeEventListener() {},
+      dispatchEvent() {},
+      matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+      MutationObserver: class { observe() {} disconnect() {} },
+      __agPrismSetting: (raw) => settingCalls.push(JSON.parse(raw)),
+      ...(withOfficialRpc ? { __agPrismThemePackSetPref: (tid, patch) => rpcCalls.push([tid, patch]) } : {}),
+    };
+    win.window = win;
+    win.globalThis = win;
+    const ctx = vm.createContext(win);
+
+    vm.runInContext(clientJs, ctx, { filename: 'borealis-client.js' });
+    vm.runInContext(qsJs, ctx, { filename: 'borealis-quick-settings.js' });
+    vm.runInContext(dockJs, ctx, { filename: 'borealis-dock-themes-slot.js' });
+
+    const api = win.__agPrismBorealis;
+    const initRes = api.init({
+      borealisHomePreset: 'deep_night',
+      themeOverride: 'dark',
+      motionLevel: 'off',
+      cssText: '/*th005*/',
+      themePrefs: {
+        borealis: {
+          orbSkin: 'aurora',
+          mastheadClockMode: 'stacked',
+          readingScale: 110,
+          soundEnabled: true,
+        },
+      },
+      ...(withOfficialRpc ? {
+        currentThemePrefs: {
+          orbSkin: 'mint_sky',
+          lastMotion: 'ultra',
+          soundEnabled: false,
+        },
+      } : {}),
+    });
+    assert.equal(initRes.ok, true);
+    const hydratedAudioAttr = doc.documentElement.getAttribute('data-ag-br-audio');
+    const hydratedLastMotion = lsMap.get('ag-br-last-motion');
+
+    const mods = win.__agPrismBorealisModules;
+    const qsCtrl = mods.createQuickSettingsController(doc, {});
+    qsCtrl.setReadingScale(120, true);
+
+    const dockApi = win.__agPrismThemeDockSlots.borealis;
+    const mountedDock = dockApi.mount(slotEl, { document: doc });
+    const audBtn = slotEl.querySelectorAll('button').find((b) => (b._listeners.get('click') || []).length > 0 && /audio/i.test(String(b.getAttribute('data-testid') || '')));
+    assert.ok(audBtn, 'dock slot must mount real audio button');
+    for (const fn of audBtn._listeners.get('click') || []) fn({ preventDefault() {}, stopPropagation() {} });
+
+    const res = {
+      ls: Object.fromEntries(lsMap),
+      hydratedAudioAttr,
+      hydratedLastMotion,
+      audioAttr: doc.documentElement.getAttribute('data-ag-br-audio'),
+      rpcCalls,
+      settingCalls,
+    };
+    mountedDock?.destroy?.();
+    qsCtrl.destroy();
+    api.destroy();
+    return res;
+  };
+
+  // Official Prism [TH-005] RPC track: currentThemePrefs overrides conflicts while merging sibling keys
+  const prism = runTrack(true);
+  assert.equal(prism.ls['borealis:v4:skin'], 'mint_sky', 'currentThemePrefs must take precedence on orbSkin');
+  assert.equal(prism.ls['ag_br_masthead_clock_mode_v1'], 'stacked', 'sibling key from themePrefs.borealis must stay merged');
+  assert.equal(prism.hydratedLastMotion, 'ultra', 'currentThemePrefs.lastMotion must hydrate');
+  assert.equal(prism.hydratedAudioAttr, 'off', 'currentThemePrefs.soundEnabled=false must win over themePrefs.borealis.soundEnabled=true');
+  assert.equal(prism.audioAttr, 'on', 'dock audio click must toggle hydrated off -> on');
+  assert.ok(prism.rpcCalls.some(([tid, p]) => tid === 'borealis' && p.readingScale === 120), 'QS readingScale must route to __agPrismThemePackSetPref');
+  assert.ok(prism.rpcCalls.some(([tid, p]) => tid === 'borealis' && p.soundEnabled === true), 'dock audio click must route toggled soundEnabled=true to __agPrismThemePackSetPref');
+  assert.equal(prism.settingCalls.length, 0, 'official RPC track must not fall back to bare patch-batch writes');
+
+  // Standalone fallback track: patch-batch keeps top-level soundEnabled synced with themePrefs.borealis
+  const standalone = runTrack(false);
+  assert.equal(standalone.ls['borealis:v4:skin'], 'aurora');
+  assert.equal(standalone.hydratedAudioAttr, 'on');
+  assert.equal(standalone.audioAttr, 'off', 'dock audio click must toggle hydrated on -> off');
+  assert.equal(standalone.rpcCalls.length, 0);
+  assert.ok(
+    standalone.settingCalls.some((c) => c.action === 'patch-batch' && c.entries?.themePrefs?.borealis?.readingScale === 120),
+    'standalone QS readingScale must fall back to patch-batch'
+  );
+  assert.ok(
+    standalone.settingCalls.some((c) => c.action === 'patch-batch' && c.entries?.soundEnabled === false && c.entries?.themePrefs?.borealis?.soundEnabled === false),
+    'standalone dock audio fallback must sync top-level soundEnabled=false and themePrefs.borealis.soundEnabled=false'
+  );
 });

@@ -104,10 +104,10 @@
       "borealis-bus-router.js": "ff3f077c69e92527a93f9035ad8dd6ab157d1cedbd6fa239f7b9c5f298e245d9",
       "borealis-celebrate-fx.js": "020404944645738674941028698594e152458b02e15d940fd6f4bbf04c6e3328",
       "borealis-ceramic-audio.js": "fd523ac985fc4d7fd840f5ba199a5244b32dcd6f2f261259afefcc42d67a254c",
-      "borealis-client.js": "6af8d2d4d9813b4709931aa7e49b0703d9c0f2e35cf19a93ad421b5dbeab12a6",
+      "borealis-client.js": "384229a263be725267153e1564737f574f2c992170a558c343c313a7ce9a9b6d",
       "borealis-composer-attachments.js": "11f53f7cef73d7b971f592e33a309588cbd841c369d49d88b4b03a95455f6212",
       "borealis-conversation-fx.js": "a0ab545c6a16495e87555c65f1ce510d86d3f0043d46b8c75dfdd7efe2a78331",
-      "borealis-dock-themes-slot.js": "14be32588293328effd1d390e59e9f736b2cd93dc0ec0eae80b866b181e50405",
+      "borealis-dock-themes-slot.js": "1b9f92422a596558937a3d4e7e6dfd47c90ab6408955dc94a07712a7f624901e",
       "borealis-home-living.js": "cbceeb8bf0c1812ff2c9acefdee215598bf43326b18f6c8d7ad84ff4af4a967c",
       "borealis-home-popovers.js": "9e659495dddf7017bc072af0e84433de8041ed364f5cd444a6ccf2bb0adece86",
       "borealis-home-stage.js": "63c069ce0e31e07420ee10b19ed3aea3d12d3d528c70f49297100af02b3c2385",
@@ -117,7 +117,7 @@
       "borealis-model-fiber.js": "b84220f0fff0e269205359af757ef5988b2bf2a8caf76ea0d2bd78369632e955",
       "borealis-model-picker.js": "f9a14e0e127b2148c2d54a14e0c6cbd66a3e101656dd81bea81ccb409b186755",
       "borealis-prism-compat.js": "ba36d2e9a225129493ae4d1e42c2082dc99cd3ef64fb914890068c4872d7baff",
-      "borealis-quick-settings.js": "fe9976b486ca621447a386f6e764c47a8c206fd6ae180204037bd488b350634c",
+      "borealis-quick-settings.js": "7888fb0d5ef1b87f0df9307f5213977077c6c30816e0ab0ced30028aa5341afd",
       "borealis-session-masthead.js": "7b79fa8cd0f1d52559830c8276635e39f29566e0c05ff89fc9af72ba4f390f4b",
       "borealis-styles-composer.css": "22e5a9c2d4d8f66dd76c6546ffae6b542a0415cb9e1b60f842f7a10d59790f48",
       "borealis-styles-home.css": "8428c5f931861068c4f0080ca3ab2dc5d31650fc143c5127133bea05e908a3e3",
@@ -141,6 +141,6 @@
     },
     "sigAlg": "ed25519",
     "sigVersion": 2,
-    "signature": "PzwDxGw5h1EsVGyDssZ5Jyaj0xe+BmsrLfwdJR9mDZRxVDuIRsd/xoDPNKRoWYDNCJqd2Eb8o97dvG1zvlNVCw=="
+    "signature": "sPzrZyNi7dYsKUzz1Y2Tv96mUqqsuhUJSC8VV7aKHhkSqUQUc4AaRS5/vKDv5kSQP4MugWsxW3Va3n1qgJwfAA=="
   }
 }

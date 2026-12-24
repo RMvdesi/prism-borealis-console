@@ -239,13 +239,14 @@ const readPr=()=>{try{const sv=root.localStorage?.getItem?.(PR_KEY);if(PRESETS.h
 const savePr=(p)=>{if(!PRESETS.has(p))return;try{root.localStorage?.setItem?.(PR_KEY,p);}catch{}};
 const patchSet=(e)=>{if(!isF(root.__agPrismSetting))return false;try{root.__agPrismSetting(JSON.stringify({action:'patch-batch',entries:e}));return true;}catch{return false;}};
 const PF_TB=[['orbSkin','borealis:v4:skin',/^(classic|aurora|mint_sky|amber_gold)$/],['homeClockShape','borealis:v4:home-clock-shape',/^(Cookie7Sided|Clover4Leaf|Square)$/],['homeClockMode','borealis:v4:home-clock-mode',/^(digital|analog)$/],['mastheadClockMode','ag_br_masthead_clock_mode_v1',/^(analog|stacked)$/],['readingScale','borealis:v4:reading-scale',/^(90|100|110|120)$/]];
+const isB=(v)=>typeof v==='boolean',rdBp=(c)=>{const a=isO(c?.themePrefs?.borealis)?c.themePrefs.borealis:null,b=isO(c?.currentThemePrefs)?c.currentThemePrefs:null;return a&&b?{...a,...b}:(b||a);};
 const wLs=(k,v)=>{try{root.localStorage?.setItem?.(k,String(v));}catch{}};
-const pBP=(p)=>isO(p)&&patchSet({...(typeof p.soundEnabled==='boolean'?{soundEnabled:p.soundEnabled}:{}),themePrefs:{borealis:p}});
-const pfKey=(c)=>{try{return JSON.stringify([typeof c?.soundEnabled==='boolean'?c.soundEnabled:null,isO(c?.themePrefs?.borealis)?c.themePrefs.borealis:null]);}catch{return'';}};
+const pBP=(p)=>{if(!isO(p))return false;const sp=root.__agPrismThemePackSetPref;if(isF(sp)){try{sp('borealis',p);return true;}catch{}}return patchSet({...(isB(p.soundEnabled)?{soundEnabled:p.soundEnabled}:{}),themePrefs:{borealis:p}});};
+const pfKey=(c)=>{try{return JSON.stringify([isB(c?.soundEnabled)?c.soundEnabled:null,rdBp(c)]);}catch{return'';}};
 function hyPf(d,c){
-const bp=isO(c?.themePrefs?.borealis)?c.themePrefs.borealis:null;
+const bp=rdBp(c);
 if(bp){for(const[k,lk,re]of PF_TB){const v=bp[k];if((typeof v==='string'||typeof v==='number')&&re.test(String(v)))wLs(lk,v);}const lm=nmT(lc(bp.lastMotion));if(lm==='subtle'||lm==='standard'||lm==='ultra'){root.__agBrLastMotion=lm;wLs('ag-br-last-motion',lm);}}
-const s=typeof bp?.soundEnabled==='boolean'?bp.soundEnabled:(typeof c?.soundEnabled==='boolean'?c.soundEnabled:null);
+const s=isB(bp?.soundEnabled)?bp.soundEnabled:(isB(c?.soundEnabled)?c.soundEnabled:null);
 if(s!==null){wLs('ag-br-ceramic-audio',s?'on':'off');sa(de(d),'data-ag-br-audio',s?'on':'off');}
 return bp;
 }
@@ -473,8 +474,8 @@ preset=pr;mT=tier;tFps=fps;bSav=bat;pSig=npf;
 if(pm){if(ga(h,AT_PM)==null)ownPm=true;sa(h,AT_PM,pm);}
 sa(h,'data-ag-theme-id','borealis');sa(h,AT_PRE,pr);sa(h,AT_POL,initPol);sa(h,AT_MOT,mT);sa(h,AT_FPS,tFps);sa(h,AT_BAT,bSav);
 mOff=tier==='off'||iMAO(doc);
-c0={...cfg,borealisHomePreset:pr,motionLevel:tier,targetFps:fps,batterySaver:bat};
-const bp=hyPf(doc,c0);
+const bp=hyPf(doc,cfg);
+c0={...cfg,borealisHomePreset:pr,motionLevel:tier,targetFps:fps,batterySaver:bat,...(bp?{themePrefs:{...(isO(cfg.themePrefs)?cfg.themePrefs:{}),borealis:bp}}:{})};
 if(!st){st=doc.createElement('style');st.id=CSS_ID;sa(st,OWN,'1');(doc.head||h).appendChild(st);}
 if(!bRt&&isF(gM()?.createBusRouter))bRt=gM().createBusRouter(doc,{onRouteTransitionStart:(ms)=>{aUnt=Math.max(aUnt,now()+ms);}});
 aCs(doc,st,cfg.cssText??root.__agPrismBorealisCss);
@@ -502,7 +503,7 @@ dead=true;status='destroyed';dbgRun=null;lastRun=false;
 ct(rTimer);rTimer=rTimerAt=0;ct(pTm);pTm=0;ct(vtST);vtST=0;ct(vtSynT);vtSynT=0;pVtS=null;vtF=false;
 ct(tfTimer);tfTimer=0;rTF();tfHook=false;pPr=null;pLk=null;
 if(wdTimer){root.clearInterval?.(wdTimer);wdTimer=0;}
-if(fRaf&&isF(root.cancelAnimationFrame)){try{root.cancelAnimationFrame(fRaf);}catch{}}
+try{caf(fRaf);}catch{}
 fRaf=0;pMask=0;pFull=false;pSc.clear();fPend=false;fSc.clear();lastCss='';pSig='';
 for(const o of obs)o.disconnect?.();obs.clear();
 for(const[tg,nm,fn,op]of lsns)tg.removeEventListener?.(nm,fn,op);lsns.length=0;

@@ -65,6 +65,7 @@ const isAudioOn = () => (isFn(root.__agBrAudio?.isEnabled) ? Boolean(ok(() => ro
 const playSfx = (kind) => ok(() => root.__agBrAudio?.play?.(kind));
 const runReveal = (origin, fn) => { if (isFn(root.__agBrAnchorReveal)) ok(() => root.__agBrAnchorReveal(origin, fn)); else fn(); };
 const persist = (entries) => (isFn(opts?.persistSettingBatch) ? opts.persistSettingBatch(entries) : (isFn(root.__agPrismSetting) ? !!ok(() => (root.__agPrismSetting(JSON.stringify({ action: 'patch-batch', entries })), 1)) : false));
+const persistPref = (patch) => (isFn(mods.patchBorealisPrefs) ? mods.patchBorealisPrefs(patch) : persist({ ...(typeof patch?.soundEnabled === 'boolean' ? { soundEnabled: patch.soundEnabled } : {}), themePrefs: { borealis: patch } }));
 const addL = (t, ev, fn, cap) => { if (t?.addEventListener) { t.addEventListener(ev, fn, cap); lsns.push([t, ev, fn, cap]); } };
 const clrNav = () => { for (const id of navT) ok(() => root.clearTimeout?.(id)); navT.clear(); };
 const clrScr = () => { if (scrT) { ok(() => root.clearTimeout?.(scrT)); scrT = 0; } if (scrRaf) { ok(() => root.cancelAnimationFrame?.(scrRaf)); scrRaf = 0; } };
@@ -108,7 +109,7 @@ return { name: name || 'Antigravity', sub: fbSub, avatarUrl: '', initial: (name 
 const applyScale = (sc) => { const h = de(doc); if (!h) return; const v = String(sc / 100);
 if (h.style?.getPropertyValue?.('--v4-reading-scale') !== v) sp(h, '--v4-reading-scale', v);
 if (ga(h, SCALE_ATTR) !== String(sc)) sa(h, SCALE_ATTR, sc); };
-const setReadingScale = (nx, save = true) => { scVal = SCALES.includes(Number(nx)) ? Number(nx) : 100; applyScale(scVal); ok(() => root.localStorage?.setItem?.(SCALE_KEY, String(scVal))); if (save !== false) persist({ themePrefs: { borealis: { readingScale: scVal } } }); renderState(); };
+const setReadingScale = (nx, save = true) => { scVal = SCALES.includes(Number(nx)) ? Number(nx) : 100; applyScale(scVal); ok(() => root.localStorage?.setItem?.(SCALE_KEY, String(scVal))); if (save !== false) persistPref({ readingScale: scVal }); renderState(); };
 const readMot = () => {
 const h = de(doc);
 if (ga(h, 'data-ag-cs-perf-mode') === 'performance') return 'off';
@@ -174,14 +175,14 @@ else if (key === 'silentPower') {
 const prev = readMot(), target = nx ? 'off' : recallMot(), lm = nx ? prev : target;
 remMot(lm);
 sa(h, 'data-ag-borealis-motion', target); sa(h, 'data-ag-cs-motion', target);
-const ent = { motionLevel: target };
-if (lm === 'ultra' || lm === 'standard' || lm === 'subtle') ent.themePrefs = { borealis: { lastMotion: lm } };
-persist(ent); emitMot(target, prev);
+persist({ motionLevel: target });
+if (lm === 'ultra' || lm === 'standard' || lm === 'subtle') persistPref({ lastMotion: lm });
+emitMot(target, prev);
 }
 else if (key === 'audio') {
 if (isFn(root.__agBrAudio?.setEnabled)) ok(() => root.__agBrAudio.setEnabled(nx));
 else { sa(de(doc), 'data-ag-br-audio', nx ? 'on' : 'off'); ok(() => root.localStorage?.setItem?.('ag-br-ceramic-audio', nx ? 'on' : 'off')); }
-persist({ soundEnabled: nx, themePrefs: { borealis: { soundEnabled: nx } } });
+persistPref({ soundEnabled: nx });
 emitAud(nx);
 if (nx) playSfx('tap');
 renderState();

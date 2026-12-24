@@ -82,6 +82,7 @@ const emitEv=(name,detail)=>fn(root.dispatchEvent)&&ok(()=>{const E=root.CustomE
 const emitAud=(on)=>emitEv('ag-br:audio-change',{enabled:Boolean(on)});
 const emitMot=(m,prev)=>emitEv('ag-br:motion-change',{motionLevel:m,prevLevel:prev});
 const saveCfg=(c,e)=>(fn(c?.patchConfig)?(ok(()=>c.patchConfig(e)),true):fn(root.__agPrismSetting)?(ok(()=>root.__agPrismSetting(JSON.stringify({action:'patch-batch',entries:e}))),true):false);
+const savePref=(c,p)=>(fn(mods.patchBorealisPrefs)?mods.patchBorealisPrefs(p):saveCfg(c,{...(typeof p?.soundEnabled==='boolean'?{soundEnabled:p.soundEnabled}:{}),themePrefs:{borealis:p}}));
 const reveal=(o,f)=>{if(fn(root.__agBrAnchorReveal))ok(()=>root.__agBrAnchorReveal(o,f));else f();};
 const ZH='Borealis 实时画室与试听台|Borealis 实时画室|深色|浅色|切换到浅色极性|切换到深色极性|轻触极光球试听|画室色调|氛围动效|全开|精简|静默|全开完整流体与微生命动效|精简聚焦核心反馈，暂停点阵与底流体|0ms 全站静默省电|标准|陶瓷轻音|已试听·仍关|已试听|已开启|已静音|点击关闭陶瓷轻音|点击开启陶瓷轻音|试听|试听一声瓷器轻响'.split('|');
 const EN='Borealis live studio and audio console|Borealis Studio|Dark|Light|Switch to light polarity|Switch to dark polarity|Tap mini aurora orb|Studio|Atmosphere|Full|Subtle|Silent|Full ambient life and fluid motion|Subtle focus mode, pauses ambient dot-grid & fluid|0ms silent power saver|Standard|Ceramic|Sampled·Off|Chime!|On|Off|Mute ceramic sound|Enable ceramic sound|Try|Audition ceramic chime'.split('|');
@@ -143,9 +144,9 @@ function mount(slotEl,ctx={}){
     if(dead||!tier)return;const prev=curMot,lm=tier==='off'?prev:tier;
     if(tier==='off'){remM(prev);sfx('toggle_off');}else remM(tier);
     curMot=tier;sa(H,AB+'motion',tier);sa(H,CS+'motion',tier);
-    const ent={motionLevel:tier};
-    if(lm==='ultra'||lm==='standard'||lm==='subtle')ent.themePrefs={borealis:{lastMotion:lm}};
-    saveCfg(ctx,ent);emitMot(tier,prev);
+    saveCfg(ctx,{motionLevel:tier});
+    if(lm==='ultra'||lm==='standard'||lm==='subtle')savePref(ctx,{lastMotion:lm});
+    emitMot(tier,prev);
     if(tier!=='off')sfx(tier==='ultra'?'toggle_on':'tap');
     render();
   };
@@ -193,7 +194,7 @@ function mount(slotEl,ctx={}){
       saveCfg(ctx,{themeOverride:np});render();beat();
     });
   });
-  on(audBtn,'click',()=>{if(dead)return;const nx=!curAud;curAud=nx;hMode='';hT=clr(hT);if(fn(root.__agBrAudio?.setEnabled))ok(()=>root.__agBrAudio.setEnabled(nx));else{sa(H,'data-ag-br-audio',nx?'on':'off');ok(()=>root.localStorage?.setItem?.(AKEY,nx?'on':'off'));}saveCfg(ctx,{soundEnabled:nx,themePrefs:{borealis:{soundEnabled:nx}}});emitAud(nx);if(nx)sfx('toggle_on');render();});
+  on(audBtn,'click',()=>{if(dead)return;const nx=!curAud;curAud=nx;hMode='';hT=clr(hT);if(fn(root.__agBrAudio?.setEnabled))ok(()=>root.__agBrAudio.setEnabled(nx));else{sa(H,'data-ag-br-audio',nx?'on':'off');ok(()=>root.localStorage?.setItem?.(AKEY,nx?'on':'off'));}savePref(ctx,{soundEnabled:nx});emitAud(nx);if(nx)sfx('toggle_on');render();});
   const onAud=(b)=>{if(dead)return;const p=PITCH[pIdx++%PITCH.length];audN+=1;curAud=getAud(doc);if(!(curAud?sfx('toy',{pitch:p}):false))chime(p);hMode=curAud?'l':'m';hT=clr(hT);hT=sch(()=>{hMode='';render();},1500);pop(b||tstBtn);render();};
   on(tstBtn,'click',()=>onAud(tstBtn));on(orbBtn,'click',()=>onAud(orbBtn));
 
