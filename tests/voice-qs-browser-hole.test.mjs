@@ -254,6 +254,12 @@ test('browser-hole rules stay scoped to hole ancestors and keep overview/overlay
   }
 
   assert.equal(/&\[data-has-browser-hole="true"\][^}]*\.ag-br-home-stage-layer/.test(HOME_CSS), false, 'desktop split browser-hole must not hide left Home stage');
+  assert.ok(HOME_CSS.includes('& .agy-shell:not([data-ag-br-home-rail-top],[data-has-browser-hole="true"])'), 'home.css L15 must exclude [data-has-browser-hole="true"] on .agy-shell');
+  assert.ok(HOME_CSS.includes('& .agy-inset-shell:not([data-ag-br-home-rail-top],[data-has-browser-hole="true"])'), 'home.css L15 must exclude [data-has-browser-hole="true"] on .agy-inset-shell');
+  assert.ok(
+    HOME_CSS.includes('&:not(#_){&[data-has-browser-hole="true"],&[data-has-drawer-browser-hole="true"],&>body[data-has-browser-hole="true"],&>body[data-has-drawer-browser-hole="true"],& [data-has-browser-hole="true"],& [data-has-drawer-browser-hole="true"],& [data-browser-hole]:not([data-browser-hole="false"]){background:0 0!important}'),
+    'home.css hole-ancestor transparency block must be wrapped in extra &:not(#_) (4-ID specificity) to outrank L15 when ws.sheet is disabled'
+  );
   assert.ok(HOME_CSS.includes('& .agy-home:is([data-has-browser-hole="true"],[data-has-drawer-browser-hole="true"])'), 'home stage hide must only apply when .agy-home itself has a browser hole');
   const tokensDrawerLine = TOKENS_CSS.split('\n').find((l) => l.includes('&>body[data-has-drawer-browser-hole="true"]{')) || '';
   assert.ok(tokensDrawerLine, 'missing tokens drawer browser-hole line');
