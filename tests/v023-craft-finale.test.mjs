@@ -624,3 +624,29 @@ test('finale: consecutive identical actions use Swiss minimalist whitespace with
     assert.equal(doc.querySelectorAll(`[${attr}]`).length, 0, `destroy() must clean ${attr}`);
   }
 });
+
+test('finale: 15px action icon parity with --df-ink and quiet-step dimming for board_post/board_read/timer', () => {
+  const cfJs = readDlc('borealis-conversation-fx.js');
+  const wsCss = readDlc('borealis-styles-workspace.css');
+  const moCss = readDlc('borealis-styles-motion.css');
+  const lvCss = readDlc('borealis-styles-living.css');
+
+  assert.ok(cfJs.includes("viewBox:'0 0 64 64',width:15,height:15"), 'sculptSvg must default to 15x15');
+  assert.ok(wsCss.includes('.ag-br-tool-icon,.v4-tool-icon{flex:none;pointer-events:none;width:15px;height:15px;line-height:0;overflow:visible;color:var(--h);opacity:1}'), 'tool icon slot must be 15x15 with base opacity:1');
+  assert.ok(wsCss.includes('.v4-tool-icon-svg{flex:none;pointer-events:none;width:15px;height:15px;display:block;overflow:visible}'), 'tool icon svg must be 15x15');
+
+  assert.ok(moCss.includes('--sc-d:color-mix(in srgb,var(--b-i2) 76%,var(--b-sf))'), 'Dark --sc-d must match --df-ink');
+  assert.ok(moCss.includes('--sc-d:color-mix(in srgb,var(--b-i2) 72%,var(--b-sf))'), 'Light --sc-d must match --df-ink');
+  assert.ok(moCss.includes('.ag-br-tool-icon{--sc-a:var(--df-ink,var(--sc-d));'), 'done-state sculpt must consume --df-ink');
+  assert.ok(moCss.includes('&[data-step-phase="active"]{--sc-a:var(--b-ac);'), 'active phase stays vivid --b-ac');
+  assert.ok(moCss.includes('--sc-wa:#e3a74f;--sc-er:#ec8a94'), 'waiting/error semantic tones stay vivid');
+  assert.ok(moCss.includes('.ag-br-diff-seal .ag-br-sculpt-svg{--sc-a:currentColor;width:16px;height:16px}'), 'approval seal stays 16x16 currentColor');
+  assert.ok(moCss.includes('transition:fill .18s var(--an),opacity .34s ease,transform .32s'), 'default hover brighten transition is 180ms (.18s)');
+  assert.ok(moCss.includes('&[data-ag-br-anneal="1"]{.ag-br-sculpt-svg{animation:ag-br-anneal-settle .28s var(--an) both}:is(.sc-a,.sc-p){transition-duration:.65s,.34s,.32s}}'), 'anneal keeps .65s cooldown');
+
+  assert.ok(lvCss.includes('--lv-sc-quiet:.58;'), 'Dark quiet step opacity must be .58');
+  assert.ok(lvCss.includes('--lv-sc-quiet:.62;'), 'Light quiet step opacity must be .62');
+  assert.ok(lvCss.includes('.ag-br-tool-icon[data-step-phase="done"]:not([data-ag-br-anneal="1"],[data-ag-br-run-fade="1"]):is([data-step-action="board_post"],[data-step-action="board_read"],[data-step-action="timer"]){opacity:var(--lv-sc-quiet,.58)}'), 'only static done board_post/board_read/timer dim');
+  assert.ok(lvCss.includes('[data-ag-br-tool-capsule="1"]:is(:hover,:focus-visible,[aria-expanded="true"]) .ag-br-tool-icon[data-step-phase="done"]{--sc-a:var(--b-i1);opacity:1}'), 'hover/focus/expanded lifts icon back to --b-i1 opacity:1');
+  assert.ok(lvCss.includes('[data-ag-br-same-run="cont"]:is(:hover,:focus-visible,[aria-expanded="true"]) .ag-br-tool-icon[data-step-phase="done"]:not([data-ag-br-anneal="1"]) .ag-br-sculpt-svg{opacity:1;transform:scale(1)'), 'cont hover/focus/expanded restores hidden icon');
+});

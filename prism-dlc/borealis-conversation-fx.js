@@ -38,7 +38,7 @@ const CC='currentColor',SW='stroke-width',SL='stroke-linecap',SJ='stroke-linejoi
 const TODO_FB={pending:[['r',3,3,18,18,6,{stroke:CC,[SW]:1.8,fill:'none'}]],done:[['c',12,12,9,{fill:CC}],['p','M8 12L11 15 16 9',{stroke:'#fff',[SW]:2.3,[SL]:'round',[SJ]:'round'}]]};
 function sculptSvg(d,kind){
 const sp=mods.sculptSpecs||SC_FB,k=sp[kind]?kind:'read',base=sp[k]||SC_FB.read;
-const s=sn(d,'svg',{class:'v4-tool-icon-svg ag-br-sculpt-svg',viewBox:'0 0 64 64',width:18,height:18,fill:'none','data-sculpt':'ceramic','data-sculpt-kind':k,[AH]:'true'});
+const s=sn(d,'svg',{class:'v4-tool-icon-svg ag-br-sculpt-svg',viewBox:'0 0 64 64',width:15,height:15,fill:'none','data-sculpt':'ceramic','data-sculpt-kind':k,[AH]:'true'});
 let mAttr=null;
 if(base.cut||base.cf||base.mp||base.md){
 const mid=`agsc-${scSeq++}-m`,m=ap(sn(d,'mask',{id:mid,maskUnits:'userSpaceOnUse',x:0,y:0,width:64,height:64}),sn(d,'rect',{width:64,height:64,fill:'#fff'}));
