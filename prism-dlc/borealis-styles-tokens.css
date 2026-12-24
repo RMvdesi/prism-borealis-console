@@ -163,7 +163,7 @@ color-scheme:light!important;
 html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_){
 [data-has-browser-hole="true"],[data-has-drawer-browser-hole="true"],[data-browser-hole]:not([data-browser-hole="false"]),.browser-hole-ancestor[data-has-browser-hole="true"],
 &[data-has-browser-hole="true"] body{background-color:transparent!important;background-image:none!important}
-&>body[data-has-drawer-browser-hole="true"]{[data-testid="mobile-layout"].browser-hole-ancestor,[data-testid="mobile-layout"] .browser-hole-ancestor,.browser-hole-ancestor,.aux-drawer-backdrop,[data-has-browser-hole="true"]{background-color:transparent!important;background-image:none!important}}
+&>body[data-has-drawer-browser-hole="true"]{[data-testid="mobile-layout"].browser-hole-ancestor,[data-testid="mobile-layout"] .browser-hole-ancestor,.browser-hole-ancestor[data-has-browser-hole="true"],.aux-drawer-backdrop,[data-has-browser-hole="true"]{background-color:transparent!important;background-image:none!important}}
 }
 html[data-ag-theme-id="borealis"]:is([data-ag-borealis-motion="off"],[data-ag-borealis-motion="reduced"],[data-ag-cs-motion="off"]):not(#_):not(#_){
 --ag-br-sp-fast:linear;--ag-br-sp-def:linear;--ag-br-sp-slow:linear;

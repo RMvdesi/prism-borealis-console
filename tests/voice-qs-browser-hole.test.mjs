@@ -12,6 +12,11 @@ const DLC_DIR = path.join(ROOT_DIR, 'prism-dlc');
 
 const HOST_CSS = fs.readFileSync(path.join(DLC_DIR, 'borealis-styles-host-native.css'), 'utf8');
 const COMP_CSS = fs.readFileSync(path.join(DLC_DIR, 'borealis-styles-composer.css'), 'utf8');
+const WS_CSS = fs.readFileSync(path.join(DLC_DIR, 'borealis-styles-workspace.css'), 'utf8');
+const SB_CSS = fs.readFileSync(path.join(DLC_DIR, 'borealis-styles-sidebar.css'), 'utf8');
+const HOME_CSS = fs.readFileSync(path.join(DLC_DIR, 'borealis-styles-home.css'), 'utf8');
+const TOKENS_CSS = fs.readFileSync(path.join(DLC_DIR, 'borealis-styles-tokens.css'), 'utf8');
+const ADDONS_CSS = fs.readFileSync(path.join(DLC_DIR, 'borealis-styles-prism-addons.css'), 'utf8');
 const BUS_JS = fs.readFileSync(path.join(DLC_DIR, 'borealis-bus-router.js'), 'utf8');
 const QS_JS = fs.readFileSync(path.join(DLC_DIR, 'borealis-quick-settings.js'), 'utf8');
 
@@ -211,6 +216,50 @@ test('aux-drawer closed state and browser-hole rules guard against stale overlay
     BUS_JS.includes('.aux-drawer-popup:not([data-state="closed"],[data-closed],[data-ending-style])'),
     'AUX_LIVE_SEL must exclude .aux-drawer-popup[data-closed]'
   );
+});
+
+test('browser-hole rules stay scoped to hole ancestors and keep overview/overlays/left panes opaque', () => {
+  const hostHoleLine = HOST_CSS.split('\n').find((l) => l.includes('&>body:is([data-has-drawer-browser-hole="true"],[data-has-browser-hole="true"]){')) || '';
+  assert.ok(hostHoleLine, 'missing scoped host-native browser-hole line');
+  for (const banned of ['.animate-overview-panel', '[data-ag-cs-overview-shell="1"]', '.agy-overlay', '.surface-glass', '.aux-drawer-popup', '[data-main-content-body]']) {
+    assert.equal(hostHoleLine.includes(banned), false, `host-native browser-hole line must not clear ${banned}`);
+  }
+  assert.ok(hostHoleLine.includes('[data-has-browser-hole="true"],[data-browser-hole]:not([data-browser-hole="false"]){background:0 0!important}'), 'host-native hole rule must target explicit hole markers');
+  assert.ok(hostHoleLine.includes('[data-bh-spb]{transition:none!important}'), 'host-native hole rule must keep [data-bh-spb]{transition:none!important}');
+  assert.ok(HOST_CSS.includes('&>body[data-has-drawer-browser-hole="true"] .aux-drawer-backdrop{background:0 0!important}'), 'drawer browser-hole must keep .aux-drawer-backdrop transparent');
+
+  const dialogLines = HOST_CSS.split('\n').filter((l) => l.includes('div[role="dialog"]:not('));
+  assert.ok(dialogLines.length >= 2, 'expected both base and BR_POP div[role="dialog"] rules');
+  for (const line of dialogLines) {
+    assert.ok(line.includes('.animate-overview-panel'), `dialog rule must exclude .animate-overview-panel: ${line}`);
+    assert.ok(line.includes('[data-ag-cs-overview-shell="1"]'), `dialog rule must exclude [data-ag-cs-overview-shell="1"]: ${line}`);
+  }
+  assert.ok(HOST_CSS.includes('.browser-hole-opaque:not([data-has-browser-hole="true"]){background:var(--6)}'), 'non-hole .browser-hole-opaque must keep solid canvas backing');
+
+  assert.ok(WS_CSS.includes('z-index:50!important'), 'workspace overview shell must align to z-index:50!important');
+  const wsHoleLines = WS_CSS.split('\n').filter((l) => l.includes('background:0 0!important') && l.includes('browser-hole'));
+  assert.ok(wsHoleLines.length >= 1, 'workspace must keep scoped browser-hole rule');
+  for (const l of wsHoleLines) {
+    for (const banned of ['[data-main-content-header="true"]', '[data-main-content-body]', '[data-testid="conversation-view"]', '[data-testid="title-menu-bar"]', 'aux-pane-split']) {
+      assert.equal(l.includes(banned), false, `workspace browser-hole rule must not clear ${banned}`);
+    }
+  }
+
+  const sbHoleLines = SB_CSS.split('\n').filter((l) => l.includes('background:0 0!important') && l.includes('browser-hole'));
+  assert.ok(sbHoleLines.length >= 1, 'sidebar must keep scoped browser-hole rule');
+  for (const l of sbHoleLines) {
+    for (const banned of ['[data-testid="sidebar-split"]', '[aria-label="Sidebar"]', '.bg-sidebar', '.ag-prism-chat-pane', '.ag-prism-chat-home']) {
+      assert.equal(l.includes(banned), false, `sidebar browser-hole rule must not clear ${banned}`);
+    }
+  }
+
+  assert.equal(/&\[data-has-browser-hole="true"\][^}]*\.ag-br-home-stage-layer/.test(HOME_CSS), false, 'desktop split browser-hole must not hide left Home stage');
+  assert.ok(HOME_CSS.includes('& .agy-home:is([data-has-browser-hole="true"],[data-has-drawer-browser-hole="true"])'), 'home stage hide must only apply when .agy-home itself has a browser hole');
+  const tokensDrawerLine = TOKENS_CSS.split('\n').find((l) => l.includes('&>body[data-has-drawer-browser-hole="true"]{')) || '';
+  assert.ok(tokensDrawerLine, 'missing tokens drawer browser-hole line');
+  assert.ok(tokensDrawerLine.includes('.browser-hole-ancestor[data-has-browser-hole="true"]'), 'tokens drawer rule must scope standalone .browser-hole-ancestor to [data-has-browser-hole="true"]');
+  assert.equal(/(?<![\w\]"])\.browser-hole-ancestor(?![\[])/.test(tokensDrawerLine.replaceAll('[data-testid="mobile-layout"].browser-hole-ancestor', '').replaceAll('[data-testid="mobile-layout"] .browser-hole-ancestor', '')), false, 'tokens drawer rule must not leave bare non-mobile .browser-hole-ancestor');
+  assert.ok(ADDONS_CSS.includes('[data-has-browser-hole="true"]:is(.ag-omni-aux-overlay,#ag-omni-aux-overlay,[data-testid="omni-viewer-shell"],[data-side-panel-strip],[data-ag-vtabs-strip="1"]){background:0 0!important}'), 'addons drawer rule must scope overlays to [data-has-browser-hole="true"]');
 });
 
 test('quick-settings popover unmounts from body on close before stylesheet is disabled', () => {

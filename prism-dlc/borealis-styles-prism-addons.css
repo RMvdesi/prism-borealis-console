@@ -275,8 +275,7 @@ html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_){
 }
 /*!@BR_WS_E*/
 html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_){
-&>body[data-has-drawer-browser-hole="true"]{.ag-omni-aux-overlay,#ag-omni-aux-overlay,[data-testid="omni-viewer-shell"],[data-side-panel-strip],[data-ag-vtabs-strip="1"]{background:transparent!important}
-}
+&>body[data-has-drawer-browser-hole="true"]{[data-has-browser-hole="true"]:is(.ag-omni-aux-overlay,#ag-omni-aux-overlay,[data-testid="omni-viewer-shell"],[data-side-panel-strip],[data-ag-vtabs-strip="1"]){background:0 0!important}}
 }
 /*!@BR_SET_S*/
 html[data-ag-theme-id="borealis"]:not(#_):not(#_){
