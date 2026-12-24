@@ -341,6 +341,55 @@ test('v2 motion: 6 action kinds + waiting/error classification in user-profile.j
     g.__reactProps$g = { steps: cases.map((c) => ({ status: 3, case: c })) };
     assert.equal(up.readStepFiber(g).actionKind, expected, `group ${cases.join(',')} must merge to ${expected}`);
   }
+
+  // Real host fiber shape: d=3 spreads gemini_coder.Step with inner exa.cortex_pb.CortexStepGeneric;
+  // extractStepFromProps must NOT stop at inner proto and must read d=4 full envelope.
+  const hostStepCases = [
+    ['post_message', 'agent'],
+    ['schedule', 'agent'],
+    ['read_board', 'agent'],
+    ['swarm', 'agent'],
+    ['read_file', 'read'],
+    ['edit_file', 'edit'],
+    ['write_file', 'edit'],
+    ['read_url_content', 'read'],
+    ['manage_task', 'exec'],
+    ['search_documents', 'search'],
+    ['search_marketplace', 'search'],
+    ['ask_question', 'agent'],
+  ];
+  for (const [toolName, expectedKind] of hostStepCases) {
+    const el = new MiniEl('div', { 'data-step-index': '900' });
+    el.__reactFiber$t = {
+      memoizedProps: { className: 'row' },
+      return: {
+        memoizedProps: {
+          $typeName: 'gemini_coder.Step',
+          type: 132,
+          status: 3,
+          step: { $typeName: 'exa.cortex_pb.CortexStepGeneric', args: '{}', result: {} },
+          metadata: null,
+        },
+        return: {
+          memoizedProps: {
+            step: {
+              $typeName: 'gemini_coder.Step',
+              type: 132,
+              status: 3,
+              step: { case: 'generic', value: { $typeName: 'exa.cortex_pb.CortexStepGeneric' } },
+              metadata: { toolCall: { name: toolName } },
+            },
+          },
+          return: null,
+        },
+      },
+    };
+    const fb = up.readStepFiber(el);
+    assert.ok(fb, `${toolName} must resolve d=4 gemini_coder.Step`);
+    assert.equal(fb.statusCode, 3, `${toolName} must recover statusCode=3`);
+    assert.equal(fb.toolName, toolName);
+    assert.equal(fb.actionKind, expectedKind, `${toolName} must classify as ${expectedKind}`);
+  }
 });
 
 test('v2 motion: 6-shape 920ms lively solid glyphs and same-row wavy rail clamp/blur/0fps guards', () => {
@@ -350,7 +399,8 @@ test('v2 motion: 6-shape 920ms lively solid glyphs and same-row wavy rail clamp/
   assert.ok(wsCss.includes('.ag-br-petal-morph-svg'));
   assert.ok(wsCss.includes('.v4-done-flower-svg'));
   assert.ok(wsCss.includes('.v4-wavy-rail'));
-  assert.ok(wsCss.includes('max-width:104px!important'));
+  assert.ok(wsCss.includes('flex:1 1 240px!important'), 'workspace.css must stretch active wavy rail to 240px basis');
+  assert.ok(wsCss.includes('max-width:300px!important'), 'workspace.css must cap wavy rail at 300px');
 
   const doc = makeMiniDoc();
   const { win, ctx } = makeRuntime(doc, { now: 0 });
@@ -409,7 +459,7 @@ test('v2 motion: 6-shape 920ms lively solid glyphs and same-row wavy rail clamp/
   assert.equal(sm.register('row-1', host, morph.path, 'explore', doc, 24), true);
 
   const railWide = new MiniEl('div', {}, 'v4-wavy-rail');
-  railWide.clientWidth = 280;
+  railWide.clientWidth = 360;
   const wSvg1 = new MiniEl('svg');
   const wAct1 = new MiniEl('path');
   const wTrk1 = new MiniEl('path');
@@ -418,20 +468,22 @@ test('v2 motion: 6-shape 920ms lively solid glyphs and same-row wavy rail clamp/
   railWide.appendChild(wSvg1);
   doc.body.appendChild(railWide);
   assert.equal(sm.registerWavy('w-wide', railWide, wSvg1, wAct1, wTrk1, doc), true);
-  assert.equal(wSvg1.getAttribute('width'), '104');
-  assert.equal(wSvg1.getAttribute('viewBox'), '0 -1.5 104 10');
+  assert.equal(wSvg1.getAttribute('width'), '300');
+  assert.equal(wSvg1.getAttribute('height'), '12');
+  assert.equal(wSvg1.getAttribute('viewBox'), '0 -2.5 300 12');
   assert.equal(railWide.getAttribute('data-active'), 'true');
 
   const railNarrow = new MiniEl('div', {}, 'v4-wavy-rail');
-  railNarrow.clientWidth = 18;
+  railNarrow.clientWidth = 24;
   const wSvg2 = new MiniEl('svg');
   const wAct2 = new MiniEl('path');
   wSvg2.appendChild(wAct2);
   railNarrow.appendChild(wSvg2);
   doc.body.appendChild(railNarrow);
   assert.equal(sm.registerWavy('w-narrow', railNarrow, wSvg2, wAct2, null, doc), true);
-  assert.equal(wSvg2.getAttribute('width'), '40');
-  assert.equal(wSvg2.getAttribute('viewBox'), '0 -1.5 40 10');
+  assert.equal(wSvg2.getAttribute('width'), '48');
+  assert.equal(wSvg2.getAttribute('height'), '12');
+  assert.equal(wSvg2.getAttribute('viewBox'), '0 -2.5 48 12');
 
   doc.documentElement.setAttribute('data-ag-cs-win-blur', '1');
   sm.syncMotion();
@@ -477,6 +529,9 @@ test('v2 motion: conversation-fx 8 sculpture kinds, unique defs ids, approval fi
   }
   const waitRow = new MiniEl('div', { 'data-testid': 'tool-call-row' });
   waitRow.__reactProps$t = { step: { status: 9, case: 'runCommand', metadata: { toolCall: { name: 'run_command' } } } };
+  const matChev = new MiniEl('svg', { viewBox: '0 -960 960 960', class: 'ml-1 h-3.5 w-3.5 shrink-0' });
+  matChev.appendChild(new MiniEl('path', { d: 'M517.85-480L354.92-642.92q-8' }));
+  waitRow.appendChild(matChev);
   cv.appendChild(waitRow);
   const errRow = new MiniEl('div', { 'data-testid': 'tool-call-row' });
   errRow.__reactProps$t = { step: { status: 7, case: 'runCommand', metadata: { toolCall: { name: 'run_command' } } } };
@@ -523,6 +578,8 @@ test('v2 motion: conversation-fx 8 sculpture kinds, unique defs ids, approval fi
   const checkPath = seal.querySelector('.ag-br-sculpt-svg').querySelector('.sc-fg').querySelector('path');
   assert.ok(checkPath);
   assert.equal(checkPath.getAttribute('fill'), 'none');
+  assert.equal(matChev.getAttribute('data-ag-br-orig-icon-hidden'), null, 'Material Symbols 960 chevron must not be hidden');
+  assert.notEqual(matChev.style.display, 'none', 'Material Symbols 960 chevron must stay visible');
 
   const activeSvgs = new Map();
   for (const [kind, row] of rowsByKind.entries()) {
@@ -662,7 +719,7 @@ test('v2 motion: scroll-bottom steady disc + dual 64x64 organic halo plate toggl
   assert.equal(sm.getDebugState(doc).targetFps, 0);
 });
 
-test('v2 motion: Swarm coordinator/worker glyphs restored, .group/agent-ref yields to session-masthead, Chinese roles hold', () => {
+test('v2 motion: official Redux trajectorySummaries strictly separates Swarm vs plain subagents and keeps Material roles', () => {
   const doc = makeMiniDoc();
   const { win, ctx } = makeRuntime(doc, { now: 0 });
   vm.runInContext(readDlc('borealis-user-profile.js'), ctx, { filename: 'borealis-user-profile.js' });
@@ -672,26 +729,74 @@ test('v2 motion: Swarm coordinator/worker glyphs restored, .group/agent-ref yiel
   const sg = mods.swarmGlyphs;
   const up = mods.userProfile;
 
-  // Coordinator / worker recovery without short-circuiting on group/agent-ref or subagentTypeName
-  const wRef = new MiniEl('div', { 'aria-label': 'ws-craft' }, 'group/agent-ref');
-  wRef.__reactProps$s = { step: { status: 2, case: 'invokeSubagent', metadata: { toolCall: { name: 'swarm' } } } };
-  assert.equal(sg.classifyMemberKind(wRef), 'worker', 'group/agent-ref ws-craft must classify as worker');
+  // Wire mock Redux store onto doc root with exact official Antigravity schema
+  const summaries = {
+    'cid-coord': { status: 2, trajectoryMetadata: { subagentSpec: { typeName: 'self', role: 'Coordinator' } } },
+    'cid-worker': { status: 2, trajectoryMetadata: { subagentSpec: { typeName: 'worker', role: 'Swarm Worker (perf-helium)' } } },
+    'cid-self': { status: 3, trajectoryMetadata: { subagentSpec: { typeName: 'self', role: 'NB3 craft ops scout final' } } },
+    'cid-research': { status: 3, trajectoryMetadata: { subagentSpec: { typeName: 'research', role: 'worker scout' } } },
+    'cid-image': { status: 3, trajectoryMetadata: { subagentSpec: { typeName: 'image-generator', role: 'Borealis poster' } } },
+    'cid-browser': { status: 3, trajectoryMetadata: { subagentSpec: { typeName: 'browser', role: 'QA browser' } } },
+    'cid-colab': { status: 3, trajectoryMetadata: { subagentSpec: { typeName: 'colab_ops_engineer', role: 'Colab ops' } } },
+    'cid-dc': { status: 3, trajectoryMetadata: { subagentSpec: { typeName: 'DeepCoder', role: 'Coder' } } },
+    'cid-dciw': { status: 3, trajectoryMetadata: { subagentSpec: { typeName: 'DeepCoderImprovementWorker', role: 'Refactor' } } },
+    'cid-empty': { status: 3, trajectoryMetadata: { subagentSpec: { typeName: '', role: 'plain helper' } } },
+  };
+  const rootEl = new MiniEl('div', { id: 'root' });
+  rootEl.__reactFiber$r = {
+    memoizedProps: {
+      store: {
+        getState: () => ({
+          trajectorySummaries: {
+            summaries,
+            indexes: { coordinator: { 'cid-coord': true } },
+          },
+        }),
+      },
+    },
+    return: null,
+  };
+  doc.body.appendChild(rootEl);
 
-  const coordEl = new MiniEl('div', { 'aria-label': '\u603b\u63a7' }, 'group/agent-ref');
-  assert.equal(sg.classifyMemberKind(coordEl), 'coordinator', 'Chinese coordinator label must classify as coordinator');
+  const mkSub = (cid, text, tid = 'subagent-node', cls = '') => {
+    const el = new MiniEl('div', { 'data-testid': tid, 'data-cascade-id': cid }, cls);
+    el.ownerDocument = doc;
+    el.textContent = text;
+    return el;
+  };
 
-  const perfEl = new MiniEl('div', { 'data-member-name': 'perf-helium' });
-  assert.equal(sg.classifyMemberKind(perfEl), 'worker', 'perf-helium must classify as worker');
+  assert.equal(sg.classifyMemberKind(mkSub('cid-coord', 'Coordinator')), 'coordinator');
+  assert.equal(sg.classifyMemberKind(mkSub('cid-worker', 'Swarm Worker (perf-helium)')), 'worker');
+  assert.equal(sg.classifyMemberKind(mkSub('cid-worker', 'ws-craft', 'subagent-call-row', 'group/agent-ref')), 'worker');
 
-  const customSub = new MiniEl('div', { 'data-testid': 'subagent-node' });
-  customSub.textContent = 'alpha';
-  assert.equal(sg.classifyMemberKind(customSub), 'worker', 'non-plain subagent-node must classify as worker');
+  for (const [cid, txt] of [
+    ['cid-self', 'NB3 craft ops monitor'],
+    ['cid-research', 'worker scout'],
+    ['cid-image', 'Borealis poster'],
+    ['cid-browser', 'QA browser'],
+    ['cid-colab', 'Colab ops'],
+    ['cid-dc', 'DeepCoder'],
+    ['cid-dciw', 'DeepCoderImprovementWorker'],
+    ['cid-empty', 'plain helper'],
+  ]) {
+    assert.equal(sg.classifyMemberKind(mkSub(cid, txt)), 'subagent', `${cid} must NOT be misclassified as Swarm worker`);
+  }
 
-  const plainBrowser = new MiniEl('div', { 'data-testid': 'browser-subagent-row' });
-  plainBrowser.textContent = 'browser helper';
-  assert.equal(sg.classifyMemberKind(plainBrowser), 'subagent', 'plain browser-subagent-row stays subagent');
+  // Fallback without Redux summary only matches explicit Swarm Worker (...) or coordinator/orchestrator
+  const noSumWorker = new MiniEl('div', { 'data-testid': 'subagent-node' });
+  noSumWorker.textContent = 'Swarm Worker (native-craft)';
+  assert.equal(sg.classifyMemberKind(noSumWorker), 'worker');
+  const noSumPlain = new MiniEl('div', { 'data-testid': 'subagent-node' });
+  noSumPlain.textContent = 'alpha ops monitor';
+  assert.equal(sg.classifyMemberKind(noSumPlain), 'subagent');
 
-  // Chinese role keyword recovery
+  // Role keyword verification (English + Chinese)
+  assert.equal(sg.resolveSubagentRole('image-generator'), 'image');
+  assert.equal(sg.resolveSubagentRole('research'), 'research');
+  assert.equal(sg.resolveSubagentRole('browser'), 'browser');
+  assert.equal(sg.resolveSubagentRole('DeepCoder'), 'coder');
+  assert.equal(sg.resolveSubagentRole('v5-blind-judge'), 'review');
+  assert.equal(sg.resolveSubagentRole('self'), 'self');
   assert.equal(sg.resolveSubagentRole('\u8c03\u7814'), 'research');
   assert.equal(sg.resolveSubagentRole('\u6d4f\u89c8\u5668'), 'browser');
   assert.equal(sg.resolveSubagentRole('\u7f16\u7801'), 'coder');
@@ -701,6 +806,7 @@ test('v2 motion: Swarm coordinator/worker glyphs restored, .group/agent-ref yiel
   // collectActionRows must yield .group/agent-ref and subagent launch rows to session-masthead.js
   const cv = new MiniEl('div', { 'data-testid': 'conversation-view' });
   const toolRow = new MiniEl('div', { 'data-testid': 'tool-call-row' });
+  const wRef = mkSub('cid-worker', 'Swarm Worker (ws-craft)', 'subagent-call-row', 'group/agent-ref');
   const launchRow = new MiniEl('div', { 'data-testid': 'subagent-launch-row' });
   cv.appendChild(toolRow);
   cv.appendChild(wRef);

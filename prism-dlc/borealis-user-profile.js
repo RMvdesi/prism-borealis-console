@@ -15,8 +15,8 @@ const SUBAGENT_TOOL_RE = /^(?:invoke_subagent|browser_subagent|computer_subagent
 const BROWSER_STEP_RE = /^(?:browserSubagent|computerSubagent|openBrowserUrl|clickBrowserPixel|captureBrowserScreenshot|browser_subagent|computer_subagent|open_browser_url|click_browser_pixel|capture_browser_screenshot)$/i;
 const EDIT_STEP_RE = /^(?:codeAction|writeToFile|replaceFileContent|multiReplaceFileContent|editFile|writeFile|createFile|deleteFile|patchFile|applyPatch|updateArtifact|editNotebook|write_to_file|replace_file_content|multi_replace_file_content|edit_file|write_file|create_file|delete_file|patch_file|apply_patch|code_action)$/i;
 const EXEC_STEP_RE = /^(?:runCommand|sendCommandInput|executeCommand|commandStatus|backgroundTask|runShell|runTests|manageTask|run_command|send_command_input|execute_command|command_status|background_task|manage_task|terminal|bash|powershell|shell)$/i;
-const AGENT_STEP_RE = /^(?:invokeSubagent|mcpTool|generateImage|listResources|readResource|runWorkflow|schedule|swarm|swarmAdd|manageSwarm|spawnWorker|postMessage|readBoard|swarmWait|waitTimer|timer|sleep|cron|invoke_subagent|mcp_tool|generate_image|list_resources|read_resource|run_workflow|post_message|read_board|swarm_wait|wait_timer)$/i;
-const AGENT_BROAD_RE = /(?:swarm|board|post.?message|read.?board|schedule|timer|timed|wait.?timer|sleep|cron|workflow|subagent|mcp)/i;
+const AGENT_STEP_RE = /^(?:invokeSubagent|defineSubagent|manageSubagents|mcpTool|generateImage|listResources|readResource|runWorkflow|schedule|swarm|swarmAdd|manageSwarm|spawnWorker|postMessage|sendMessage|readBoard|swarmWait|waitTimer|timer|sleep|cron|updateSteps|updateFocus|askQuestion|invoke_subagent|define_subagent|manage_subagents|mcp_tool|generate_image|list_resources|read_resource|run_workflow|post_message|send_message|read_board|swarm_wait|wait_timer|update_steps|update_focus|ask_question|ask_user_question|request_user_input)$/i;
+const AGENT_BROAD_RE = /(?:swarm|board|post.?message|send.?message|read.?board|schedule|timer|timed|wait.?timer|sleep|cron|workflow|subagent|mcp|update.?steps|update.?focus|ask.?question)/i;
 const SEARCH_STEP_RE = /^(?:grepSearch|findByName|find|codeSearch|listDirectory|listDir|searchWeb|webSearch|glob|grep_search|find_by_name|code_search|list_dir|list_directory|search_web|web_search)$/i;
 const READ_STEP_RE = /^(?:viewFile|viewFileOutline|viewCodeItem|viewContentChunk|readFile|readDocument|readTerminal|readUrlContent|view_file|view_file_outline|view_code_item|view_content_chunk|read_file|read_document|read_terminal|read_url_content)$/i;
 const KIND_RANK = Object.freeze({ edit: 6, exec: 5, browser: 4, agent: 3, search: 2, read: 1 });
@@ -260,9 +260,17 @@ return 'explore';
 function classifyStepActionGroup(stepCase, toolName) {
 return groupFromActionKind(classifyStepActionKind(stepCase, toolName));
 }
+const isStepEnv = (o) => {
+if (!o || typeof o !== 'object') return false;
+const tn = String(o.$typeName || '');
+if (tn.startsWith('exa.cortex_pb.')) return false;
+if (tn === 'gemini_coder.Step') return true;
+return Boolean(o.metadata || o.toolCall || o.step || o.case || o.status !== undefined);
+};
 function extractStepFromProps(p) {
 if (!p || typeof p !== 'object') return null;
-if (p.step && typeof p.step === 'object') return { step: p.step, groupIsRunning: false };
+if (p.step && typeof p.step === 'object' && isStepEnv(p.step)) return { step: p.step, groupIsRunning: Boolean(p.isRunning) };
+if (String(p.$typeName || '') === 'gemini_coder.Step' && (p.metadata || p.toolCall)) return { step: p, groupIsRunning: false };
 const arr = Array.isArray(p.steps) ? p.steps : (Array.isArray(p.group?.steps) ? p.group.steps : null);
 if (arr && arr.length) {
 let chosen = arr[arr.length - 1];

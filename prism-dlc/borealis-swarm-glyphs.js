@@ -42,10 +42,10 @@ if (tid.includes('browser') || tid.includes('computer')) return 'browser';
 const n = String(typeof roleOrType === 'string' ? roleOrType : '').trim().toLowerCase();
 if (EXACT_ROLES.has(n)) return n;
 if (/browser|computer|playwright|chrome|cdp|dom|web|\u6d4f\u89c8|\u7f51\u9875|\u622a\u56fe/.test(n)) return 'browser';
-if (/image|imagen|art|visual|render|\u89c6\u89c9|\u751f\u56fe|\u753b\u56fe/.test(n)) return 'image';
+if (/image|imagen|art|visual|render|\u89c6\u89c9|\u751f\u56fe|\u753b|\u56fe/.test(n)) return 'image';
 if (/research|scout|explore|search|read|grep|find|investigat|\u8c03\u7814|\u63a2\u7d22|\u4fa6\u5bdf/.test(n)) return 'research';
-if (/coder|code|build|impl|dev|eng|edit|refactor|write|patch|craft|\u7f16\u7801|\u5f00\u53d1|\u5b9e\u88c5/.test(n)) return 'coder';
-if (/review|qa|audit|verify|check|test|shield|guard|lint|monitor|\u5ba1\u67e5|\u5ba1\u8ba1|\u9a8c\u6536/.test(n)) return 'review';
+if (/coder|code|engineer|build|impl|dev|eng|edit|refactor|write|patch|craft|\u7f16\u7801|\u5f00\u53d1|\u5b9e\u88c5/.test(n)) return 'coder';
+if (/review|judge|qa|audit|verify|check|test|shield|guard|lint|monitor|\u5ba1\u67e5|\u5ba1\u8ba1|\u9a8c\u6536/.test(n)) return 'review';
 return 'self';
 }
 const EXPAND_MORE_RE = /^(?:show\s+\d+\s+more|see\s+all|view\s+all|load\s+more|\+\s*\d+\s+more|\u67e5\u770b\u5168\u90e8|\u5c55\u5f00\u66f4\u591a|\u663e\u793a\u66f4\u591a|\u663e\u793a\u5176\u4f59)/i;
@@ -92,21 +92,22 @@ if (fb?.isSubagent) return true;
 }
 return false;
 }
-const COORD_RE = /(?:\b(?:coordinator|orchestrator)\b|\u534f\u8c03|\u603b\u63a7)/;
-const WORKER_RE = /(?:\b(?:swarm|worker|monitor|perf-helium|helium-ops|(?:[a-z0-9]+-)?(?:craft|ops|scout|final|bento)|eng-[a-z0-9]|(?:ws|home|sidebar|native|ambient|stream|shell|composer)-[a-z0-9-]*)\b|\u5e2d\u4f4d)/;
-const PLAIN_SUB_RE = /^(?:browser|computer|explore|research|general|plan|subagent)$/i;
+const COORD_FB_RE = /(?:\b(?:coordinator|orchestrator)\b|\u603b\u63a7|\u534f\u8c03\u8005)/;
+const SWARM_WORKER_LBL_RE = /\bswarm\s+worker\s*\(/i;
 function classifyMemberKind(node) {
 const exp = String(ga(node, 'data-member-kind') || '').toLowerCase();
 if (exp === 'coordinator' || exp === 'worker' || exp === 'subagent') return exp;
 const fb = mods.readStepFiber?.(node);
 const cid = ga(node, 'data-cascade-id') || fb?.subagentCascadeId || '';
 const rs = cid ? mods.resolveCascadeStatus?.(cid, node?.ownerDocument) : null;
-if (rs?.isCoordinator) return 'coordinator';
-const roleTxt = [ga(node, 'data-swarm-role'), ga(node, 'data-member-name'), rs?.subagentTypeName, ga(node, 'aria-label'), String(node?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80)].filter(Boolean).join(' ').toLowerCase();
-if (COORD_RE.test(roleTxt)) return 'coordinator';
-if (WORKER_RE.test(roleTxt)) return 'worker';
-const tid = String(ga(node, 'data-testid') || '').toLowerCase();
-if (tid === 'subagent-node' && !PLAIN_SUB_RE.test(String(rs?.subagentTypeName || '')) && !/\b(?:browser|computer|subagent)\b|\u5b50\u4ee3\u7406|\u6d4f\u89c8\u5668/.test(roleTxt)) return 'worker';
+const lbl = [ga(node, 'data-swarm-role'), ga(node, 'data-member-name'), ga(node, 'aria-label'), String(node?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80)].filter(Boolean).join(' ');
+if (rs) {
+if (rs.isCoordinator) return 'coordinator';
+if (String(rs.subagentTypeName || '').trim().toLowerCase() === 'worker' || SWARM_WORKER_LBL_RE.test(lbl)) return 'worker';
+return 'subagent';
+}
+if (COORD_FB_RE.test(lbl.toLowerCase())) return 'coordinator';
+if (SWARM_WORKER_LBL_RE.test(lbl)) return 'worker';
 return 'subagent';
 }
 function drawPill(c, x1, y1, x2, y2, r, col) {
@@ -358,10 +359,10 @@ return ap(sv(d,'svg',{class:'v4-done-flower-svg',width:sz,height:sz,viewBox:'0 0
 sv(d,'path',{class:'v4-done-flower-petal',d:pd||FALLBACK_CLOVER4_24,fill:'currentColor',stroke:'none'}));
 }
 function fallbackWavy(w,ph,amp){
-const end=Math.max(12,w*0.88),n=Math.max(8,Math.ceil(end/5));
+const end=Math.max(16,w*0.88),n=Math.max(10,Math.ceil(end/6));
 let d='';
-for(let i=0;i<=n;i+=1){const x=(end*i)/n,f=Math.min(1,x/8,(end-x)/8),y=3.5+amp*f*Math.sin(((x-ph)/26)*TWO_PI);d+=`${i?'L':'M'}${x.toFixed(1)},${y.toFixed(2)}`;}
-const c=end+5;return{activeD:d,trackD:c<w-2?`M${c.toFixed(1)},3.5L${(w-1).toFixed(1)},3.5`:''};
+for(let i=0;i<=n;i+=1){const x=(end*i)/n,f=Math.min(1,x/10,(end-x)/10),y=3.5+amp*f*Math.sin(((x-ph)/36)*TWO_PI);d+=`${i?'L':'M'}${x.toFixed(1)},${y.toFixed(2)}`;}
+const c=end+6;return{activeD:d,trackD:c<w-2?`M${c.toFixed(1)},3.5L${(w-1).toFixed(1)},3.5`:''};
 }
 function createStepMorphScheduler(){
 const entries=new Map(),wavies=new Map(),sbs=new Map(),elToRef=new Map();
@@ -401,11 +402,12 @@ const stopRaf=()=>{if(rafId){root.cancelAnimationFrame?.(rafId);rafId=0;}lastFra
 const paintStatic=(e)=>{const fr=sampleGroupFrame(e.group,0,e.size,true);if(e.path&&fr.pathD!==e.lastD){e.path.setAttribute('d',fr.pathD);e.lastD=fr.pathD;}if(e.path&&e.lastRot!==''){e.path.removeAttribute?.('transform');e.lastRot='';}};
 const setWavyAct=(f)=>{const v=f?'true':'false';for(const w of wavies.values())if(w.rail&&ga(w.rail,'data-active')!==v)w.rail.setAttribute('data-active',v);};
 const paintWavy=(w,dt)=>{
-const ke=root.__agPrismBorealisKitEngine,rw=Math.min(104,Math.max(40,Math.round(w.rail.clientWidth||w.rail.getBoundingClientRect?.().width||92)));
-if(dt>0){if(typeof ke?.stepWavyRuntime==='function'){try{ke.stepWavyRuntime(w.rt,dt);}catch{}if(w.rt.progress>0.94)w.rt.progress=0.94;}else w.rt.phase=(w.rt.phase||0)+(dt/1000)*11;}
-let g=null;if(typeof ke?.horizontalWavyGeometry==='function')try{g=ke.horizontalWavyGeometry(w.rt,rw,{amplitude:2.15,wavelength:26});}catch{}
-if(!g)g=fallbackWavy(rw,w.rt.phase||0,2.15);
-if(rw!==w.lastW){w.svg.setAttribute('width',String(rw));w.svg.setAttribute('viewBox',`0 -1.5 ${rw} 10`);w.lastW=rw;}
+const ke=root.__agPrismBorealisKitEngine,rw=Math.min(300,Math.max(48,Math.round(w.rail.clientWidth||w.rail.getBoundingClientRect?.().width||240)));
+const wdt=dt*0.7;
+if(wdt>0){if(typeof ke?.stepWavyRuntime==='function'){try{ke.stepWavyRuntime(w.rt,wdt);}catch{}if(w.rt.progress>0.94)w.rt.progress=0.94;}else w.rt.phase=(w.rt.phase||0)+(wdt/1000)*11;}
+let g=null;if(typeof ke?.horizontalWavyGeometry==='function')try{g=ke.horizontalWavyGeometry(w.rt,rw,{amplitude:2.05,wavelength:36});}catch{}
+if(!g)g=fallbackWavy(rw,w.rt.phase||0,2.05);
+if(rw!==w.lastW){w.svg.setAttribute('width',String(rw));w.svg.setAttribute('height','12');w.svg.setAttribute('viewBox',`0 -2.5 ${rw} 12`);w.lastW=rw;}
 if(g.activeD!==w.lastA){w.active.setAttribute('d',g.activeD||'');w.lastA=g.activeD||'';}
 if(w.track&&g.trackD!==w.lastT){w.track.setAttribute('d',g.trackD||'');w.lastT=g.trackD||'';}
 };

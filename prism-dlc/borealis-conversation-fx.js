@@ -80,6 +80,7 @@ const FB_SPIN=`${SP_S},.animate-spin`;
 const SH_SEL='[data-ag-br-status-replaced="1"],[data-ag-br-swarm-hidden-native="1"],[data-ag-br-orig-icon-hidden="1"]';
 const STR_SEL='[data-testid="input-cancel-button"],[data-testid="stop-button"],[data-ag-cs-thought-streaming="1"],[data-op-thought-state="streaming"]';
 const CHEV_RE=/chevron|caret|arrow-down|arrow-right/i;
+const MAT_CHEV_RE=/M(?:517\.85-480|480-344|504-480|480-528|384-96|480-360|480-544|530-481|560-240|480-345)/;
 const SUB_RE=/\b\d+\s+subagents?\s+running\b|\d+\s*\u4e2a\u5b50(?:\u4ee3\u7406|\u667a\u80fd\u4f53)/i;
 function qCvs(cvs,sel){
 const out=[],seen=new Set();
@@ -96,17 +97,19 @@ for(const s of qa(n,'svg'))sa(s,KSA,'1');
 }
 function isChev(svg,c){
 if(!svg)return false;
-if(CHEV_RE.test(String(ga(svg,'class')||'')))return true;
+const cls=String(ga(svg,'class')||''),vb=String(ga(svg,'viewBox')||'');
+if(CHEV_RE.test(cls))return true;
 if(c&&c.firstChild&&String(c.textContent||'').trim().length>0){
 const ks=c.children||[];
 for(let k=ks.length-1;k>=0;k-=1){
-if(ga(ks[k],OW)!=='1'){if(svg===ks[k])return true;break;}
+if(ga(ks[k],OW)!=='1'){if(svg===ks[k]||(ks[k].contains?.(svg)&&(/\bml-1\b|\bh-3\.5\b/.test(cls)||vb==='0 -960 960 960')))return true;break;}
 }
 }
 const ps=svg.querySelectorAll?.('path, polyline');
 if(ps&&ps.length===1){
 const d=String(ga(ps[0],'d')||ga(ps[0],'points')||'');
-if(/[mM]\s*[0-9.\s,-]+(?:[lL]|(?:\s+[0-9.-]+){3,})/.test(d) && d.length < 36 && /6\s*9|9\s*18|6\s*15|15\s*18|8\s*6/.test(d)) return true;
+if(vb==='0 -960 960 960'&&(MAT_CHEV_RE.test(d)||/\bml-1\b/.test(cls)))return true;
+if(/[mM]\s*[0-9.\s,-]+(?:[lL]|(?:\s+[0-9.-]+){3,})/.test(d)&&d.length<36&&/6\s*9|9\s*18|6\s*15|15\s*18|8\s*6/.test(d))return true;
 }
 return false;
 }
@@ -302,7 +305,7 @@ mid=`th:${mId++}`;sm.register(mid,svg,path,'explore',doc,24);
 }else{const fl=flowerSvg(doc);tagKit(fl);ml.appendChild(fl);}
 pw.appendChild(ml);
 const wr=mk(doc,'div','v4-wavy-rail',{[OW]:'1','data-testid':'borealis-thinking-wavy','data-active':'true','aria-hidden':'true'});
-const wSvg=sn(doc,'svg',{class:'v4-wavy-svg',width:92,height:10,viewBox:'0 -1.5 92 10',fill:'none','data-wavy-line':'true',[KSA]:'1','aria-hidden':'true'});
+const wSvg=sn(doc,'svg',{class:'v4-wavy-svg',width:240,height:12,viewBox:'0 -2.5 240 12',fill:'none','data-wavy-line':'true',[KSA]:'1','aria-hidden':'true'});
 const wTrk=sn(doc,'path',{class:'v4-wavy-track',fill:'none',[SW]:1.25,[SL]:'round'});
 const wAct=sn(doc,'path',{class:'v4-wavy-active',fill:'none',[SW]:1.65,[SL]:'round'});
 ap(wr,ap(wSvg,wTrk,wAct));
