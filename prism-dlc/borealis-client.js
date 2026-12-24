@@ -225,7 +225,7 @@ rTimer=rTimerAt=0;
 if(dead||isGuard())return;
 const rem=rD();
 if(rem>0&&hSt()){arm(Math.min(260,rem+16));return;}
-const m=pMask,sr=pFull?null:[...pScopes];
+const m=pMask,sr=pFull?null:[...pSc];
 pMask=0;pFull=false;pSc.clear();
 if(m)scan(doc,m,sr?.length?sr:null);
 };
@@ -256,7 +256,7 @@ if(!isF(br?.loadAssetObjectUrl)||!isF(FC)||!fs?.add)return;
 fLoad=true;
 Promise.resolve(br.loadAssetObjectUrl('google-sans-flex-latin-full-normal.woff2','borealis')).then((u)=>(!u||dead?null:new FC('Google Sans Flex',`url("${u}")`,{weight:'100 1000',style:'normal',display:'swap'}).load().then((ld)=>{if(!dead){fs.add(ld);fFace=ld;fDone=true;}}))).catch(()=>{}).finally(()=>{fLoad=false;});
 }
-function sPD(doc,np,tp,sp){preset=np;pl=tp;if(isO(c0))c0={...config,borealisHomePreset:np,...(sp?{themeOverride:tp}:{})};const h=de(doc);sa(h,AT_PRE,np);if(sp)sa(h,AT_POL,tp);sHS(tp,np);qSet?.sync?.(tp,c0);mPk?.refreshPolarity?.(tp);}
+function sPD(doc,np,tp,sp){preset=np;pl=tp;if(isO(c0))c0={...c0,borealisHomePreset:np,...(sp?{themeOverride:tp}:{})};const h=de(doc);sa(h,AT_PRE,np);if(sp)sa(h,AT_POL,tp);sHS(tp,np);qSet?.sync?.(tp,c0);mPk?.refreshPolarity?.(tp);}
 function sPH(doc,tp){if(dead)return;for(const c of[pCmp,aHr,cFx])c?.sync?.(tp,susp);for(const c of[iSt,sMh])c?.sync?.(tp,dSp);iconKit?.sync?.(tp);aOrb?.syncDom?.();sLv(doc);}
 function cPV(doc,np,tp,sp,df){if(dead)return;sPD(doc,np,tp,sp);if(df){pVtS=()=>sPH(doc,pl);ct(vtSynT);if(hSt())vtSynT=sT(()=>{vtSynT=0;if(!dead&&pVtS){const fn=pVtS;pVtS=null;fn();}},1200);return;}pVtS=null;ct(vtSynT);vtSynT=0;sPH(doc,tp);}
 function aPr(doc,np,m=null){if(dead||!PRESETS.has(np))return false;savePr(np);const sp=m?.syncPolarity===true,tp=sp?(P_POL[np]||pl):pl;ct(pTm);pTm=0;pPr=null;if(sp){pLk={pol:tp,preset:np,until:now()+1400};sUn=now()+700;patchSet({borealisHomePreset:np,themeOverride:tp});if(isF(root.__agPrismToggleTheme)){if(isF(doc?.startViewTransition)){pPr={np,tp};if(hSt())pTm=sT(()=>{pTm=0;if(!dead&&pPr){const q=pPr;pPr=null;cPV(doc,q.np,q.tp,true);}},60);try{root.__agPrismToggleTheme(tp,m?.originX,m?.originY);}catch{}return true;}cPV(doc,np,tp,true);try{root.__agPrismToggleTheme(tp,m?.originX,m?.originY);}catch{}return true;}}cPV(doc,np,tp,sp);if(!sp)patchSet({borealisHomePreset:np});return true;}
@@ -507,6 +507,7 @@ fRaf=0;pMask=0;pFull=false;pSc.clear();fPend=false;fSc.clear();lastCss='';pSig='
 for(const o of obs)o.disconnect?.();obs.clear();
 for(const[tg,nm,fn,op]of lsns)tg.removeEventListener?.(nm,fn,op);lsns.length=0;
 for(const c of[aOrb,mPk,wFx,cAtt,cFx,hStg,iSt,iconKit,aHr,pCmp,bRt,qSet,sMh,cAud,aStg,cEl])try{c?.destroy?.();}catch{}
+try{gM()?.stepMorph?.destroy?.();}catch{}
 aOrb=mPk=wFx=cAtt=cFx=hStg=iSt=iconKit=aHr=pCmp=bRt=qSet=sMh=cAud=aStg=cEl=null;
 if(fFace&&root.document?.fonts?.delete)try{root.document.fonts.delete(fFace);}catch{}
 fFace=null;fDone=false;fLoad=false;gBr()?.revokeAll?.();

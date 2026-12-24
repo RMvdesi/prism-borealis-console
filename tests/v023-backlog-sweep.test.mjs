@@ -505,6 +505,11 @@ test('[TH-005] / #24: themePrefs.borealis 7-key whitelist, deep merge, soundEnab
   // VM cold-start skin guard on borealis-home-stage.js
   const hsJs = readDlc('borealis-home-stage.js');
   const doc = makeMiniDoc();
+  Object.defineProperty(doc.documentElement.attributes, Symbol.iterator, {
+    value() {
+      return [...Map.prototype.entries.call(this)].map(([name, value]) => ({ name, value }))[Symbol.iterator]();
+    },
+  });
   doc.documentElement.setAttribute('data-ag-borealis-polarity', 'dark');
   doc.documentElement.setAttribute('data-ag-borealis-preset', 'deep_night');
   let savedSkin = 'amber_gold';
@@ -661,4 +666,123 @@ test('PR #23 hardening: bus-router caps pop exit retries at 3 (660ms) and ignore
   stuck.router.syncSheets(stuckDoc, false);
   assert.equal(stuck.pop.disabled, true, 'pop-style stays disabled until exit element clears or warms again');
   stuck.router.destroy();
+});
+
+test('hotfix regression: borealis-client runs scoped qPS, setHomePreset, and stepMorph.destroy() without ReferenceError', () => {
+  const clientJs = readDlc('borealis-client.js');
+  const busJs = readDlc('borealis-bus-router.js');
+  const doc = makeMiniDoc();
+  Object.defineProperty(doc.documentElement.attributes, Symbol.iterator, {
+    value() {
+      return [...Map.prototype.entries.call(this)].map(([name, value]) => ({ name, value }))[Symbol.iterator]();
+    },
+  });
+  doc.documentElement.setAttribute('data-ag-borealis-polarity', 'dark');
+  const cv = new MiniEl('div', { 'data-testid': 'conversation-view' });
+  const msg = new MiniEl('div', { 'data-testid': 'planner-response-text' });
+  cv.appendChild(msg);
+  doc.body.appendChild(cv);
+
+  let now = 1000;
+  let tid = 1;
+  const timers = new Map();
+  let obsCb = null;
+  let stepMorphDestroyed = 0;
+  let routerDestroyed = 0;
+  const studioCalls = [];
+  const win = {
+    document: doc,
+    Date: { now: () => now },
+    performance: { now: () => now },
+    innerWidth: 1280,
+    innerHeight: 800,
+    setTimeout(fn, ms) { const id = tid++; timers.set(id, { fn, at: now + (Number(ms) || 0) }); return id; },
+    clearTimeout(id) { timers.delete(id); },
+    setInterval: () => 1,
+    clearInterval() {},
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame() {},
+    addEventListener() {},
+    removeEventListener() {},
+    dispatchEvent() {},
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    MutationObserver: class {
+      constructor(cb) { obsCb = cb; }
+      observe() {}
+      disconnect() {}
+    },
+    __agPrismBorealisModules: {
+      stepMorph: { destroy() { stepMorphDestroyed += 1; } },
+      createBusRouter: () => ({
+        applySheets() {},
+        tagHotHost() {},
+        syncRouteSheets() {},
+        syncSheets() {},
+        syncOnAdded() {},
+        syncOnRemoved() {},
+        noteStreamActivity() {},
+        isStreamBurst: () => false,
+        destroy() { routerDestroyed += 1; },
+      }),
+      homeStage: {
+        createHomeStageController: () => ({
+          syncStudio(p, pr) { studioCalls.push([p, pr]); },
+          syncVisibility() {},
+          setSuspended() {},
+          setReducedMotion() {},
+          getDebugState: () => ({}),
+          destroy() {},
+        }),
+      },
+      sessionMasthead: {
+        createSessionMastheadController: () => ({
+          sync() {},
+          syncTurns() {},
+          setSuspended() {},
+          getDebugState: () => ({}),
+          destroy() {},
+        }),
+      },
+    },
+  };
+  win.window = win;
+  win.globalThis = win;
+
+  vm.runInNewContext(clientJs, win, { filename: 'borealis-client.js' });
+  const api = win.__agPrismBorealis;
+  const initRes = api.init({
+    borealisHomePreset: 'deep_night',
+    themeOverride: 'dark',
+    motionLevel: 'standard',
+    cssText: '/*test*/',
+  });
+  assert.equal(initRes.ok, true);
+  assert.equal(typeof obsCb, 'function', 'client must bind MutationObserver');
+
+  // 1) Scoped childList mutation inside conversation-view triggers qPS with pFull=false ([...pSc])
+  const added = new MiniEl('span');
+  cv.appendChild(added);
+  obsCb([{ type: 'childList', target: cv, addedNodes: [added], removedNodes: [] }]);
+  for (const [id, entry] of [...timers].sort((a, b) => a[1].at - b[1].at)) {
+    timers.delete(id);
+    now = entry.at;
+    entry.fn();
+  }
+
+  // 2) setHomePreset triggers aPr -> cPV -> sPD ({...c0, ...})
+  assert.equal(api.setHomePreset('porcelain', { syncPolarity: true }), true);
+  assert.equal(doc.documentElement.getAttribute('data-ag-borealis-preset'), 'porcelain');
+  assert.equal(doc.documentElement.getAttribute('data-ag-borealis-polarity'), 'light');
+  assert.deepEqual(studioCalls.at(-1), ['light', 'porcelain']);
+  assert.equal(api.setHomePreset('terracotta', { syncPolarity: false }), true);
+  assert.equal(doc.documentElement.getAttribute('data-ag-borealis-preset'), 'terracotta');
+
+  // 3) destroy() triggers mods.stepMorph.destroy() and router.destroy()
+  api.destroy();
+  assert.equal(stepMorphDestroyed, 1, 'client destroy() must invoke mods.stepMorph.destroy()');
+  assert.equal(routerDestroyed, 1, 'client destroy() must invoke busRouter.destroy()');
+
+  // 4) bus-router destroy() source reset check
+  const destroySlice = busJs.slice(busJs.indexOf('destroy() {'));
+  assert.ok(destroySlice.includes('exitRetry.pop = 0;'), 'bus-router destroy() must reset exitRetry.pop = 0');
 });

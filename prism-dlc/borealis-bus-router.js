@@ -680,6 +680,7 @@ function createBusRouter(doc, opts = {}) {
       pT.clear();
       sheetSource = sheetParts = coreCss = undefined;
       for (const k of ['set', 'aux', 'pop']) clearReclaim(k);
+      exitRetry.pop = 0;
       if (dragEndRaf && isF(root.cancelAnimationFrame)) { try { root.cancelAnimationFrame(dragEndRaf); } catch {} dragEndRaf = 0; }
       if (dragging) {
         dragging = false;
