@@ -120,6 +120,11 @@ class MiniEl {
     return i >= 0 ? (this.parentNode.children[i + 1] || null) : null;
   }
   get nextElementSibling() { return this.nextSibling; }
+  get previousElementSibling() {
+    if (!this.parentNode) return null;
+    const i = this.parentNode.children.indexOf(this);
+    return i > 0 ? (this.parentNode.children[i - 1] || null) : null;
+  }
   get isConnected() {
     let cur = this;
     while (cur) { if (cur._isDocRoot) return true; cur = cur.parentNode; }
@@ -476,4 +481,146 @@ test('finale: icon-kit replaces 3 missed Material doc/skill icons while strictly
   assert.equal(skRow.getAttribute('data-ag-br-icon-lead'), null);
   assert.equal(inlineBtn.getAttribute('data-ag-br-icon-lead'), null);
   assert.equal(doc.querySelectorAll('[data-micro-dual]').length, 0);
+});
+
+test('finale: consecutive identical actions use Swiss minimalist whitespace with anneal->fade, barriers, tailOnly chain, and full cleanup', () => {
+  const lvCss = readDlc('borealis-styles-living.css');
+  assert.equal(/[^\x00-\x7f]/.test(lvCss), false, 'living.css must stay pure ASCII');
+  assert.equal(/:has\s*\(/i.test(lvCss), false, 'living.css must contain zero :has(');
+  for (const tok of [
+    '[data-ag-br-same-run-tight="1"]{margin-top:-2.5px!important}',
+    '[data-ag-br-same-run="cont"] .ag-br-tool-icon[data-step-phase="done"]:not([data-ag-br-anneal="1"]) .ag-br-sculpt-svg{opacity:0;transform:scale(.86)',
+    '[data-ag-br-run-fade="1"]',
+    'transition-duration:320ms,320ms',
+    'transition:opacity 180ms',
+    'transition-duration:0ms!important',
+  ]) {
+    assert.ok(lvCss.includes(tok), `living.css must define ${tok}`);
+  }
+
+  const clock = { now: 0 };
+  const doc = makeDoc();
+  const { win, ctx, flushTimers } = makeRuntime(doc, clock);
+  vm.runInContext(readDlc('borealis-user-profile.js'), ctx, { filename: 'borealis-user-profile.js' });
+  vm.runInContext(readDlc('engines/borealis-kit-status.bundle.js'), ctx, { filename: 'borealis-kit-status.bundle.js' });
+  vm.runInContext(readDlc('borealis-swarm-glyphs.js'), ctx, { filename: 'borealis-swarm-glyphs.js' });
+  vm.runInContext(readDlc('borealis-conversation-fx.js'), ctx, { filename: 'borealis-conversation-fx.js' });
+
+  const mkStep = (idx, status, toolName, sc = 'generic') => {
+    const wrap = new MiniEl('div', { 'data-step-index': String(idx) });
+    const row = new MiniEl('div', { 'data-testid': 'tool-call-row' });
+    row.__reactProps$t = { step: { status, case: sc, metadata: { toolCall: { name: toolName } } } };
+    wrap.appendChild(row);
+    return { wrap, row };
+  };
+
+  const cv = new MiniEl('div', { 'data-testid': 'conversation-view' });
+  // Run 1: 3 consecutive reads (done, done, active)
+  const r1 = mkStep(1, 3, 'read_file', 'viewFile');
+  const r2 = mkStep(2, 3, 'read_file', 'viewFile');
+  const r3 = mkStep(3, 2, 'read_file', 'viewFile');
+  cv.appendChild(r1.wrap);
+  cv.appendChild(r2.wrap);
+  cv.appendChild(r3.wrap);
+
+  // Exception rows: waiting + error must not hide nor swallow following normal read
+  const w1 = mkStep(4, 9, 'read_file', 'viewFile');
+  const e1 = mkStep(5, 7, 'read_file', 'viewFile');
+  const rAfterErr = mkStep(6, 3, 'read_file', 'viewFile');
+  cv.appendChild(w1.wrap);
+  cv.appendChild(e1.wrap);
+  cv.appendChild(rAfterErr.wrap);
+
+  // Barriers: thinking trigger, prose, tool-group header, subagent row, cross-turn boundary
+  const sepBeforeBar = new MiniEl('div', { 'data-testid': 'planner-response-text' });
+  sepBeforeBar.textContent = 'Section';
+  const thinkBar = new MiniEl('button', { 'data-testid': 'thinking-collapsible-trigger' });
+  thinkBar.textContent = 'Thought';
+  const bRead1 = mkStep(7, 3, 'read_file', 'viewFile');
+  const proseBar = new MiniEl('div', { 'data-testid': 'planner-response-text' });
+  proseBar.textContent = 'Summary';
+  const bRead2 = mkStep(8, 3, 'read_file', 'viewFile');
+  const grpHdr = new MiniEl('div', { 'data-testid': 'tool-group-collapsible' });
+  grpHdr.__reactProps$t = { steps: [{ status: 3, case: 'viewFile' }] };
+  const bRead3 = mkStep(9, 3, 'read_file', 'viewFile');
+  const subBar = new MiniEl('div', { 'data-testid': 'subagent-node' });
+  subBar.textContent = 'helper';
+  const bRead4 = mkStep(10, 3, 'read_file', 'viewFile');
+  const turnA = new MiniEl('div', { 'data-testid': 'turn-container' });
+  const tReadA = mkStep(11, 3, 'read_file', 'viewFile');
+  turnA.appendChild(tReadA.wrap);
+  const turnB = new MiniEl('div', { 'data-testid': 'turn-container' });
+  const tReadB = mkStep(12, 3, 'read_file', 'viewFile');
+  turnB.appendChild(tReadB.wrap);
+
+  for (const el of [sepBeforeBar, bRead1.wrap, thinkBar, bRead2.wrap, proseBar, bRead3.wrap, grpHdr, bRead4.wrap, subBar, turnA, turnB]) {
+    cv.appendChild(el);
+  }
+  doc.body.appendChild(cv);
+
+  const fx = win.__agPrismBorealisModules.createConversationFxController(doc, {});
+  fx.sync('dark', false);
+
+  // 1) Basic head / cont / cont-live and waiting/error isolation
+  assert.equal(r1.row.getAttribute('data-ag-br-same-run'), 'head');
+  assert.equal(r1.wrap.getAttribute('data-ag-br-same-run-tight'), null);
+  assert.equal(r2.row.getAttribute('data-ag-br-same-run'), 'cont');
+  assert.equal(r2.wrap.getAttribute('data-ag-br-same-run-tight'), '1');
+  assert.equal(r3.row.getAttribute('data-ag-br-same-run'), 'cont-live');
+  assert.equal(r3.wrap.getAttribute('data-ag-br-same-run-tight'), '1');
+  assert.equal(w1.row.getAttribute('data-ag-br-same-run'), 'cont-live', 'waiting row after matching read stays visible as cont-live');
+  assert.notEqual(w1.row.getAttribute('data-ag-br-same-run'), 'cont', 'waiting row must never hide');
+  assert.equal(e1.row.getAttribute('data-ag-br-same-run'), null, 'error row must not merge into waiting');
+  assert.equal(rAfterErr.row.getAttribute('data-ag-br-same-run'), null, 'row after error must not be swallowed');
+
+  // 4) Barriers must prevent false merging
+  for (const x of [bRead1, bRead2, bRead3, bRead4, tReadA, tReadB]) {
+    assert.equal(x.row.getAttribute('data-ag-br-same-run'), null, 'barrier must isolate adjacent identical rows');
+  }
+  assert.equal(grpHdr.getAttribute('data-ag-br-same-run'), null, 'group header must not merge');
+
+  // 2) active -> done keeps icon visible during 700ms anneal, then pulses 320ms run-fade
+  r3.row.__reactProps$t.step.status = 3;
+  fx.sync('dark', false);
+  const r3Icon = r3.row.querySelector('.ag-br-tool-icon');
+  assert.equal(r3.row.getAttribute('data-ag-br-same-run'), 'cont');
+  assert.equal(r3Icon.getAttribute('data-ag-br-anneal'), '1', 'anneal must run before fade');
+  assert.equal(r3Icon.getAttribute('data-ag-br-run-fade'), null);
+  flushTimers(clock.now + 700);
+  assert.equal(r3Icon.getAttribute('data-ag-br-anneal'), null, 'anneal clears at 700ms');
+  assert.equal(r3Icon.getAttribute('data-ag-br-run-fade'), '1', 'run-fade starts right after anneal ends');
+  flushTimers(clock.now + 400);
+  assert.equal(r3Icon.getAttribute('data-ag-br-run-fade'), null, 'run-fade clears after 360ms');
+
+  // 3) Expanded output on previous row breaks chain automatically; collapsing restores it
+  const outBlock = new MiniEl('pre');
+  outBlock.textContent = 'file preview output';
+  r1.wrap.appendChild(outBlock);
+  fx.sync('dark', false);
+  assert.equal(r1.row.getAttribute('data-ag-br-same-run'), null, 'expanded preview breaks head');
+  assert.equal(r2.row.getAttribute('data-ag-br-same-run'), 'head', 'r2 promotes to head of remaining pair');
+  assert.equal(r2.wrap.getAttribute('data-ag-br-same-run-tight'), null);
+  assert.equal(r3.row.getAttribute('data-ag-br-same-run'), 'cont');
+  outBlock.hidden = true;
+  fx.sync('dark', false);
+  assert.equal(r1.row.getAttribute('data-ag-br-same-run'), 'head', 'collapsed preview restores chain');
+  assert.equal(r2.row.getAttribute('data-ag-br-same-run'), 'cont');
+  assert.equal(r2.wrap.getAttribute('data-ag-br-same-run-tight'), '1');
+
+  // 5) tailOnly incremental sync keeps doneTl row in chain (no broken run!)
+  const p1 = mkStep(13, 3, 'post_message');
+  const p2 = mkStep(14, 3, 'post_message');
+  turnB.appendChild(p1.wrap);
+  fx.sync('dark', false, cv);
+  turnB.appendChild(p2.wrap);
+  fx.sync('dark', false, cv);
+  assert.equal(p1.row.getAttribute('data-ag-br-same-run'), 'head', 'cached doneTl row must stay head under tailOnly');
+  assert.equal(p2.row.getAttribute('data-ag-br-same-run'), 'cont', 'new identical row must detect cached doneTl head under tailOnly');
+  assert.equal(p2.wrap.getAttribute('data-ag-br-same-run-tight'), '1');
+
+  // 6) destroy() removes all run attributes with zero leftovers
+  fx.destroy();
+  for (const attr of ['data-ag-br-same-run', 'data-ag-br-same-run-tight', 'data-ag-br-run-fade']) {
+    assert.equal(doc.querySelectorAll(`[${attr}]`).length, 0, `destroy() must clean ${attr}`);
+  }
 });
