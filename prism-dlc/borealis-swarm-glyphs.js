@@ -292,9 +292,8 @@ c.lineWidth = 1.7; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = pal.sage; c
 c.restore();
 }
 const SVG_NS = 'http://www.w3.org/2000/svg';
-let staticMaskSeq = 0;
 const starD = (r) => { const a = (r * 0.195).toFixed(3), R = r.toFixed(3); return `M0 ${-R}C0 ${-a} ${a} 0 ${R} 0C${a} 0 0 ${a} 0 ${R}C0 ${a} ${-a} 0 ${-R} 0C${-a} 0 0 ${-a} 0 ${-R}Z`; };
-const STAR_COORD_D = starD(4.45), STAR_IMG_D = starD(1.95);
+const STAR_COORD_D = starD(4.45);
 const HEX20_SVG_D = (() => {
 let d = '';
 const cr = HEX_20.cr.toFixed(2);
@@ -305,14 +304,6 @@ d += `${k ? 'L' : 'M'}${(c.x + HEX_20.cr * Math.cos(a0)).toFixed(2)} ${(c.y + HE
 return `${d}Z`;
 })();
 const sv = (d, t, a) => { const e = d.createElementNS(SVG_NS, t); if (a) for (const k in a) e.setAttribute(k, String(a[k])); return e; };
-const STATIC_ROLE_NODES = {
-research: [['circle', { cx: -0.65, cy: -0.65, r: 2.55, 'stroke-width': 1.25 }], ['path', { d: 'M1.18 1.18L2.9 2.9', 'stroke-width': 1.25 }]],
-browser: [['circle', { cx: 0, cy: 0, r: 3.85, 'stroke-width': 1.22 }], ['path', { d: 'M-3.85 0H3.85', 'stroke-width': 1.05 }], ['ellipse', { cx: 0, cy: 0, rx: 1.85, ry: 3.85, 'stroke-width': 1.05 }]],
-coder: [['path', { d: 'M-1.65 -2.05L-3.65 0L-1.65 2.05M1.65 -2.05L3.65 0L1.65 2.05', 'stroke-width': 1.25 }], ['path', { d: 'M0.85 -2.6L-0.85 2.6', 'stroke-width': 1.2 }]],
-review: [['path', { d: 'M0 -3.7L3.25 -2.42V0.25C3.25 2.22 1.85 3.35 0 4.02C-1.85 3.35 -3.25 2.22 -3.25 0.25V-2.42Z', 'stroke-width': 1.22 }], ['path', { d: 'M-1.45 0.3L-0.32 1.43L1.68 -0.87', 'stroke-width': 1.24 }]],
-image: [['path', { d: 'M0.25 -3.55H-2.3A1.25 1.25 0 0 0 -3.55 -2.3V2.3A1.25 1.25 0 0 0 -2.3 3.55H2.3A1.25 1.25 0 0 0 3.55 2.3V-0.25', 'stroke-width': 1.22 }], ['path', { transform: 'translate(2.15 -2.15)', d: STAR_IMG_D, fill: '$', stroke: 'none' }]],
-self: [['circle', { cx: 0, cy: 0, r: 3.45, 'stroke-width': 1.22 }], ['circle', { cx: 0, cy: 0, r: 1.45, fill: '$', stroke: 'none' }]],
-};
 const BEE_PATHS = [
 { transform: 'translate(1.2 -1.45) rotate(-7)', opacity: '0.72', d: 'M0.25 0.05C0.45 -1.15 -1.25 -2.55 -2.85 -2.05C-3.95 -1.7 -3.55 -0.35 -1.95 0.12C-0.95 0.4 0.08 0.35 0.25 0.05Z' },
 { d: 'M1.35 -1.72C2.75 -1.82 4.1 -1.08 4.1 0C4.1 1.08 2.75 1.82 1.35 1.72Z' },
@@ -333,237 +324,252 @@ const bg = sv(doc, 'g', { transform: 'translate(10 10) scale(1.08) rotate(-45)',
 for (let i = 0; i < BEE_PATHS.length; i += 1) ap(bg, sv(doc, 'path', BEE_PATHS[i]));
 return ap(svg, bg);
 }
-const ACTION_MORPH_GROUPS = Object.freeze({
-explore: Object.freeze(['Circle', 'Clover4Leaf', 'SoftBurst']),
-edit: Object.freeze(['Square', 'Diamond', 'Cookie7Sided']),
-exec: Object.freeze(['Pill', 'Gem', 'Square']),
-agent: Object.freeze(['Flower', 'Clover8Leaf', 'SoftBurst']),
-});
-const FALLBACK_MORPH_D = 'M8 2.2A5.8 5.8 0 1 1 7.99 2.2Z';
-const RM_LIVE_RE = /^(?:full|standard|ultra)$/;
-function sampleGroupFrame(group, elapsedMs, size = 16, reduced = false) {
-const g = ACTION_MORPH_GROUPS[group] ? group : 'explore', shapes = ACTION_MORPH_GROUPS[g];
-const sz = Number(size) || 16, ke = root.__agPrismBorealisKitEngine;
-if (reduced || !ke || typeof ke.getMorphPathD !== 'function') {
-let d = '';
-if (typeof ke?.getStaticShapePathD === 'function') try { d = ke.getStaticShapePathD(shapes[0], sz); } catch {}
-return { group: g, pathD: d || FALLBACK_MORPH_D, rotationDeg: 0, resting: true, fromShape: shapes[0], toShape: shapes[0], localProgress: 0 };
+const PURE_PETAL_SHAPES=Object.freeze(['Circle','Square','Clover4Leaf','Diamond']);
+const ACTION_MORPH_GROUPS=Object.freeze({explore:PURE_PETAL_SHAPES,edit:Object.freeze(['Square','Clover4Leaf','Diamond','Circle']),exec:Object.freeze(['Diamond','Circle','Square','Clover4Leaf']),agent:Object.freeze(['Clover4Leaf','Diamond','Circle','Square'])});
+const SB_SHAPES=Object.freeze(['Circle','Square','Clover4Leaf']);
+const PETAL_BEAT_MS=2000,PETAL_ACTIVE_MS=760,SB_CYCLE_MS=3500,SB_RETURN_MS=260;
+const FALLBACK_MORPH_D='M8 2.2A5.8 5.8 0 1 1 7.99 2.2Z';
+const FALLBACK_CLOVER4_24='M12,4.28C14.45,2.4 17.52,2.6 19.46,4.54C21.4,6.48 21.6,9.55 19.72,12C21.6,14.45 21.4,17.52 19.46,19.46C17.52,21.4 14.45,21.6 12,19.72C9.55,21.6 6.48,21.4 4.54,19.46C2.6,17.52 2.4,14.45 4.28,12C2.4,9.55 2.6,6.48 4.54,4.54C6.48,2.6 9.55,2.4 12,4.28Z';
+const FALLBACK_CIRCLE_44='M39.6,22A17.6,17.6 0 1 1 4.4,22A17.6,17.6 0 1 1 39.6,22Z';
+const RM_LIVE_RE=/^(?:full|standard|ultra)$/;
+function sampleGroupFrame(group,elapsedMs,size=24,reduced=false){
+const g=ACTION_MORPH_GROUPS[group]?group:'explore',shapes=ACTION_MORPH_GROUPS[g],sz=Number(size)||24,ke=root.__agPrismBorealisKitEngine;
+const fbD=sz===24?FALLBACK_CLOVER4_24:FALLBACK_MORPH_D;
+if(reduced||!ke||typeof ke.getMorphPathD!=='function'){
+let d='';if(typeof ke?.getStaticShapePathD==='function')try{d=ke.getStaticShapePathD(shapes[0],sz);}catch{}
+return{group:g,pathD:d||fbD,rotationDeg:0,resting:true,fromShape:shapes[0],toShape:shapes[0],localProgress:0};
 }
-const beatMs = Number(ke.CALM_BEAT_MS) || 1950, activeMs = Number(ke.CALM_ACTIVE_MS) || 720;
-const t = Math.max(0, Number(elapsedMs) || 0), totalBeats = Math.floor(t / beatMs), localMs = t - totalBeats * beatMs;
-const n = shapes.length, idx = ((totalBeats % n) + n) % n, fromShape = shapes[idx], toShape = shapes[(idx + 1) % n];
-const resting = localMs >= activeMs;
-const localProgress = resting ? 1 : (typeof ke.calmBeatProgress === 'function' ? ke.calmBeatProgress(localMs) : Math.min(1, localMs / activeMs));
-let pathD = '';
-try {
-pathD = resting && typeof ke.getStaticShapePathD === 'function'
-? ke.getStaticShapePathD(toShape, sz)
-: ke.getMorphPathD(fromShape, toShape, localProgress, sz);
-} catch {}
-const rotationDeg = ((totalBeats * 30) + (resting ? 30 : localProgress * 30)) % 360;
-return { group: g, pathD: pathD || FALLBACK_MORPH_D, rotationDeg, resting, fromShape, toShape, localProgress };
+const t=Math.max(0,Number(elapsedMs)||0),beats=Math.floor(t/PETAL_BEAT_MS),loc=t-beats*PETAL_BEAT_MS;
+const n=shapes.length,idx=((beats%n)+n)%n,fromShape=shapes[idx],toShape=shapes[(idx+1)%n],resting=loc>=PETAL_ACTIVE_MS;
+const kAct=Number(ke.CALM_ACTIVE_MS)||720;
+const localProgress=resting?1:(typeof ke.calmBeatProgress==='function'?ke.calmBeatProgress((loc/PETAL_ACTIVE_MS)*kAct):smoothstep(0,PETAL_ACTIVE_MS,loc));
+let pathD='';
+try{pathD=resting&&typeof ke.getStaticShapePathD==='function'?ke.getStaticShapePathD(toShape,sz):ke.getMorphPathD(fromShape,toShape,localProgress,sz);}catch{}
+return{group:g,pathD:pathD||fbD,rotationDeg:((beats*30)+(resting?30:localProgress*30))%360,resting,fromShape,toShape,localProgress};
 }
-function createStepMorphScheduler() {
-const entries = new Map(), elToId = new Map();
-let rafId = 0, lastFrameMs = 0, startMs = 0, groupCalcsLastFrame = 0;
-let boundDoc = null, io = null, attrObs = null, visBound = false;
-const nowMs = () => (typeof root.performance?.now === 'function' ? root.performance.now() : Date.now());
-const getDoc = (d) => d || boundDoc || root.document || null;
-const isHidden = (d) => Boolean(d && (d.hidden === true || d.visibilityState === 'hidden'));
-const isBlur = (d) => ga(d?.documentElement, 'data-ag-cs-win-blur') === '1';
-const isStatic = (d) => {
-const h = d?.documentElement;
-if (!h) return false;
-const bm = String(ga(h, 'data-ag-borealis-motion') || '').toLowerCase();
-const cm = String(ga(h, 'data-ag-cs-motion') || '').toLowerCase();
-const pm = String(ga(h, 'data-ag-cs-perf-mode') || '').toLowerCase();
-if (bm === 'off' || bm === 'reduced' || cm === 'off' || pm === 'performance' || pm === 'eco') return true;
-if (ga(h, 'data-ag-cs-ignore-rm') === '1' || RM_LIVE_RE.test(bm) || RM_LIVE_RE.test(cm)) return false;
-try { return Boolean(typeof root.matchMedia === 'function' && root.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch { return false; }
-};
-const countVisible = () => {
-let n = 0;
-for (const e of entries.values()) if (e.visible && e.el?.isConnected !== false) n += 1;
-return n;
-};
-const stopRaf = () => { if (rafId) { root.cancelAnimationFrame?.(rafId); rafId = 0; } lastFrameMs = 0; };
-const paintStatic = (e) => {
-const fr = sampleGroupFrame(e.group, 0, e.size, true);
-if (e.path && fr.pathD !== e.lastD) { e.path.setAttribute('d', fr.pathD); e.lastD = fr.pathD; }
-if (e.path && e.lastRot !== '') { e.path.removeAttribute?.('transform'); e.lastRot = ''; }
-};
-const ensureIo = () => {
-if (io || typeof root.IntersectionObserver !== 'function') return io;
-try {
-io = new root.IntersectionObserver((list) => {
-let changed = false;
-for (let i = 0; i < list.length; i += 1) {
-const it = list[i], id = elToId.get(it.target), e = id ? entries.get(id) : null;
-if (!e) continue;
-const v = Boolean(it.isIntersecting);
-if (e.visible !== v) { e.visible = v; changed = true; }
+function createDonePetalSvg(doc,size=16){
+const d=doc||root.document,sz=Number(size)||16,ke=root.__agPrismBorealisKitEngine;
+let pd='';if(typeof ke?.getStaticShapePathD==='function')try{pd=ke.getStaticShapePathD('Clover4Leaf',24);}catch{}
+return ap(sv(d,'svg',{class:'v4-done-flower-svg',width:sz,height:sz,viewBox:'0 0 24 24',fill:'none','data-done-flower':'4','aria-hidden':'true','data-ag-br-kit-svg':'1'}),
+sv(d,'path',{class:'v4-done-flower-petal',d:pd||FALLBACK_CLOVER4_24,fill:'currentColor','fill-opacity':'0.16',stroke:'currentColor','stroke-width':'1.75','stroke-linejoin':'round'}),
+sv(d,'circle',{class:'v4-done-flower-core',cx:'12',cy:'12',r:'1.35',fill:'currentColor','fill-opacity':'0.64'}));
 }
-if (changed) syncLoop();
-}, { rootMargin: '80px 0px', threshold: 0 });
-} catch { io = null; }
+function fallbackWavy(w,ph,amp){
+const end=Math.max(12,w*0.88),n=Math.max(8,Math.ceil(end/5));
+let d='';
+for(let i=0;i<=n;i+=1){const x=(end*i)/n,f=Math.min(1,x/8,(end-x)/8),y=3.5+amp*f*Math.sin(((x-ph)/26)*TWO_PI);d+=`${i?'L':'M'}${x.toFixed(1)},${y.toFixed(2)}`;}
+const c=end+5;return{activeD:d,trackD:c<w-2?`M${c.toFixed(1)},3.5L${(w-1).toFixed(1)},3.5`:''};
+}
+function createStepMorphScheduler(){
+const entries=new Map(),wavies=new Map(),sbs=new Map(),elToRef=new Map();
+let rafId=0,lastFrameMs=0,prevStepMs=0,lastTickTs=0,startMs=0,groupCalcsLastFrame=0,boundDoc=null,io=null,attrObs=null,visBound=false;
+const nowMs=()=>(typeof root.performance?.now==='function'?root.performance.now():Date.now());
+const getDoc=(d)=>d||boundDoc||root.document||null;
+const isHidden=(d)=>Boolean(d&&(d.hidden===true||d.visibilityState==='hidden'));
+const isBlur=(d)=>ga(d?.documentElement,'data-ag-cs-win-blur')==='1';
+const isStream=(d)=>ga(d?.documentElement,'data-ag-cs-stream-active')==='1';
+const isStatic=(d)=>{
+const h=d?.documentElement;if(!h)return false;
+const bm=String(ga(h,'data-ag-borealis-motion')||'').toLowerCase(),cm=String(ga(h,'data-ag-cs-motion')||'').toLowerCase(),pm=String(ga(h,'data-ag-cs-perf-mode')||'').toLowerCase();
+if(bm==='off'||bm==='reduced'||cm==='off'||pm==='performance'||pm==='eco')return true;
+if(ga(h,'data-ag-cs-ignore-rm')==='1'||RM_LIVE_RE.test(bm)||RM_LIVE_RE.test(cm))return false;
+try{return Boolean(typeof root.matchMedia==='function'&&root.matchMedia('(prefers-reduced-motion: reduce)').matches);}catch{return false;}
+};
+const isSbHid=(b)=>Boolean(!b||b.isConnected===false||b.hidden||ga(b,'data-visible')==='false'||ga(b,'aria-hidden')==='true'||b.style?.display==='none');
+const sbLive=(r,d)=>Boolean(isStream(d)&&!isBlur(d)&&r.visible&&!isSbHid(r.btn)&&!r.hovered&&!r.focused);
+const sbCircD=()=>{const ke=root.__agPrismBorealisKitEngine;if(typeof ke?.getStaticShapePathD==='function')try{return ke.getStaticShapePathD('Circle',44)||FALLBACK_CIRCLE_44;}catch{}return FALLBACK_CIRCLE_44;};
+const paintSbCirc=(r)=>{const cd=sbCircD();if(r.path&&cd!==r.lastD){r.path.setAttribute('d',cd);r.lastD=cd;}if(r.path&&r.lastRot!==''){r.path.removeAttribute?.('transform');r.lastRot='';}r.isCircle=true;r.ret=null;r.phaseMs=0;r.snap=null;};
+const sampleSbRet=(sn,p)=>{
+const e=1-Math.pow(1-clamp01(p),3),ke=root.__agPrismBorealisKitEngine;
+if(!ke||typeof ke.getMorphPathD!=='function')return{d:FALLBACK_CIRCLE_44,rot:0};
+const{from,to,t,rot}=sn;let d='';
+try{
+if(from==='Circle')d=ke.getMorphPathD('Circle',to,t*(1-e),44);
+else if(to==='Circle')d=ke.getMorphPathD(from,'Circle',t+(1-t)*e,44);
+else if(t<0.5){const sp=Math.max(0.15,t*0.6);d=e<sp?ke.getMorphPathD(from,to,t*(1-e/sp),44):ke.getMorphPathD(from,'Circle',(e-sp)/(1-sp),44);}
+else{const sp=Math.max(0.15,(1-t)*0.6);d=e<sp?ke.getMorphPathD(from,to,t+(1-t)*(e/sp),44):ke.getMorphPathD(to,'Circle',(e-sp)/(1-sp),44);}
+}catch{}
+return{d:d||sbCircD(),rot:rot*(1-e)};
+};
+const countWork=(d)=>{
+let pVis=0,wVis=0,sbAct=0;const bl=isBlur(d);
+for(const e of entries.values())if(e.visible&&e.el?.isConnected!==false)pVis+=1;
+if(!bl)for(const w of wavies.values())if(w.visible&&w.rail?.isConnected!==false)wVis+=1;
+for(const r of sbs.values())if(r.btn?.isConnected!==false&&(sbLive(r,d)||!r.isCircle))sbAct+=1;
+return{pVis,wVis,sbAct,total:pVis+wVis+sbAct};
+};
+const stopRaf=()=>{if(rafId){root.cancelAnimationFrame?.(rafId);rafId=0;}lastFrameMs=0;prevStepMs=0;};
+const paintStatic=(e)=>{const fr=sampleGroupFrame(e.group,0,e.size,true);if(e.path&&fr.pathD!==e.lastD){e.path.setAttribute('d',fr.pathD);e.lastD=fr.pathD;}if(e.path&&e.lastRot!==''){e.path.removeAttribute?.('transform');e.lastRot='';}};
+const setWavyAct=(f)=>{const v=f?'true':'false';for(const w of wavies.values())if(w.rail&&ga(w.rail,'data-active')!==v)w.rail.setAttribute('data-active',v);};
+const paintWavy=(w,dt)=>{
+const ke=root.__agPrismBorealisKitEngine,rw=Math.min(104,Math.max(40,Math.round(w.rail.clientWidth||w.rail.getBoundingClientRect?.().width||92)));
+if(dt>0){if(typeof ke?.stepWavyRuntime==='function'){try{ke.stepWavyRuntime(w.rt,dt);}catch{}if(w.rt.progress>0.94)w.rt.progress=0.94;}else w.rt.phase=(w.rt.phase||0)+(dt/1000)*11;}
+let g=null;if(typeof ke?.horizontalWavyGeometry==='function')try{g=ke.horizontalWavyGeometry(w.rt,rw,{amplitude:2.15,wavelength:26});}catch{}
+if(!g)g=fallbackWavy(rw,w.rt.phase||0,2.15);
+if(rw!==w.lastW){w.svg.setAttribute('width',String(rw));w.svg.setAttribute('viewBox',`0 -1.5 ${rw} 10`);w.lastW=rw;}
+if(g.activeD!==w.lastA){w.active.setAttribute('d',g.activeD||'');w.lastA=g.activeD||'';}
+if(w.track&&g.trackD!==w.lastT){w.track.setAttribute('d',g.trackD||'');w.lastT=g.trackD||'';}
+};
+const ensureIo=()=>{
+if(io||typeof root.IntersectionObserver!=='function')return io;
+try{io=new root.IntersectionObserver((list)=>{let ch=false;for(let i=0;i<list.length;i+=1){const it=list[i],ref=elToRef.get(it.target);if(!ref)continue;const e=ref.k==='p'?entries.get(ref.id):(ref.k==='w'?wavies.get(ref.id):sbs.get(ref.id));if(!e)continue;const v=Boolean(it.isIntersecting);if(e.visible!==v){e.visible=v;ch=true;}}if(ch)syncLoop();},{rootMargin:'80px 0px',threshold:0});}catch{io=null;}
 return io;
 };
-const onVis = () => syncLoop();
-const bindDoc = (d) => {
-if (!d || boundDoc === d) return;
-unbindDoc();
-boundDoc = d;
-if (!visBound && typeof d.addEventListener === 'function') {
-d.addEventListener('visibilitychange', onVis, false);
-visBound = true;
-}
-if (!attrObs && d.documentElement && typeof root.MutationObserver === 'function') {
-try {
-attrObs = new root.MutationObserver(() => syncLoop());
-attrObs.observe(d.documentElement, {
-attributes: true,
-attributeFilter: ['data-ag-cs-win-blur', 'data-ag-borealis-motion', 'data-ag-cs-motion', 'data-ag-cs-perf-mode', 'data-ag-cs-ignore-rm'],
-});
-} catch { attrObs = null; }
+const onVis=()=>syncLoop();
+const bindDoc=(d)=>{
+if(!d||boundDoc===d)return;unbindDoc();boundDoc=d;
+if(!visBound&&typeof d.addEventListener==='function'){d.addEventListener('visibilitychange',onVis,false);visBound=true;}
+if(!attrObs&&d.documentElement&&typeof root.MutationObserver==='function'){
+try{attrObs=new root.MutationObserver(()=>syncLoop());attrObs.observe(d.documentElement,{attributes:true,attributeFilter:['data-ag-cs-win-blur','data-ag-borealis-motion','data-ag-cs-motion','data-ag-cs-perf-mode','data-ag-cs-ignore-rm','data-ag-cs-stream-active']});}catch{attrObs=null;}
 }
 };
-const unbindDoc = () => {
-if (visBound && boundDoc?.removeEventListener) boundDoc.removeEventListener('visibilitychange', onVis, false);
-visBound = false;
-try { attrObs?.disconnect?.(); } catch {}
-attrObs = null;
-boundDoc = null;
+const unbindDoc=()=>{if(visBound&&boundDoc?.removeEventListener)boundDoc.removeEventListener('visibilitychange',onVis,false);visBound=false;try{attrObs?.disconnect?.();}catch{}attrObs=null;boundDoc=null;};
+const hasAny=()=>entries.size>0||wavies.size>0||sbs.size>0;
+const stepFrame=(ts)=>{
+const d=getDoc();
+if(!hasAny()||isHidden(d)){stopRaf();groupCalcsLastFrame=0;return false;}
+if(isStatic(d)){stopRaf();groupCalcsLastFrame=0;for(const e of entries.values())paintStatic(e);setWavyAct(false);for(const r of sbs.values())paintSbCirc(r);return false;}
+const tNow=typeof ts==='number'&&Number.isFinite(ts)?ts:nowMs(),bl=isBlur(d),fMin=bl?(1000/24):(1000/30);
+if(lastFrameMs&&(tNow-lastFrameMs)<(fMin-1.5))return true;
+const dt=prevStepMs?Math.max(1,Math.min(80,tNow-prevStepMs)):16;
+lastFrameMs=tNow;prevStepMs=tNow;lastTickTs=tNow;if(!startMs)startMs=tNow;
+const elapsed=Math.max(0,tNow-startMs),cache=Object.create(null),ke=root.__agPrismBorealisKitEngine;
+let calcs=0,live=0;
+for(const[id,e]of Array.from(entries.entries())){
+if(!e.el||!e.path||e.el.isConnected===false){unregister(id);continue;}
+if(!e.visible)continue;live+=1;
+const ck=`${e.group}:${e.size}`;let fr=cache[ck];
+if(!fr){fr=sampleGroupFrame(e.group,elapsed,e.size,false);cache[ck]=fr;calcs+=1;}
+if(fr.pathD!==e.lastD){e.path.setAttribute('d',fr.pathD);e.lastD=fr.pathD;}
+const half=e.size*0.5,rot=`rotate(${fr.rotationDeg.toFixed(1)} ${half} ${half})`;
+if(rot!==e.lastRot){e.path.setAttribute('transform',rot);e.lastRot=rot;}
+}
+for(const[id,w]of Array.from(wavies.entries())){
+if(!w.rail||!w.svg||w.rail.isConnected===false){unregisterWavy(id);continue;}
+if(bl){if(ga(w.rail,'data-active')!=='false')w.rail.setAttribute('data-active','false');continue;}
+if(ga(w.rail,'data-active')!=='true')w.rail.setAttribute('data-active','true');
+if(!w.visible)continue;paintWavy(w,dt);live+=1;
+}
+for(const[btn,r]of Array.from(sbs.entries())){
+if(!btn||btn.isConnected===false){unregisterScrollBottom(btn);continue;}
+if(sbLive(r,d)){
+r.ret=null;r.phaseMs=(r.phaseMs+dt)%SB_CYCLE_MS;
+const u=(r.phaseMs/SB_CYCLE_MS)*3,idx=Math.floor(u)%3,t=0.5-0.5*Math.cos(Math.PI*(u-Math.floor(u)));
+const from=SB_SHAPES[idx],to=SB_SHAPES[(idx+1)%3],rot=14*Math.sin((r.phaseMs/SB_CYCLE_MS)*TWO_PI);
+let pd='';if(typeof ke?.getMorphPathD==='function')try{pd=ke.getMorphPathD(from,to,t,44);}catch{}
+pd=pd||sbCircD();
+if(pd!==r.lastD){r.path.setAttribute('d',pd);r.lastD=pd;}
+const rs=`rotate(${rot.toFixed(2)} 22 22)`;if(rs!==r.lastRot){r.path.setAttribute('transform',rs);r.lastRot=rs;}
+r.snap={from,to,t,rot};r.isCircle=false;live+=1;
+}else if(!r.isCircle){
+if(!r.ret)r.ret={startMs:tNow,snap:r.snap||{from:'Circle',to:'Square',t:0,rot:0}};
+else if(tNow<r.ret.startMs)r.ret.startMs=tNow;
+const p=clamp01((tNow-r.ret.startMs)/SB_RETURN_MS);
+if(p>=1)paintSbCirc(r);
+else{
+const fr=sampleSbRet(r.ret.snap,p);
+if(fr.d!==r.lastD){r.path.setAttribute('d',fr.d);r.lastD=fr.d;}
+const rs=Math.abs(fr.rot)>0.05?`rotate(${fr.rot.toFixed(2)} 22 22)`:'';
+if(rs!==r.lastRot){if(rs)r.path.setAttribute('transform',rs);else r.path.removeAttribute?.('transform');r.lastRot=rs;}
+live+=1;
+}
+}
+}
+groupCalcsLastFrame=calcs;
+return live>0&&hasAny();
 };
-const stepFrame = (ts) => {
-const d = getDoc();
-if (!entries.size || isHidden(d)) { stopRaf(); groupCalcsLastFrame = 0; return false; }
-if (isStatic(d)) {
-stopRaf();
-groupCalcsLastFrame = 0;
-for (const e of entries.values()) paintStatic(e);
-return false;
-}
-const tNow = typeof ts === 'number' && Number.isFinite(ts) ? ts : nowMs();
-const blur = isBlur(d), frameMin = blur ? (1000 / 24) : (1000 / 30);
-if (lastFrameMs && (tNow - lastFrameMs) < (frameMin - 1.5)) return true;
-lastFrameMs = tNow;
-if (!startMs) startMs = tNow;
-const elapsed = Math.max(0, tNow - startMs);
-const cache = Object.create(null);
-let calcs = 0, liveVis = 0;
-for (const [id, e] of Array.from(entries.entries())) {
-if (!e.el || !e.path || e.el.isConnected === false) { unregister(id); continue; }
-if (!e.visible) continue;
-liveVis += 1;
-const ck = `${e.group}:${e.size}`;
-let fr = cache[ck];
-if (!fr) { fr = sampleGroupFrame(e.group, elapsed, e.size, false); cache[ck] = fr; calcs += 1; }
-if (fr.pathD !== e.lastD) { e.path.setAttribute('d', fr.pathD); e.lastD = fr.pathD; }
-const half = e.size * 0.5;
-const rotStr = `rotate(${fr.rotationDeg.toFixed(1)} ${half} ${half})`;
-if (rotStr !== e.lastRot) { e.path.setAttribute('transform', rotStr); e.lastRot = rotStr; }
-}
-groupCalcsLastFrame = calcs;
-return liveVis > 0 && entries.size > 0;
+const tick=(ts)=>{rafId=0;if(stepFrame(ts)&&typeof root.requestAnimationFrame==='function')rafId=root.requestAnimationFrame(tick);else if(!hasAny())startMs=0;};
+const syncLoop=()=>{
+const d=getDoc();
+if(!hasAny()||isHidden(d)){stopRaf();if(!entries.size&&!wavies.size)startMs=0;return;}
+if(isStatic(d)){stopRaf();for(const e of entries.values())paintStatic(e);setWavyAct(false);for(const r of sbs.values())paintSbCirc(r);return;}
+setWavyAct(!isBlur(d));
+if(countWork(d).total<=0){stopRaf();return;}
+if(!rafId&&typeof root.requestAnimationFrame==='function')rafId=root.requestAnimationFrame(tick);
 };
-const tick = (ts) => {
-rafId = 0;
-if (stepFrame(ts) && typeof root.requestAnimationFrame === 'function') {
-rafId = root.requestAnimationFrame(tick);
-} else if (!entries.size) {
-startMs = 0;
+function createMorphSvg(doc,group,size=16){
+const d=doc||getDoc(),sz=Number(size)||16,g=ACTION_MORPH_GROUPS[group]?group:'explore',fr=sampleGroupFrame(g,0,24,true);
+const svg=sv(d,'svg',{class:'ag-br-petal-morph-svg',width:sz,height:sz,viewBox:'0 0 24 24',fill:'none','aria-hidden':'true','data-ag-prism-theme-pack-owned':'1','data-ag-br-kit-svg':'1','data-ag-br-morph-group':g});
+const path=sv(d,'path',{class:'ag-br-petal-morph-path',d:fr.pathD,fill:'currentColor','fill-opacity':'0.18',stroke:'currentColor','stroke-width':'1.75','stroke-linejoin':'round','stroke-linecap':'round'});
+const core=sv(d,'circle',{class:'ag-br-petal-morph-core',cx:'12',cy:'12',r:'1.45',fill:'currentColor','fill-opacity':'0.72'});
+ap(svg,path,core);return{svg,path,core,group:g};
 }
-};
-const syncLoop = () => {
-const d = getDoc();
-if (!entries.size || isHidden(d)) { stopRaf(); if (!entries.size) startMs = 0; return; }
-if (isStatic(d)) {
-stopRaf();
-for (const e of entries.values()) paintStatic(e);
-return;
+function register(id,el,pathEl,group,doc,size=24){
+if(!id||!el||!pathEl)return false;
+const g=ACTION_MORPH_GROUPS[group]?group:'explore',sz=Number(size)||24,d=doc||el.ownerDocument||getDoc();
+if(d)bindDoc(d);
+const prev=entries.get(id);
+if(prev){
+if(prev.el!==el){try{io?.unobserve?.(prev.el);}catch{}elToRef.delete(prev.el);elToRef.set(el,{k:'p',id});try{ensureIo()?.observe?.(el);}catch{}}
+prev.el=el;prev.path=pathEl;prev.group=g;prev.size=sz;prev.lastD='';prev.lastRot='';
+el.setAttribute?.('data-ag-br-morph-group',g);if(isStatic(d))paintStatic(prev);syncLoop();return true;
 }
-if (countVisible() <= 0) { stopRaf(); return; }
-if (!rafId && typeof root.requestAnimationFrame === 'function') {
-rafId = root.requestAnimationFrame(tick);
+const entry={id,el,path:pathEl,group:g,size:sz,visible:true,lastD:'',lastRot:''};
+entries.set(id,entry);elToRef.set(el,{k:'p',id});try{ensureIo()?.observe?.(el);}catch{}
+if(isStatic(d))paintStatic(entry);syncLoop();return true;
 }
-};
-function createMorphSvg(doc, group, size = 16) {
-const d = doc || getDoc(), sz = Number(size) || 16;
-const g = ACTION_MORPH_GROUPS[group] ? group : 'explore';
-const fr = sampleGroupFrame(g, 0, sz, true);
-const svg = sv(d, 'svg', {
-class: 'ag-br-step-morph-svg', width: sz, height: sz, viewBox: `0 0 ${sz} ${sz}`,
-fill: 'none', 'aria-hidden': 'true', 'data-ag-prism-theme-pack-owned': '1',
-'data-ag-br-kit-svg': '1', 'data-ag-br-morph-group': g,
-});
-const path = sv(d, 'path', { class: 'ag-br-step-morph-path', d: fr.pathD, fill: 'currentColor', 'fill-opacity': '0.88' });
-svg.appendChild(path);
-return { svg, path, group: g };
+function unregister(id){
+const e=entries.get(id);if(!e)return false;
+entries.delete(id);elToRef.delete(e.el);try{io?.unobserve?.(e.el);}catch{}
+if(!hasAny()){stopRaf();startMs=0;groupCalcsLastFrame=0;}else syncLoop();return true;
 }
-function register(id, el, pathEl, group, doc, size = 16) {
-if (!id || !el || !pathEl) return false;
-const g = ACTION_MORPH_GROUPS[group] ? group : 'explore', sz = Number(size) || 16;
-const d = doc || el.ownerDocument || getDoc();
-if (d) bindDoc(d);
-const prev = entries.get(id);
-if (prev) {
-if (prev.el !== el) {
-try { io?.unobserve?.(prev.el); } catch {}
-elToId.delete(prev.el);
-elToId.set(el, id);
-try { ensureIo()?.observe?.(el); } catch {}
+function registerWavy(id,railEl,svgEl,activeEl,trackEl,doc){
+if(!id||!railEl||!svgEl||!activeEl)return false;
+const d=doc||railEl.ownerDocument||getDoc();if(d)bindDoc(d);
+const ke=root.__agPrismBorealisKitEngine;
+const rt=typeof ke?.createWavyRuntime==='function'?ke.createWavyRuntime('thinking'):{amp:1,speed:1,phase:0,progress:0.88};
+rt.progress=0.88;
+const prev=wavies.get(id);if(prev&&prev.rail!==railEl){try{io?.unobserve?.(prev.rail);}catch{}elToRef.delete(prev.rail);}
+const rec={id,rail:railEl,svg:svgEl,active:activeEl,track:trackEl||null,rt,visible:true,lastW:0,lastA:'',lastT:''};
+wavies.set(id,rec);elToRef.set(railEl,{k:'w',id});try{ensureIo()?.observe?.(railEl);}catch{}
+if(isStatic(d)||isBlur(d))railEl.setAttribute('data-active','false');else{railEl.setAttribute('data-active','true');paintWavy(rec,0);}
+syncLoop();return true;
 }
-prev.el = el; prev.path = pathEl; prev.group = g; prev.size = sz; prev.lastD = ''; prev.lastRot = '';
-el.setAttribute?.('data-ag-br-morph-group', g);
-if (isStatic(d)) paintStatic(prev);
-syncLoop();
-return true;
+function unregisterWavy(id){
+const w=wavies.get(id);if(!w)return false;
+wavies.delete(id);elToRef.delete(w.rail);try{io?.unobserve?.(w.rail);}catch{}
+if(!hasAny()){stopRaf();startMs=0;}else syncLoop();return true;
 }
-const entry = { id, el, path: pathEl, group: g, size: sz, visible: true, lastD: '', lastRot: '' };
-entries.set(id, entry);
-elToId.set(el, id);
-try { ensureIo()?.observe?.(el); } catch {}
-if (isStatic(d)) paintStatic(entry);
-syncLoop();
-return true;
+function unregisterScrollBottom(btn){
+const r=sbs.get(btn);if(!r)return false;
+sbs.delete(btn);elToRef.delete(btn);try{io?.unobserve?.(btn);}catch{}
+try{btn.removeEventListener?.('pointerenter',r.onEnter,false);btn.removeEventListener?.('pointerleave',r.onLeave,false);btn.removeEventListener?.('focusin',r.onFocusIn,false);btn.removeEventListener?.('focusout',r.onFocusOut,false);}catch{}
+try{r.svg?.remove?.();btn.removeAttribute?.('data-ag-br-sb-morph');}catch{}
+if(!hasAny()){stopRaf();startMs=0;}else syncLoop();return true;
 }
-function unregister(id) {
-const e = entries.get(id);
-if (!e) return false;
-entries.delete(id);
-elToId.delete(e.el);
-try { io?.unobserve?.(e.el); } catch {}
-if (!entries.size) { stopRaf(); startMs = 0; groupCalcsLastFrame = 0; }
-else syncLoop();
-return true;
+function syncScrollBottom(btn,doc){
+if(!btn||btn.isConnected===false)return false;
+const d=doc||btn.ownerDocument||getDoc();if(d)bindDoc(d);
+const ex=sbs.get(btn);
+if(ex){if(ex.svg.parentNode!==btn||btn.firstChild!==ex.svg){if(btn.firstChild)btn.insertBefore(ex.svg,btn.firstChild);else btn.appendChild(ex.svg);}if(ga(btn,'data-ag-br-sb-morph')!=='1')btn.setAttribute('data-ag-br-sb-morph','1');syncLoop();return true;}
+const cd=sbCircD(),svg=sv(d,'svg',{class:'ag-br-sb-morph-plate',viewBox:'0 0 44 44',fill:'none','aria-hidden':'true','data-ag-prism-theme-pack-owned':'1','data-ag-br-kit-svg':'1'});
+try{svg.style.pointerEvents='none';}catch{}
+const path=sv(d,'path',{class:'ag-br-sb-morph-path',d:cd});svg.appendChild(path);
+if(btn.firstChild)btn.insertBefore(svg,btn.firstChild);else btn.appendChild(svg);
+btn.setAttribute('data-ag-br-sb-morph','1');
+const r={btn,svg,path,visible:true,hovered:false,focused:false,isCircle:true,phaseMs:0,snap:null,ret:null,lastD:cd,lastRot:'',onEnter:null,onLeave:null,onFocusIn:null,onFocusOut:null};
+const kickRet=()=>{if(!r.isCircle&&!r.ret)r.ret={startMs:lastTickTs||nowMs(),snap:r.snap||{from:'Circle',to:'Square',t:0,rot:0}};syncLoop();};
+r.onEnter=()=>{r.hovered=true;kickRet();};r.onLeave=()=>{r.hovered=false;r.ret=null;syncLoop();};
+r.onFocusIn=()=>{let fv=true;try{fv=btn.matches(':focus-visible');}catch{}r.focused=fv;if(fv)kickRet();};
+r.onFocusOut=()=>{r.focused=false;r.ret=null;syncLoop();};
+try{btn.addEventListener?.('pointerenter',r.onEnter,false);btn.addEventListener?.('pointerleave',r.onLeave,false);btn.addEventListener?.('focusin',r.onFocusIn,false);btn.addEventListener?.('focusout',r.onFocusOut,false);}catch{}
+sbs.set(btn,r);elToRef.set(btn,{k:'s',id:btn});try{ensureIo()?.observe?.(btn);}catch{}
+syncLoop();return true;
 }
-function destroy() {
-stopRaf();
-try { io?.disconnect?.(); } catch {}
-io = null;
-entries.clear();
-elToId.clear();
-unbindDoc();
-startMs = 0;
-groupCalcsLastFrame = 0;
+function pruneScrollBottoms(validSet){for(const btn of Array.from(sbs.keys()))if(btn.isConnected===false||(validSet&&!validSet.has(btn)))unregisterScrollBottom(btn);}
+function destroy(){
+stopRaf();try{io?.disconnect?.();}catch{}io=null;
+for(const btn of Array.from(sbs.keys()))unregisterScrollBottom(btn);
+entries.clear();wavies.clear();sbs.clear();elToRef.clear();unbindDoc();startMs=0;lastTickTs=0;groupCalcsLastFrame=0;
 }
-function getDebugState(doc) {
-const d = getDoc(doc), hid = isHidden(d), stat = isStatic(d), bl = isBlur(d), vis = countVisible();
-const targetFps = (!entries.size || hid || stat || vis <= 0) ? 0 : (bl ? 24 : 30);
-return {
-activeCount: entries.size, visibleCount: vis, rafActive: Boolean(rafId),
-targetFps, frameMinMs: targetFps ? Number((1000 / targetFps).toFixed(2)) : 0,
-isBlur: bl, isStatic: stat, isHidden: hid, groupCalcsLastFrame,
-};
+function getDebugState(doc){
+const d=getDoc(doc),hid=isHidden(d),stat=isStatic(d),bl=isBlur(d),wk=countWork(d);
+const act=entries.size+(bl?0:wavies.size)+wk.sbAct,fps=(!act||hid||stat||wk.total<=0)?0:(bl?24:30);
+return{activeCount:act,visibleCount:wk.total,rafActive:Boolean(rafId),targetFps:fps,frameMinMs:fps?Number((1000/fps).toFixed(2)):0,isBlur:bl,isStatic:stat,isHidden:hid,groupCalcsLastFrame,wavyCount:wavies.size,scrollBottomCount:sbs.size};
 }
-return { ACTION_MORPH_GROUPS, sampleGroupFrame, createMorphSvg, register, unregister, syncMotion: syncLoop, stepFrame, getDebugState, destroy };
+return{PURE_PETAL_SHAPES,ACTION_MORPH_GROUPS,SB_SHAPES,sampleGroupFrame,createMorphSvg,createDonePetalSvg,register,unregister,registerWavy,unregisterWavy,syncScrollBottom,unregisterScrollBottom,pruneScrollBottoms,syncMotion:syncLoop,stepFrame,getDebugState,destroy};
 }
-const stepMorph = createStepMorphScheduler();
-mods.stepMorph = stepMorph;
-mods.swarmGlyphs = {
-PALETTE, NATIVE_SPIN_SEL, isNativeSpinnerAlive, hasLiveNativeSpinner,
-resolveSubagentRole, classifyMemberKind, isExpandMoreButton, isSubagentLaunchRow,
-createStaticSubagentSvg, drawT1Matrix, drawSwarmMember, drawSubagentGlyph,
-ACTION_MORPH_GROUPS, sampleGroupFrame, stepMorph,
-};
+const stepMorph=createStepMorphScheduler();
+mods.stepMorph=stepMorph;
+mods.swarmGlyphs={PALETTE,NATIVE_SPIN_SEL,isNativeSpinnerAlive,hasLiveNativeSpinner,resolveSubagentRole,classifyMemberKind,isExpandMoreButton,isSubagentLaunchRow,createStaticSubagentSvg,drawT1Matrix,drawSwarmMember,drawSubagentGlyph,PURE_PETAL_SHAPES,ACTION_MORPH_GROUPS,sampleGroupFrame,createDonePetalSvg,stepMorph};
 })(typeof window !== 'undefined' ? window : globalThis);

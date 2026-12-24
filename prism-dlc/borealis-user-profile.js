@@ -12,10 +12,15 @@ const OP_STEP_STATUS = new Set([1, 2, 8, 9, 11]);
 const QUESTION_TOOL_RE = /^(?:ask_question|ask_user_question|request_user_input)$/i;
 const SUBAGENT_CASE_RE = /^(?:invokeSubagent|browserSubagent|computerSubagent)$/i;
 const SUBAGENT_TOOL_RE = /^(?:invoke_subagent|browser_subagent|computer_subagent|subagent)$/i;
+const BROWSER_STEP_RE = /^(?:browserSubagent|computerSubagent|openBrowserUrl|clickBrowserPixel|captureBrowserScreenshot|browser_subagent|computer_subagent|open_browser_url|click_browser_pixel|capture_browser_screenshot)$/i;
 const EDIT_STEP_RE = /^(?:codeAction|writeToFile|replaceFileContent|multiReplaceFileContent|editFile|writeFile|createFile|deleteFile|patchFile|applyPatch|updateArtifact|editNotebook|write_to_file|replace_file_content|multi_replace_file_content|edit_file|write_file|create_file|delete_file|patch_file|apply_patch|code_action)$/i;
-const EXEC_STEP_RE = /^(?:runCommand|sendCommandInput|executeCommand|commandStatus|backgroundTask|runShell|runTests|run_command|send_command_input|execute_command|command_status|background_task|terminal|bash|powershell|shell)$/i;
-const AGENT_STEP_RE = /^(?:invokeSubagent|browserSubagent|computerSubagent|openBrowserUrl|clickBrowserPixel|captureBrowserScreenshot|mcpTool|generateImage|listResources|readResource|runWorkflow|schedule|invoke_subagent|browser_subagent|computer_subagent|open_browser_url|mcp_tool|generate_image|list_resources|read_resource|run_workflow|swarm)$/i;
-const EXPLORE_STEP_RE = /^(?:viewFile|viewFileOutline|viewCodeItem|viewContentChunk|readFile|readDocument|readTerminal|grepSearch|findByName|find|codeSearch|listDirectory|listDir|searchWeb|readUrlContent|view_file|view_file_outline|view_code_item|read_file|grep_search|find_by_name|code_search|list_dir|list_directory|search_web|read_url_content)$/i;
+const EXEC_STEP_RE = /^(?:runCommand|sendCommandInput|executeCommand|commandStatus|backgroundTask|runShell|runTests|manageTask|run_command|send_command_input|execute_command|command_status|background_task|manage_task|terminal|bash|powershell|shell)$/i;
+const AGENT_STEP_RE = /^(?:invokeSubagent|mcpTool|generateImage|listResources|readResource|runWorkflow|schedule|swarm|postMessage|readBoard|swarmWait|invoke_subagent|mcp_tool|generate_image|list_resources|read_resource|run_workflow|post_message|read_board|swarm_wait)$/i;
+const SEARCH_STEP_RE = /^(?:grepSearch|findByName|find|codeSearch|listDirectory|listDir|searchWeb|webSearch|glob|grep_search|find_by_name|code_search|list_dir|list_directory|search_web|web_search)$/i;
+const READ_STEP_RE = /^(?:viewFile|viewFileOutline|viewCodeItem|viewContentChunk|readFile|readDocument|readTerminal|readUrlContent|view_file|view_file_outline|view_code_item|view_content_chunk|read_file|read_document|read_terminal|read_url_content)$/i;
+const ERR_ST_RE = /^(?:error|failed|cancell?ed)$/i;
+const ACT_ST_RE = /^(?:running|active|pending|in_progress|streaming)$/i;
+const DONE_ST_RE = /^(?:done|completed|finished|skipped)$/i;
 function pickTone(s) {
 let h = 0;
 const str = String(s || 'U').toLowerCase();
@@ -218,14 +223,25 @@ background, unread, unreadTone, hasError, killed,
 status, rawStatus, subagentTypeName, isCoordinator, hasRunningSubagents,
 };
 }
-function classifyStepActionGroup(stepCase, toolName) {
+function classifyStepActionKind(stepCase, toolName) {
 const sc = String(stepCase || '').trim(), tn = String(toolName || '').trim();
 const probe = `${sc === 'generic' ? '' : sc} ${tn}`.trim();
-if (AGENT_STEP_RE.test(sc) || AGENT_STEP_RE.test(tn) || /^(?:mcp[_:-]|browser|computer|subagent)/i.test(sc) || /^(?:mcp[_:-]|browser|computer|subagent|invoke_subagent)/i.test(tn)) return 'agent';
+if (BROWSER_STEP_RE.test(sc) || BROWSER_STEP_RE.test(tn) || /^(?:browser|computer)/i.test(sc) || /^(?:browser|computer)/i.test(tn) || /(?:browser|playwright|screenshot|cdp)/i.test(probe)) return 'browser';
+if (AGENT_STEP_RE.test(sc) || AGENT_STEP_RE.test(tn) || /^(?:mcp[_:-]|subagent|swarm|invoke_subagent)/i.test(sc) || /^(?:mcp[_:-]|subagent|swarm|invoke_subagent)/i.test(tn)) return 'agent';
 if (EDIT_STEP_RE.test(sc) || EDIT_STEP_RE.test(tn) || /(?:edit|write|patch|replace|create_file|delete_file|code.?action)/i.test(probe)) return 'edit';
 if (EXEC_STEP_RE.test(sc) || EXEC_STEP_RE.test(tn) || /(?:command|terminal|shell|exec|background.?task)/i.test(probe)) return 'exec';
-if (EXPLORE_STEP_RE.test(sc) || EXPLORE_STEP_RE.test(tn) || /(?:view|read|grep|find|search|list.?dir|outline)/i.test(probe)) return 'explore';
+if (SEARCH_STEP_RE.test(sc) || SEARCH_STEP_RE.test(tn) || /(?:grep|find|search|list.?dir|glob)/i.test(probe)) return 'search';
+if (READ_STEP_RE.test(sc) || READ_STEP_RE.test(tn) || /(?:view|read|outline|chunk)/i.test(probe)) return 'read';
+return 'read';
+}
+function groupFromActionKind(kind) {
+if (kind === 'edit') return 'edit';
+if (kind === 'exec') return 'exec';
+if (kind === 'browser' || kind === 'agent') return 'agent';
 return 'explore';
+}
+function classifyStepActionGroup(stepCase, toolName) {
+return groupFromActionKind(classifyStepActionKind(stepCase, toolName));
 }
 function extractStepFromProps(p) {
 if (!p || typeof p !== 'object') return null;
@@ -266,18 +282,20 @@ hit = extractStepFromProps(f.memoizedProps) || extractStepFromProps(f.alternate?
 if (!hit || !hit.step) return null;
 const s = hit.step;
 const statusCode = Number(s.status) || 0;
-const isWaiting = statusCode === 9;
-const isError = statusCode === 7;
-const isActive = Boolean(hit.groupIsRunning || OP_STEP_STATUS.has(statusCode));
-const isDone = !isActive && (statusCode === 3 || statusCode === 4 || statusCode === 5 || statusCode === 6 || statusCode === 12);
+const rawSt = typeof s.status === 'string' ? s.status.trim() : String(s.state || '').trim();
+const isError = statusCode === 7 || statusCode === 6 || Boolean(s.error || s.step?.value?.error || s.metadata?.error) || ERR_ST_RE.test(rawSt);
+const isWaiting = !isError && (statusCode === 9 || /^waiting$/i.test(rawSt) || Boolean(s.isWaiting));
+const isActive = !isError && Boolean(hit.groupIsRunning || OP_STEP_STATUS.has(statusCode) || ACT_ST_RE.test(rawSt));
+const isDone = !isActive && !isError && !isWaiting && (statusCode === 3 || statusCode === 4 || statusCode === 5 || statusCode === 12 || DONE_ST_RE.test(rawSt));
 const stepCase = String(s.step?.case || s.case || '').trim();
 const toolName = String(s.metadata?.toolCall?.name || s.toolCall?.name || s.step?.value?.toolName || '').trim();
 const isSubagent = SUBAGENT_CASE_RE.test(stepCase) || SUBAGENT_TOOL_RE.test(toolName);
-const actionGroup = classifyStepActionGroup(stepCase, toolName);
+const actionKind = classifyStepActionKind(stepCase, toolName);
+const actionGroup = groupFromActionKind(actionKind);
 const subagentCascadeId = String(s.step?.value?.cascadeId || s.step?.value?.subagentCascadeId || s.metadata?.subagentCascadeId || '').trim();
 return {
 statusCode, isActive, isWaiting, isDone, isError, groupIsRunning: hit.groupIsRunning,
-stepCase, toolName, actionGroup, isSubagent, subagentCascadeId,
+stepCase, toolName, actionKind, group: actionGroup, actionGroup, isSubagent, subagentCascadeId,
 };
 }
 const TL_IN = [
@@ -308,26 +326,34 @@ if (!box) return null;
 const hdr = l0RowOf(box);
 return hdr && hdr !== box ? hdr : null;
 }
-function actionGroupOf(r, fb) {
-if (fb?.actionGroup) return fb.actionGroup;
+function actionKindOf(r, fb) {
+if (fb?.actionKind) return fb.actionKind;
 const ga = (e, k) => e?.getAttribute?.(k);
 const tid = String(ga(r, 'data-testid') || ga(r?.parentElement, 'data-testid') || '').toLowerCase();
-if (tid === 'view-file-step') return 'explore';
+if (tid === 'view-file-step') return 'read';
 if (tid === 'run-command-step' || tid === 'background-task-row' || tid === 'running-row') return 'exec';
+if (tid === 'browser-subagent-row' || tid === 'browser-subagent-step' || tid === 'computer-subagent-row') return 'browser';
 if (tid === 'mcp-tool-step' || tid === 'subagent-group-collapsible' || tid.includes('subagent') || r?.classList?.contains?.('group/agent-ref') || r?.querySelector?.(TERM_SUB_S)) return 'agent';
 const attr = ga(r, 'data-tool-name') || ga(r, 'data-tool-kind') || '';
-if (attr) return classifyStepActionGroup('', attr);
-return 'explore';
+if (attr) return classifyStepActionKind('', attr);
+return 'read';
+}
+function actionGroupOf(r, fb) {
+if (fb?.actionGroup) return fb.actionGroup;
+return groupFromActionKind(actionKindOf(r, fb));
 }
 function stepStateOf(r, fb, hasSpinFn) {
 if (!r) return 'done';
+if (r.querySelector?.('[data-testid="agent-status-error"]')) return 'error';
 if (r.querySelector?.(TERM_SUB_S)) return 'done';
-if (fb && fb.statusCode > 0) {
+if (fb) {
 if (fb.isError) return 'error';
 if (fb.isWaiting) return 'waiting';
-return fb.isActive ? 'active' : 'done';
+if (fb.statusCode > 0 || fb.isActive || fb.isDone) return fb.isActive ? 'active' : 'done';
 }
-if (r.querySelector?.('[data-testid="attention-dot"]')) return 'waiting';
+const ds = String(r.getAttribute?.('data-status') || '').trim();
+if (ERR_ST_RE.test(ds)) return 'error';
+if (/^waiting$/i.test(ds) || r.querySelector?.('[data-testid="attention-dot"]')) return 'waiting';
 const busy = r.getAttribute?.('aria-busy') === 'true' || r.getAttribute?.('data-running') === 'true';
 if (hasShimmer(r) || r.querySelector?.('.image-gen-title-running') || (typeof hasSpinFn === 'function' && hasSpinFn(r)) || busy || r.getAttribute?.('data-testid') === 'ephemeral-tool-status') return 'active';
 return 'done';
@@ -363,7 +389,7 @@ mods.resolveCascadeStatus = resolveCascadeStatus;
 mods.readStepFiber = readStepFiber;
 mods.userProfile = {
 getProfile, getCachedStore, getSwarmLiveStats, isBgOnlySummary,
-resolveCascadeStatus, readStepFiber, classifyStepActionGroup,
-hasShimmer, actionGroupOf, stepStateOf, collectActionRows,
+resolveCascadeStatus, readStepFiber, classifyStepActionKind, groupFromActionKind, classifyStepActionGroup,
+hasShimmer, actionKindOf, actionGroupOf, stepStateOf, collectActionRows,
 };
 })(typeof window !== 'undefined' ? window : globalThis);

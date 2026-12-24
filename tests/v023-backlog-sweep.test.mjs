@@ -387,12 +387,15 @@ test('A2: structured status source, stepMorph 4 groups/24fps blur/0fps unregiste
   sm.destroy();
 });
 
-test('A3: living.css keeps subtle solid fluid mound, z-index:20, and pause guards', () => {
+test('A3: living.css replaces legacy fluid mound with ceramic morph plate, z-index:20, and pause guards', () => {
   const lvCss = readDlc('borealis-styles-living.css');
-  assert.ok(lvCss.includes('@keyframes ag-br-lv-sb-fluid'), 'living.css must define ag-br-lv-sb-fluid');
-  assert.ok(lvCss.includes('.agy-scroll-bottom{z-index:20;overflow:hidden;isolation:isolate}'), 'scroll-bottom must keep z-index:20');
-  assert.ok(lvCss.includes('--lv-sb-fluid:color-mix(in srgb,var(--b-ac) 16%,var(--b-sf))'), 'dark fluid mound must use subtle 16% ceramic tint');
-  assert.ok(lvCss.includes('--lv-sb-fluid:color-mix(in srgb,var(--b-ac) 14%,var(--b-sf))'), 'light fluid mound must use subtle 14% ceramic tint');
+  assert.equal(lvCss.includes('ag-br-lv-sb-fluid'), false, 'living.css must drop legacy ag-br-lv-sb-fluid');
+  assert.equal(lvCss.includes('--lv-sb-fluid'), false, 'living.css must drop legacy --lv-sb-fluid');
+  assert.ok(lvCss.includes('.agy-scroll-bottom{z-index:20!important;isolation:isolate}'), 'scroll-bottom must keep z-index:20!important');
+  assert.ok(lvCss.includes('.agy-scroll-bottom[data-ag-br-sb-morph="1"]:not(.top-4)'), 'living.css must style morph scroll-bottom host');
+  assert.ok(lvCss.includes('.ag-br-sb-morph-plate'), 'living.css must style .ag-br-sb-morph-plate');
+  assert.ok(lvCss.includes('--lv-sb-live:color-mix(in srgb,var(--b-ac) 18%,var(--b-sf))'), 'dark morph plate must tint 18%');
+  assert.ok(lvCss.includes('--lv-sb-live:color-mix(in srgb,var(--b-ac) 14%,var(--b-sf))'), 'light morph plate must tint 14%');
   for (const guard of [
     'prefers-reduced-motion:reduce',
     'data-ag-cs-win-blur="1"',
