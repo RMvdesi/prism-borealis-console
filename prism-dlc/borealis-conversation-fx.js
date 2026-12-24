@@ -3,10 +3,9 @@
 if(!root)return;
 const mods=(root.__agPrismBorealisModules=root.__agPrismBorealisModules||{});
 const SVG_NS='http://www.w3.org/2000/svg',OW='data-ag-prism-theme-pack-owned',HIA='data-ag-br-orig-icon-hidden';
-const KSA='data-ag-br-kit-svg',TCA='data-ag-br-tool-capsule',MFA='data-ag-br-msg-footer',TLA='data-ag-br-thinking-live';
+const KSA='data-ag-br-kit-svg',TCA='data-ag-br-tool-capsule',MFA='data-ag-br-msg-footer',TLA='data-ag-br-thinking-live',AN_A='data-ag-br-anneal';
 const WFC='[data-testid="worked-for-collapsible"]',TGC='[data-testid="tool-group-collapsible"]',TCT='[data-testid="thinking-collapsible-trigger"]';
 const SP_S='[data-testid="status-loading-spinner"],[data-testid="status-task-running"],[data-testid="task-running-spinner"]';
-const SCALLOP_8='M12 1.8C13.6 1.8 14.5 3.3 15.4 3.7 16.4 4.1 18.1 3.7 19.3 4.8 20.4 5.9 19.9 7.6 20.3 8.6 20.7 9.6 22.3 10.4 22.3 12 22.3 13.6 20.7 14.5 20.3 15.4 19.9 16.4 20.4 18.1 19.3 19.3 18.1 20.4 16.4 19.9 15.4 20.3 14.5 20.7 13.6 22.3 12 22.3 10.4 22.3 9.6 20.7 8.6 20.3 7.6 19.9 5.9 20.4 4.8 19.3 3.7 18.1 4.1 16.4 3.7 15.4 3.3 14.5 1.8 13.6 1.8 12 1.8 10.4 3.3 9.6 3.7 8.6 4.1 7.6 3.7 5.9 4.8 4.8 5.9 3.7 7.6 4.1 8.6 3.7 9.6 3.3 10.4 1.8 12 1.8Z';
 const TN_S='[data-testid="assistant-message"],[data-testid="turn-container"]',DC_S='[data-testid="changed-files-card"]';
 const AP_CARD_S=`${DC_S},[data-testid="interaction-takeover-card"],[data-testid="inline-permission-card"],[data-testid="computer-permissions-card"]`;
 const AP_BTN_S='button[data-diff-action="accept"],button[data-diff-action="reject"],button[aria-label*="Accept" i],button[aria-label*="Allow" i],button[aria-label*="Reject" i],button[aria-label*="Deny" i]';
@@ -31,32 +30,17 @@ const s=sn(d,'svg',{class:'v4-done-flower-svg',viewBox:'0 0 24 24',width:15,heig
 return ap(s,sn(d,'path',{class:'v4-done-flower-petal',d:pd||CLOVER4_24,fill:'currentColor',stroke:'none'}));
 }
 let scSeq=1;
-const SH_A='M30,7.5C36.8,7.5 42.2,9.4 45.4,11.2C46.7,11.9 47.4,13.2 47.4,14.8V28.8C47.4,41.6 38.6,49.8 31.8,53.8C30.7,54.5 29.3,54.5 28.2,53.8C21.4,49.8 12.6,41.6 12.6,28.8V14.8C12.6,13.2 13.3,11.9 14.6,11.2C17.8,9.4 23.2,7.5 30,7.5Z';
-const SH_B='M43.8,34.2L49.1,35C53.4,35.6 56.4,39.5 55.8,43.8L55,49.1C54.4,53.4 50.5,56.4 46.2,55.8L40.9,55C36.6,54.4 33.6,50.5 34.2,46.2L35,40.9C35.6,36.6 39.5,33.6 43.8,34.2Z';
-const SCULPT_BASE={
+const SC_FB={
 read:{a:'M18.5,9H31.5C36.7,9 41,13.3 41,18.5V43.5C41,48.7 36.7,53 31.5,53H18.5C13.3,53 9,48.7 9,43.5V18.5C9,13.3 13.3,9 18.5,9Z',b:'M39.2,15.4L49.4,17.2C54.2,18 57.4,22.6 56.6,27.4L53,47.5C52.2,52.3 47.6,55.5 42.8,54.6L32.6,52.8C27.8,52 24.6,47.4 25.4,42.6L29,22.5C29.8,17.7 34.4,14.5 39.2,15.4Z',cut:'M17,24.5H32.5M17,33.5H27.5',cw:3.6},
-search:{kit:'web-research',a:'M47.5,35C47.5,45.8 38.8,54.5 28,54.5C17.2,54.5 8.5,45.8 8.5,35C8.5,24.2 17.2,15.5 28,15.5C38.8,15.5 47.5,24.2 47.5,35Z',b:'M41.3,8.5Q42.5,5.5 43.7,8.5L46.4,15.2Q47.6,18.2 50.6,19.4L56.5,21.3Q59.5,22.5 56.5,23.7L50.6,25.6Q47.6,26.8 46.4,29.8L43.7,36.5Q42.5,39.5 41.3,36.5L38.6,29.8Q37.4,26.8 34.4,25.6L28.5,23.7Q25.5,22.5 28.5,21.3L34.4,19.4Q37.4,18.2 38.6,15.2Z'},
-edit:{kit:'code-edit',a:'M17.5,8.6L30.4,7.2C35.8,6.7 40.5,10.6 41.1,16L43.6,39.8C44.2,45.2 40.3,49.9 34.9,50.5L22,51.9C16.6,52.4 11.9,48.5 11.3,43.1L8.8,19.3C8.2,13.9 12.1,9.2 17.5,8.6Z',b:'M33.2,16.2L46,17.8C51.4,18.5 55.2,23.3 54.6,28.7L51.9,50.4C51.2,55.8 46.4,59.6 41,59L28.2,57.4C22.8,56.7 19,51.9 19.6,46.5L22.3,24.8C23,19.4 27.8,15.6 33.2,16.2Z',cut:'M17.5,26.5H29.5M17.5,34.5H24.8',cw:3.5},
-exec:{kit:'terminal-run',a:'M18.5,11H34.5C40.9,11 46,16.1 46,22.5V41.5C46,47.9 40.9,53 34.5,53H18.5C12.1,53 7,47.9 7,41.5V22.5C7,16.1 12.1,11 18.5,11Z',b:'M34.1,24.9C36.5,23.5 39.5,23.2 42.3,24.6L44.2,25.6C49.9,28.9 49.9,37.1 44.2,40.4L42.3,41.4C36.8,44.2 30.2,40.2 30,34V32C30.1,28.9 31.8,26.3 34.1,24.9Z',cut:'M17.5,24.5L23.5,30L17.5,35.5',cw:3.2},
-browser:{a:'M17,11H40C45.5,11 50,15.5 50,21V36C50,41.5 45.5,46 40,46H17C11.5,46 7,41.5 7,36V21C7,15.5 11.5,11 17,11Z',b:'M43.5,28C51,28 57,34 57,41.5C57,49 51,55 43.5,55C36,55 30,49 30,41.5C30,34 36,28 43.5,28Z',cut:'M15,21.5H41',cw:3.4},
-agent:{a:'M30.3,10.8Q32,6.5 33.7,10.8L37.7,20.3Q39.4,24.6 43.7,26.3L53.2,30.3Q57.5,32 53.2,33.7L43.7,37.7Q39.4,39.4 37.7,43.7L33.7,53.2Q32,57.5 30.3,53.2L26.3,43.7Q24.6,39.4 20.3,37.7L10.8,33.7Q6.5,32 10.8,30.3L20.3,26.3Q24.6,24.6 26.3,20.3Z',b:'M24.6,16.4Q32,9 39.4,16.4L47.6,24.6Q55,32 47.6,39.4L39.4,47.6Q32,55 24.6,47.6L16.4,39.4Q9,32 16.4,24.6Z'},
-waiting:{kit:'approval-confirmed',a:SH_A,b:SH_B,fg:'dots'},
-'approval-confirmed':{kit:'approval-confirmed',a:SH_A,b:SH_B,fg:'check',chk:'M21.5,30.5L27.5,36.5L38.5,24.5'},
-error:{a:'M20.5,10H35.5C41.9,10 47,15.1 47,21.5V36.5C47,42.9 41.9,48 35.5,48H20.5C14.1,48 9,42.9 9,36.5V21.5C9,15.1 14.1,10 20.5,10Z',b:SH_B,cut:'M28,20.5V31.5M28,38.2H28.05',cw:4.3},
+'approval-confirmed':{kit:'approval-confirmed',a:'M30,8C40,8 47,12 47,29C47,42 38,50 30,54C22,50 13,42 13,29C13,12 20,8 30,8Z',b:'M44,34L55,44L46,56L34,46Z',fg:'check',chk:'M21.5,30.5L27.5,36.5L38.5,24.5'},
 };
 const CC='currentColor',SW='stroke-width',SL='stroke-linecap';
-const TODO_SHAPES={
-done:[['p',SCALLOP_8,{fill:CC}],['p','M8.1 12.2L10.8 14.9 16.1 9.4',{stroke:'#fff',[SW]:2.35,[SL]:'round','stroke-linejoin':'round'}]],
-failed:[['r',2,2,20,20,7.2,{fill:CC}],['p','M12 7.2V13',{stroke:'#fff',[SW]:2.2,[SL]:'round'}],['c',12,16.2,1.25,{fill:'#fff'}]],
-in_progress:[['c',12,12,8.4,{stroke:CC,[SW]:1.85,opacity:0.2}],['p','M12 3.6A8.4 8.4 0 0 1 20.4 12',{stroke:CC,[SW]:2.2,[SL]:'round'}],['p','M12 9.2C12.4 10.9 13.1 11.6 14.8 12 13.1 12.4 12.4 13.1 12 14.8 11.6 13.1 10.9 12.4 9.2 12 10.9 11.6 11.6 10.9 12 9.2Z',{fill:CC,opacity:0.85}]],
-pending:[['r',2.9,2.9,18.2,18.2,6,{stroke:CC,[SW]:1.85,fill:CC,'fill-opacity':0.06,opacity:0.95}]],
-skipped:[['r',2.9,2.9,18.2,18.2,6,{stroke:CC,[SW]:1.85,opacity:0.58,'stroke-dasharray':'4.2 3.5'}]],
-};
+const TODO_FB={pending:[['r',2.9,2.9,18.2,18.2,6,{stroke:CC,[SW]:1.85,fill:CC,'fill-opacity':0.06}]],done:[['c',12,12,9,{fill:CC}],['p','M8.1 12.2L10.8 14.9 16.1 9.4',{stroke:'#fff',[SW]:2.3,[SL]:'round','stroke-linejoin':'round'}]]};
 function sculptSvg(d,kind){
-const k=SCULPT_BASE[kind]?kind:'read',base=SCULPT_BASE[k];
+const sp=mods.sculptSpecs||SC_FB,k=sp[kind]?kind:'read',base=sp[k]||SC_FB.read;
 const kt=base.kit?root.__agPrismBorealisKitEngine?.TOOL_ICONS?.[base.kit]:null;
 const a=kt?.layerA||base.a,b=kt?.layerB||base.b,cut=base.cut||(k!=='waiting'&&k!=='approval-confirmed'?kt?.glyphA:'')||'';
-const cw=base.cw||kt?.glyphAWidth||3.5,chk=kt?.check||base.chk||'';
+const cw=base.cw||kt?.glyphAWidth||3.5,chk=base.chk||kt?.check||'';
 const uid=`agsc-${scSeq++}`;
 const s=sn(d,'svg',{class:'v4-tool-icon-svg ag-br-sculpt-svg',viewBox:'0 0 64 64',width:18,height:18,fill:'none','data-sculpt':'ceramic','data-sculpt-kind':k,'aria-hidden':'true'});
 const defs=sn(d,'defs',{});
@@ -67,7 +51,7 @@ const gaAttr=mIdAttr?{class:'sc-a',fill:'var(--sc-a)',mask:mIdAttr}:{class:'sc-a
 const ixAttr=mIdAttr?{class:'sc-ix-fill',fill:'var(--sc-c)',mask:mIdAttr}:{class:'sc-ix-fill',fill:'var(--sc-c)'};
 ap(s,defs,ap(sn(d,'g',{class:'sc-b',fill:'var(--sc-b)'}),sn(d,'path',{d:b})),ap(sn(d,'g',gaAttr),sn(d,'path',{d:a})),ap(sn(d,'g',{class:'sc-ix','clip-path':`url(#${uid}-c)`}),ap(sn(d,'g',ixAttr),sn(d,'path',{d:b}))));
 if(base.fg==='dots')ap(s,ap(sn(d,'g',{class:'sc-fg',fill:'var(--sc-fg)'}),sn(d,'circle',{cx:22.5,cy:30,r:2.45}),sn(d,'circle',{cx:30,cy:30,r:2.45}),sn(d,'circle',{cx:37.5,cy:30,r:2.45})));
-else if(base.fg==='check'&&chk)ap(s,ap(sn(d,'g',{class:'sc-fg'}),sn(d,'path',{d:chk,fill:'none',stroke:'var(--sc-fg)',[SW]:4.2,[SL]:'round','stroke-linejoin':'round'})));
+else if(base.fg==='check'&&chk)ap(s,ap(sn(d,'g',{class:'sc-fg'}),sn(d,'path',{d:chk,fill:'none',stroke:'var(--sc-fg)',[SW]:base.fsw||4.2,[SL]:'round','stroke-linejoin':'round'})));
 return s;
 }
 const CV_SEL='[data-testid="conversation-view"],[data-testid="subagent-tab-conversation"],[data-testid="side-question-tab-conversation"]';
@@ -114,20 +98,26 @@ if(/[mM]\s*[0-9.\s,-]+(?:[lL]|(?:\s+[0-9.-]+){3,})/.test(d)&&d.length<36&&/6\s*9
 return false;
 }
 const hasShimmer=(el)=>mods.userProfile?.hasShimmer?mods.userProfile.hasShimmer(el):Boolean(el&&(el.classList?.contains?.('animate-shimmer-text')||qs(el,'.animate-shimmer-text')));
-function hasProseAfter(el){
+function workedBodyOf(w){
+const s=w?.nextElementSibling;
+if(!s||s.hasAttribute?.('data-step-index')||s.matches?.(`${RP_IN},[data-testid="user-input-step"]`))return null;
+const ac=ga(w,'aria-controls');
+if(ac&&ga(s,'id')===ac)return s;
+if(s.hasAttribute?.('data-state')||ga(s,'role')==='region'||qs(s,`${TH_IN},[data-step-index],${TGC},[data-testid="tool-call-card"],.ag-br-swarm-glyph-slot`))return s;
+if(!qs(s,RP_IN)&&qs(s,`.animate-shimmer-text,${FB_SPIN}`))return s;
+return null;
+}
+function hasAfterSel(el,sel,skip){
 for(let d=0,cur=el;d<4&&cur;d+=1,cur=cur.parentElement){
 for(let s=cur.nextElementSibling;s;s=s.nextElementSibling){
-if(s.matches?.(RP_IN)||qs(s,RP_IN))return true;
+if(skip&&s===skip)continue;
+if(s.matches?.(sel)||qs(s,sel))return true;
 }
 }
 return false;
 }
-function hasInnerTrig(w){
-if(!w||ga(w,'aria-expanded')==='false')return false;
-if(qs(w,TCT))return true;
-const s=w.nextElementSibling;
-return Boolean(s&&!s.hidden&&s.style?.display!=='none'&&qs(s,TCT));
-}
+const hasProseAfter=(el,skip)=>hasAfterSel(el,RP_IN,skip);
+const hasUserAfter=(el,skip)=>hasAfterSel(el,'[data-testid="user-input-step"]',skip);
 function inCollapsedWorked(el){
 for(let d=0,cur=el?.parentElement;d<4&&cur;d+=1,cur=cur.parentElement){
 if(cur.hidden||cur.style?.display==='none')return true;
@@ -136,13 +126,29 @@ if(p&&ga(p,'data-testid')==='worked-for-collapsible'&&ga(p,'aria-expanded')==='f
 }
 return false;
 }
-function isThinkLive(el,idx,tot,str){
+function isInnerThinkLive(el,isLast,strScope,hasSpinFn){
 if(ga(el,'data-op-thought-state')==='streaming'||ga(el,'data-ag-cs-spark-streaming')==='1'
 ||ga(el,'data-ag-cs-thought-streaming')==='1'||ga(el,'data-streaming')==='true'||hasShimmer(el))return true;
 const fb=mods.readStepFiber?.(el);
 if(fb&&fb.statusCode>0)return fb.isActive&&!fb.isWaiting;
-if(!str||idx!==tot-1)return false;
-return !hasProseAfter(el)&&Boolean(qs(el,SP_S));
+if(!strScope||!isLast)return false;
+return !hasProseAfter(el)&&!hasUserAfter(el)&&(Boolean(qs(el,SP_S))||Boolean(hasSpinFn?.(el)));
+}
+function workedBodyAct(w,hasSpinFn,wb0){
+if(!w||ga(w,'aria-expanded')==='false')return false;
+const b=wb0!==undefined?wb0:workedBodyOf(w);
+if(!b||b.hidden||b.style?.display==='none')return false;
+return Boolean(qs(b,'[data-ag-br-step-state="active"],.animate-shimmer-text,.ag-br-swarm-glyph-cv')||hasSpinFn?.(b));
+}
+function isWorkedLive(w,isLast,strScope,hasSpinFn){
+const wb=workedBodyOf(w);
+if(!isLast||hasProseAfter(w,wb)||hasUserAfter(w,wb))return false;
+const fb=mods.readStepFiber?.(w),bdAct=workedBodyAct(w,hasSpinFn,wb);
+if(fb?.isWaiting&&!bdAct)return false;
+if(ga(w,'data-op-thought-state')==='streaming'||ga(w,'data-ag-cs-spark-streaming')==='1'
+||ga(w,'data-ag-cs-thought-streaming')==='1'||ga(w,'data-streaming')==='true'||hasShimmer(w)||Boolean(hasSpinFn?.(w)))return true;
+if(fb?.isActive||bdAct)return true;
+return Boolean(strScope);
 }
 const isStreamBurst=(doc)=>{
 const h=doc?.documentElement;
@@ -173,7 +179,20 @@ const isSuspFn=typeof opts.isSuspended==='function'?opts.isSuspended:()=>false;
 let dead=false,pol='dark',susp=false,mId=1;
 const ths=new Map(),tls=new Map(),bgs=new Map(),tds=new Map();
 const sLs=new Set(),hSv=new Set(),mFt=new Set(),tms=new Set(),seals=new Set(),cpBtns=new Map();
-const rfM=new WeakMap(),tbK=new WeakMap(),eIm=new WeakSet(),sealMap=new WeakMap(),doneTh=new WeakSet(),doneTl=new WeakSet(),doneTd=new WeakSet(),doneFt=new WeakSet();
+const rfM=new WeakMap(),tbK=new WeakMap(),anTms=new WeakMap(),eIm=new WeakSet(),sealMap=new WeakMap(),doneTh=new WeakSet(),doneTl=new WeakSet(),doneTd=new WeakSet(),doneFt=new WeakSet();
+const clearAnneal=(el)=>{
+if(!el)return;
+const prev=anTms.get(el);
+if(prev){root.clearTimeout?.(prev);tms.delete(prev);anTms.delete(el);}
+ra(el,AN_A);
+};
+const pulseAnneal=(el)=>{
+if(!el||dead||isSuspFn())return;
+clearAnneal(el);
+sa(el,AN_A,'1');
+const tid=root.setTimeout?.(()=>{tms.delete(tid);if(anTms.get(el)===tid)anTms.delete(el);ra(el,AN_A);},700);
+if(tid){tms.add(tid);anTms.set(el,tid);}
+};
 let tObs=null,tRoot=null,tTmr=0,pSig='';
 const hmStr=()=>{const n=new Date();return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;};
 const onCvClick=(ev)=>{
@@ -271,55 +290,94 @@ function mtDone(h){
 const pw=mkPref('done'),dl=mk(doc,'span','v4-done-mark-layer'),fl=flowerSvg(doc);
 tagKit(fl);dl.appendChild(fl);pw.appendChild(dl);
 hideNat(h);pre(h,pw);
-return{live:false,pw,wr:null,mid:'',wid:'',lw:true,hk:kl(h)};
+return{live:false,pw,wr:null,wSvg:null,wAct:null,wTrk:null,mid:'',wid:'',wx:false,lw:true,hk:kl(h)};
 }
-function toDone(h,r){
-ra(h,TLA);
-if(r.mid)mods.stepMorph?.unregister?.(r.mid);
-if(r.wid)mods.stepMorph?.unregisterWavy?.(r.wid);
-rm(r.pw);
-const wr=r.wr;
-const nx=mtDone(h);
-if(!isSuspFn()&&nx.pw?.classList){
-nx.pw.classList.add('is-flower-settle');
-const ft=root.setTimeout?.(()=>{tms.delete(ft);nx.pw?.classList?.remove?.('is-flower-settle');},380);
-if(ft)tms.add(ft);
-}
-if(wr&&wr.parentNode===h){
-sa(wr,'data-active','false');
-nx.wr=wr;
-const tid=root.setTimeout?.(()=>{tms.delete(tid);if(nx.wr===wr){rm(wr);nx.wr=null;}},260);
-if(tid)tms.add(tid);
-}else rm(wr);
-ths.set(h,nx);
-return nx;
-}
-function setEl(p,c){if(typeof p.replaceChildren==='function')p.replaceChildren(c);else{clr(p);p.appendChild(c);}}
-function mtLive(h){
-const sm=mods.stepMorph,pw=mkPref('thinking'),ml=mk(doc,'span','v4-morph-layer');
-let mid='',wid='';
+function fillLiveMorph(pw){
+const sm=mods.stepMorph,ml=mk(doc,'span','v4-morph-layer');
+let mid='';
 if(sm){
 const{svg,path}=sm.createMorphSvg(doc,'explore',16);
 tagKit(svg);ml.appendChild(svg);
 mid=`th:${mId++}`;sm.register(mid,svg,path,'explore',doc,24);
 }else{const fl=flowerSvg(doc);tagKit(fl);ml.appendChild(fl);}
 pw.appendChild(ml);
+return mid;
+}
+function toDone(h,r){
+ra(h,TLA);
+if(r.mid){mods.stepMorph?.unregister?.(r.mid);r.mid='';}
+const pw=r.pw;
+if(pw&&pw.parentNode===h){
+if(!qs(pw,'.v4-done-mark-layer')){
+const dl=mk(doc,'span','v4-done-mark-layer'),fl=flowerSvg(doc);
+tagKit(fl);dl.appendChild(fl);pw.appendChild(dl);
+}
+sa(pw,'data-phase','done');
+pulseAnneal(pw);
+const ml=qs(pw,'.v4-morph-layer');
+if(ml){
+if(isSuspFn())rm(ml);
+else{
+const mt=root.setTimeout?.(()=>{tms.delete(mt);if(ga(pw,'data-phase')==='done')rm(ml);},380);
+if(mt)tms.add(mt);
+}
+}
+}else{
+const nx=mtDone(h);
+r.pw=nx.pw;
+pulseAnneal(r.pw);
+}
+r.live=false;r.lw=true;
+detachWavy(h,r,true);
+r.hk=kl(h);
+return r;
+}
+function setEl(p,c){if(typeof p.replaceChildren==='function')p.replaceChildren(c);else{clr(p);p.appendChild(c);}}
+function attachWavy(h,r){
+const sm=mods.stepMorph;
+if(r.wr&&r.wr.parentNode===h){
+if(!r.wx)return;
+r.wx=false;
+if(sm?.registerWavy){if(!r.wid)r.wid=`tw:${mId++}`;sm.registerWavy(r.wid,r.wr,r.wSvg,r.wAct,r.wTrk,doc);}
+else{ra(r.wr,'data-wavy-phase');sa(r.wr,'data-active','true');}
+return;
+}
 const wr=mk(doc,'div','v4-wavy-rail',{[OW]:'1','data-testid':'borealis-thinking-wavy','data-active':'true','aria-hidden':'true'});
 const wSvg=sn(doc,'svg',{class:'v4-wavy-svg',width:240,height:12,viewBox:'0 -2.5 240 12',fill:'none','data-wavy-line':'true',[KSA]:'1','aria-hidden':'true'});
 const wTrk=sn(doc,'path',{class:'v4-wavy-track',fill:'none',[SW]:1.25,[SL]:'round'});
 const wAct=sn(doc,'path',{class:'v4-wavy-active',fill:'none',[SW]:1.65,[SL]:'round'});
 ap(wr,ap(wSvg,wTrk,wAct));
-hideNat(h);pre(h,pw);h.appendChild(wr);
-if(sm?.registerWavy){wid=`tw:${mId++}`;sm.registerWavy(wid,wr,wSvg,wAct,wTrk,doc);}
-return{live:true,pw,wr,mid,wid,lw:false,hk:kl(h)};
+h.appendChild(wr);r.wr=wr;r.wSvg=wSvg;r.wAct=wAct;r.wTrk=wTrk;r.wx=false;
+if(sm?.registerWavy){r.wid=`tw:${mId++}`;sm.registerWavy(r.wid,wr,wSvg,wAct,wTrk,doc);}
+}
+function detachWavy(h,r,smooth){
+if(!r.wr)return;
+const sm=mods.stepMorph;
+if(smooth&&r.wid&&sm?.exitWavy&&!isSuspFn()&&r.wr.parentNode===h){
+if(r.wx)return;
+r.wx=true;
+const wr=r.wr;
+sm.exitWavy(r.wid,()=>{if(r.wr===wr&&r.wx){rm(wr);r.wr=null;r.wSvg=r.wAct=r.wTrk=null;r.wid='';r.wx=false;r.hk=kl(h);}});
+return;
+}
+if(r.wid){sm?.unregisterWavy?.(r.wid);r.wid='';}
+ra(r.wr,'data-wavy-phase');sa(r.wr,'data-active','false');rm(r.wr);r.wr=null;r.wSvg=r.wAct=r.wTrk=null;r.wx=false;
+}
+function mtLive(h,wantWavy){
+const pw=mkPref('thinking'),mid=fillLiveMorph(pw);
+hideNat(h);pre(h,pw);
+const rec={live:true,pw,wr:null,wSvg:null,wAct:null,wTrk:null,mid,wid:'',wx:false,lw:false,hk:kl(h)};
+if(wantWavy)attachWavy(h,rec);
+rec.hk=kl(h);
+return rec;
 }
 function unTh(h){
 const r=ths.get(h);
 if(!r)return;
-ra(h,TLA);
+ra(h,TLA);clearAnneal(r.pw);
 if(r.mid)mods.stepMorph?.unregister?.(r.mid);
-if(r.wid)mods.stepMorph?.unregisterWavy?.(r.wid);
-rm(r.pw);rm(r.wr);ths.delete(h);
+detachWavy(h,r,false);
+rm(r.pw);ths.delete(h);
 }
 function syncThink(cvsA,strA,tailOnly){
 if(!doc?.querySelectorAll)return;
@@ -327,38 +385,58 @@ const cvs=cvsA||qa(doc,CV_SEL);
 const str=strA!==undefined?strA:Boolean(qs(doc,STR_SEL));
 const partial=Boolean(tailOnly);
 const scopes=partial?recentScopes(cvs):cvs;
-const tgts=[],tSeen=new Set(),lSet=new Set();
+const tgts=[],tSeen=new Set(),lSet=new Set(),wSet=new Set();
 for(let c=0;c<scopes.length;c+=1){
-const raw=scopes[c]?.querySelectorAll?.(TH_IN);
+const sc=scopes[c],raw=sc?.querySelectorAll?.(TH_IN);
 if(!raw||!raw.length)continue;
-const cl=[];
-for(let i=0;i<raw.length;i+=1)if(raw[i]&&!tSeen.has(raw[i])&&!raw[i].closest?.(`[${OW}="1"]`)){tSeen.add(raw[i]);tgts.push(raw[i]);cl.push(raw[i]);}
-const elg=[];
-for(let i=0;i<cl.length;i+=1){
-const e=cl[i],iw=ga(e,'data-testid')==='worked-for-collapsible';
-if((iw&&hasInnerTrig(e))||(!iw&&inCollapsedWorked(e)))continue;
-elg.push(e);
+const workeds=[],inners=[];
+for(let i=0;i<raw.length;i+=1){
+const e=raw[i];
+if(!e||tSeen.has(e)||e.closest?.(`[${OW}="1"]`))continue;
+tSeen.add(e);tgts.push(e);
+if(ga(e,'data-testid')==='worked-for-collapsible')workeds.push(e);
+else if(!inCollapsedWorked(e))inners.push(e);
 }
-let ch=null;
-for(let i=0;i<elg.length;i+=1)if(isThinkLive(elg[i],i,elg.length,str))ch=elg[i];
-if(ch)lSet.add(ch);
+const cv0=cl(sc,CV_SEL)||sc;
+const pane=cl(sc,'[data-tiling-pane],[data-pane-id]')||(cv0?.parentElement&&qa(cv0.parentElement,CV_SEL).length===1?cv0.parentElement:cv0);
+const strSc=Boolean(qs(pane,STR_SEL)||(cvs.length===1&&str));
+const isTailSc=c===scopes.length-1||(cv0!==(cl(scopes[c+1],CV_SEL)||scopes[c+1]));
+let liveIn=null;
+for(let i=0;i<inners.length;i+=1)if(isInnerThinkLive(inners[i],isTailSc&&i===inners.length-1,strSc,hasSpin))liveIn=inners[i];
+if(liveIn){lSet.add(liveIn);wSet.add(liveIn);}
+const wLast=workeds.length?workeds[workeds.length-1]:null;
+if(wLast&&isWorkedLive(wLast,isTailSc,strSc,hasSpin)){
+lSet.add(wLast);
+const wb=workedBodyOf(wLast);
+const inW=Boolean(liveIn&&ga(wLast,'aria-expanded')!=='false'&&(wLast.contains?.(liveIn)||wb?.contains?.(liveIn)));
+if(!inW)wSet.add(wLast);
+}
 }
 const al=partial?null:new Set(tgts);
 for(const h of Array.from(ths.keys()))if(h.isConnected===false||(al&&!al.has(h)))unTh(h);
 for(let i=0;i<tgts.length;i+=1){
-const h=tgts[i],lv=lSet.has(h),r=ths.get(h);
+const h=tgts[i],lv=lSet.has(h),ww=wSet.has(h),r=ths.get(h);
 if(r&&r.lw&&!lv&&doneTh.has(h)&&r.pw.parentNode===h&&h.firstChild===r.pw&&kl(h)===r.hk&&!h.hasAttribute?.(TLA))continue;
 if(!r){
-const nr=lv?mtLive(h):mtDone(h);
+const nr=lv?mtLive(h,ww):mtDone(h);
 sa(h,TLA,nr.live?'1':null);
 if(!nr.live&&nr.lw)doneTh.add(h);
 ths.set(h,nr);continue;
 }
 if(r.lw){
-if(lv){doneTh.delete(h);rm(r.pw);rm(r.wr);const lr=mtLive(h);sa(h,TLA,'1');ths.set(h,lr);continue;}
+if(lv){
+doneTh.delete(h);clearAnneal(r.pw);
+if(!r.pw||r.pw.parentNode!==h){r.pw=mkPref('thinking');pre(h,r.pw);}
+else{clr(r.pw);sa(r.pw,'data-phase','thinking');}
+r.mid=fillLiveMorph(r.pw);r.live=true;r.lw=false;
+if(ww)attachWavy(h,r);else detachWavy(h,r,false);
+hideNat(h);top1(h,r.pw);r.hk=kl(h);sa(h,TLA,'1');continue;
+}
 sa(h,TLA,null);hideNat(h);top1(h,r.pw);r.hk=kl(h);doneTh.add(h);continue;
 }
 if(!lv){toDone(h,r);doneTh.add(h);continue;}
+if(ww&&(!r.wr||r.wx))attachWavy(h,r);
+else if(!ww&&r.wr&&!r.wx)detachWavy(h,r,true);
 if(kl(h)!==r.hk||h.firstChild!==r.pw){hideNat(h);top1(h,r.pw);}
 if(r.wr&&r.wr.parentNode!==h)h.appendChild(r.wr);
 r.hk=kl(h);sa(h,TLA,'1');sa(r.pw,'data-phase','thinking');
@@ -371,15 +449,10 @@ try{doc.dispatchEvent?.(new root.CustomEvent('ag-borealis-draft-change',{bubbles
 }
 pSig=sig;
 }
-const playSettle=(el)=>{
-if(!el||dead||typeof el.animate!=='function')return;
-const sm=mods.stepMorph;
-if(sm?.getDebugState?.(doc)?.isStatic)return;
-try{el.animate([{opacity:.45,transform:'scale(.76) rotate(-14deg)'},{opacity:1,transform:'scale(1.06) rotate(3deg)',offset:.65},{opacity:1,transform:'scale(1) rotate(0deg)'}],{duration:220,easing:'cubic-bezier(.22,1,.36,1)'});}catch{}
-};
 function unTl(r){
 const x=tls.get(r);
 if(!x)return;
+clearAnneal(x.w);
 ra(r,TCA);ra(r,'data-ag-br-step-state');ra(r,'data-ag-br-step-pos');
 try{r.style?.removeProperty?.('--ag-br-trace-idx');}catch{}
 rm(x.w);tls.delete(r);
@@ -429,6 +502,7 @@ const scAct=st==='waiting'?'waiting':(st==='error'?'error':ak);
 const ph=st==='active'||st==='waiting'||st==='error'?st:'done';
 sa(r,TCA,'1');
 let x=tls.get(r);
+const prevPh=x?x.ph:'';
 if(!x){
 const w=mk(doc,'span','ag-br-tool-icon',{[OW]:'1','data-step-action':scAct,'data-step-phase':ph,'data-tool-kind':scAct,'data-morph-group':g,'aria-hidden':'true'});
 if(!/\bgap-/.test(String(r.className||'')))try{w.style.marginRight='6px';}catch{}
@@ -440,6 +514,8 @@ const ic=sculptSvg(doc,scAct);tagKit(ic);setEl(x.w,ic);
 x.scAct=scAct;
 }
 sa(x.w,'data-step-action',scAct);sa(x.w,'data-step-phase',ph);sa(x.w,'data-tool-kind',scAct);sa(x.w,'data-morph-group',g);
+if(prevPh==='active'&&ph==='done')pulseAnneal(x.w);
+else if(ph==='active')clearAnneal(x.w);
 x.ph=ph;
 if(x.w.parentNode!==r||r.firstChild!==x.w||kl(r)!==x.hk){
 hideNat(r);
@@ -467,7 +543,8 @@ return'pending';
 }
 function buildTodoStaticSvg(st){
 const s=sn(doc,'svg',{class:`ag-br-todo-svg is-${st}`,width:18,height:18,viewBox:'0 0 24 24',fill:'none','aria-hidden':'true'});
-for(const it of TODO_SHAPES[st]||TODO_SHAPES.pending){
+const sh=mods.todoShapes||TODO_FB;
+for(const it of sh[st]||sh.pending||TODO_FB.pending){
 const t=it[0];
 s.appendChild(t==='p'?sn(doc,'path',{d:it[1],...it[2]}):t==='c'?sn(doc,'circle',{cx:it[1],cy:it[2],r:it[3],...it[4]}):sn(doc,'rect',{x:it[1],y:it[2],width:it[3],height:it[4],rx:it[5],...it[6]}));
 }
@@ -475,11 +552,12 @@ tagKit(s);return s;
 }
 function unTodo(it){
 const r=tds.get(it);if(!r)return;
+clearAnneal(r.w);
 if(r.mid)mods.stepMorph?.unregister?.(r.mid);
 ra(it,'data-ag-br-todo-managed');rm(r.w);tds.delete(it);
 }
 function setTodoContent(rec,st,vis){
-const w=rec.w,sm=mods.stepMorph,wasM=rec.morph;
+const w=rec.w,sm=mods.stepMorph;
 sa(w,'data-ag-br-todo-state',st);
 if(st==='in_progress'&&vis&&sm){
 if(!rec.morph){
@@ -493,7 +571,6 @@ rec.morph=true;
 if(rec.mid){sm?.unregister?.(rec.mid);rec.mid='';}
 rec.morph=false;
 const ic=buildTodoStaticSvg(st);setEl(w,ic);
-if(wasM&&st==='done')playSettle(ic);
 }
 }
 function syncTodoGlyphs(cvsA,tailOnly){
@@ -516,7 +593,13 @@ if(st==='done'||st==='skipped')doneTd.add(it);
 continue;
 }
 const wantM=st==='in_progress'&&vis&&Boolean(mods.stepMorph);
-if(r.st!==st||r.morph!==wantM){setTodoContent(r,st,vis);r.st=st;}
+if(r.st!==st||r.morph!==wantM){
+const prevSt=r.st;
+setTodoContent(r,st,vis);
+if(prevSt==='in_progress'&&st==='done')pulseAnneal(r.w);
+else if(st==='in_progress')clearAnneal(r.w);
+r.st=st;
+}
 if(kl(it)!==r.hk||it.firstChild!==r.w){hideNat(it);top1(it,r.w);r.hk=kl(it);}
 if(st==='done'||st==='skipped')doneTd.add(it);else doneTd.delete(it);
 }
@@ -556,9 +639,8 @@ const rs=dc.querySelectorAll?.('[data-testid="changed-file-row"], button[data-di
 const tx=String(dc.textContent||''),am=tx.match(/\+(\d+)/), dm = tx.match(/(?:^|\s)-(\d+)/);
 return{fc:rs?.length||1,add:am?Number(am[1]):0,del:dm?Number(dm[1]):0,card:dc};
 };
-const readModelMap=()=>{const mp=new Map();let ls=null;try{ls=mods.userProfile?.getCachedStore?.(doc)?.getState?.()?.userStatus?.cascadeModelConfigData?.clientModelConfigs;}catch{}if(Array.isArray(ls))for(let i=0;i<ls.length;i+=1){const c=ls[i],ch=c?.modelOrAlias?.choice;if(ch?.case==='model'&&ch.value>0&&c.label)mp.set(ch.value,{l:String(c.label).trim(),id:String(c.modelId||'')});}return mp;};
-const fiberStepsOf=(el)=>{if(!el||typeof el!=='object')return null;let f=null;for(const k of Object.keys(el))if(k.startsWith('__reactFiber$')||k.startsWith('__reactInternalInstance$')){f=el[k];break;}for(let d=0;f&&d<10;d+=1,f=f.return){const s=f.memoizedProps?.steps||f.alternate?.memoizedProps?.steps;if(Array.isArray(s)&&s.length)return s;}return null;};
-const turnGmOf=(sb,rp)=>{const ss=fiberStepsOf(sb)||fiberStepsOf(rp);if(!ss)return 0;let fb=0;for(let i=ss.length-1;i>=0;i-=1){const st=ss[i],m=st?.metadata,g=m?.generatorModel>0?+m.generatorModel:(m?.modelUsage?.model>0?+m.modelUsage.model:0);if(!g)continue;if(st?.step?.case==='plannerResponse')return g;if(!fb)fb=g;}return fb;};
+const readModelMap=()=>mods.userProfile?.readModelMap?.(doc)||new Map();
+const turnGmOf=(sb,rp)=>mods.userProfile?.turnGmOf?.(sb,rp)||0;
 function turnInfo(rp,gm,mn,mkId,tn0,df0){
 const tn=tn0||rp?.closest?.(TN_S)||rp?.parentNode;
 const sm=String(tn?.textContent||'').match(/(?:Thought|Worked)\s+for\s+([0-9]+(?:\.[0-9]+)?)\s*(s|m)|(?:\u601d\u8003|\u5de5\u4f5c)\u4e86?\s*([0-9]+(?:\.[0-9]+)?)\s*(?:\u79d2|s)/i);
@@ -664,7 +746,7 @@ prune();const cvs=scope?.querySelectorAll?[scope]:qa(doc,CV_SEL);
 if(!cvs.length){prevCvRef=null;ths.forEach((_,h)=>unTh(h));tls.forEach((_,r)=>unTl(r));tds.forEach((_,it)=>unTodo(it));bgs.forEach((rec,sb)=>{if(!sb||sb.isConnected===false){rm(rec?.bg);bgs.delete(sb);}});mods.stepMorph?.pruneScrollBottoms?.(new Set());offTObs();syncFloat(cvs);return;}
 const str=Boolean(qs(doc,STR_SEL)),sameCv=cvs[0]===prevCvRef;prevCvRef=cvs[0];
 const tailOnly=!pc&&sameCv&&Boolean(scope||isStreamBurst(doc));
-syncThink(cvs,str,tailOnly);syncTools(cvs,str,pc,tailOnly);syncTodoGlyphs(cvs,tailOnly);syncFooters(cvs,str,tailOnly);syncFloat(cvs,tailOnly);syncScrollBottom();
+syncTools(cvs,str,pc,tailOnly);syncThink(cvs,str,tailOnly);syncTodoGlyphs(cvs,tailOnly);syncFooters(cvs,str,tailOnly);syncFloat(cvs,tailOnly);syncScrollBottom();
 mods.stepMorph?.syncMotion?.();
 }
 function setSuspended(flag){const nx=Boolean(flag);if(nx===susp)return;susp=nx;mods.stepMorph?.syncMotion?.();if(!susp){syncThink();syncTodoGlyphs();syncFooters();syncScrollBottom();}}
@@ -679,6 +761,7 @@ for(const rec of bgs.values())rm(rec?.bg);bgs.clear();
 for(const w of sLs)rm(w);sLs.clear();
 for(const e of mFt)ra(e,MFA);mFt.clear();
 for(const n of qa(doc,'[data-ag-br-subagent-bar="1"]'))ra(n,'data-ag-br-subagent-bar');
+for(const n of qa(doc,`[${AN_A}="1"]`))ra(n,AN_A);
 for(const s of hSv){ra(s,HIA);try{s?.style?.removeProperty?.('display');s?.style?.removeProperty?.('visibility');}catch{}}hSv.clear();
 }
 return{sync,setSuspended,destroy,getDebugState:()=>{let liveTheaterCount=0;for(const r of ths.values())if(r.live)liveTheaterCount+=1;const md=mods.stepMorph?.getDebugState?.(doc);return{polarity:pol,suspended:susp,thinkingTheaterCount:ths.size,liveTheaterCount,toolIconCount:tls.size,todoGlyphCount:tds.size,activeMorphCount:md?.activeCount||0,rafActive:Boolean(md?.rafActive)};}};

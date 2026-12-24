@@ -13,13 +13,42 @@ const QUESTION_TOOL_RE = /^(?:ask_question|ask_user_question|request_user_input)
 const SUBAGENT_CASE_RE = /^(?:invokeSubagent|browserSubagent|computerSubagent|swarm|swarmAdd|manageSwarm|spawnWorker)$/i;
 const SUBAGENT_TOOL_RE = /^(?:invoke_subagent|browser_subagent|computer_subagent|subagent|swarm)$/i;
 const BROWSER_STEP_RE = /^(?:browserSubagent|computerSubagent|openBrowserUrl|clickBrowserPixel|captureBrowserScreenshot|browser_subagent|computer_subagent|open_browser_url|click_browser_pixel|capture_browser_screenshot)$/i;
+const BOARD_POST_RE = /^(?:postMessage|sendMessage|swarmBoardPost|boardPost|sendBoardMessage|post_message|send_message|board_post)$/i;
+const BOARD_READ_RE = /^(?:readBoard|readSwarmBoard|getBoardMessages|boardRead|read_board|board_read)$/i;
+const TIMER_STEP_RE = /^(?:schedule|swarmWait|timer|timed|waitTimer|sleep|cron|delay|swarm_wait|wait_timer)$/i;
+const PLAN_STEP_RE = /^(?:updateSteps|updateFocus|askQuestion|taskBoundary|stepPlan|todoList|update_steps|update_focus|ask_question|ask_user_question|request_user_input|task_boundary|step_plan|todo_list)$/i;
+const AGENT_STEP_RE = /^(?:invokeSubagent|defineSubagent|manageSubagents|mcpTool|generateImage|listResources|runWorkflow|swarm|swarmAdd|manageSwarm|spawnWorker|invoke_subagent|define_subagent|manage_subagents|mcp_tool|generate_image|list_resources|run_workflow)$/i;
 const EDIT_STEP_RE = /^(?:codeAction|writeToFile|replaceFileContent|multiReplaceFileContent|editFile|writeFile|createFile|deleteFile|patchFile|applyPatch|updateArtifact|editNotebook|write_to_file|replace_file_content|multi_replace_file_content|edit_file|write_file|create_file|delete_file|patch_file|apply_patch|code_action)$/i;
 const EXEC_STEP_RE = /^(?:runCommand|sendCommandInput|executeCommand|commandStatus|backgroundTask|runShell|runTests|manageTask|run_command|send_command_input|execute_command|command_status|background_task|manage_task|terminal|bash|powershell|shell)$/i;
-const AGENT_STEP_RE = /^(?:invokeSubagent|defineSubagent|manageSubagents|mcpTool|generateImage|listResources|readResource|runWorkflow|schedule|swarm|swarmAdd|manageSwarm|spawnWorker|postMessage|sendMessage|readBoard|swarmWait|waitTimer|timer|sleep|cron|updateSteps|updateFocus|askQuestion|invoke_subagent|define_subagent|manage_subagents|mcp_tool|generate_image|list_resources|read_resource|run_workflow|post_message|send_message|read_board|swarm_wait|wait_timer|update_steps|update_focus|ask_question|ask_user_question|request_user_input)$/i;
-const AGENT_BROAD_RE = /(?:swarm|board|post.?message|send.?message|read.?board|schedule|timer|timed|wait.?timer|sleep|cron|workflow|subagent|mcp|update.?steps|update.?focus|ask.?question)/i;
-const SEARCH_STEP_RE = /^(?:grepSearch|findByName|find|codeSearch|listDirectory|listDir|searchWeb|webSearch|glob|grep_search|find_by_name|code_search|list_dir|list_directory|search_web|web_search)$/i;
-const READ_STEP_RE = /^(?:viewFile|viewFileOutline|viewCodeItem|viewContentChunk|readFile|readDocument|readTerminal|readUrlContent|view_file|view_file_outline|view_code_item|view_content_chunk|read_file|read_document|read_terminal|read_url_content)$/i;
-const KIND_RANK = Object.freeze({ edit: 6, exec: 5, browser: 4, agent: 3, search: 2, read: 1 });
+const SEARCH_STEP_RE = /^(?:grepSearch|findByName|find|codeSearch|listDirectory|listDir|searchWeb|webSearch|searchMarketplace|geminiSearchDocs|searchDocuments|glob|grep_search|find_by_name|code_search|list_dir|list_directory|search_web|web_search|search_marketplace|gemini_search_docs|search_documents)$/i;
+const READ_STEP_RE = /^(?:viewFile|viewFileOutline|viewCodeItem|viewContentChunk|readFile|readDocument|readTerminal|readUrlContent|readResource|view_file|view_file_outline|view_code_item|view_content_chunk|read_file|read_document|read_terminal|read_url_content|read_resource)$/i;
+const KIND_RANK = Object.freeze({ edit: 10, exec: 9, browser: 8, board_post: 7, board_read: 6, timer: 5, plan: 4, agent: 3, search: 2, read: 1 });
+const SH_A = 'M30,7.5C36.8,7.5 42.2,9.4 45.4,11.2C46.7,11.9 47.4,13.2 47.4,14.8V28.8C47.4,41.6 38.6,49.8 31.8,53.8C30.7,54.5 29.3,54.5 28.2,53.8C21.4,49.8 12.6,41.6 12.6,28.8V14.8C12.6,13.2 13.3,11.9 14.6,11.2C17.8,9.4 23.2,7.5 30,7.5Z';
+const SH_B = 'M43.8,34.2L49.1,35C53.4,35.6 56.4,39.5 55.8,43.8L55,49.1C54.4,53.4 50.5,56.4 46.2,55.8L40.9,55C36.6,54.4 33.6,50.5 34.2,46.2L35,40.9C35.6,36.6 39.5,33.6 43.8,34.2Z';
+const SCULPT_SPECS = Object.freeze({
+read: { a: 'M18.5,9H31.5C36.7,9 41,13.3 41,18.5V43.5C41,48.7 36.7,53 31.5,53H18.5C13.3,53 9,48.7 9,43.5V18.5C9,13.3 13.3,9 18.5,9Z', b: 'M39.2,15.4L49.4,17.2C54.2,18 57.4,22.6 56.6,27.4L53,47.5C52.2,52.3 47.6,55.5 42.8,54.6L32.6,52.8C27.8,52 24.6,47.4 25.4,42.6L29,22.5C29.8,17.7 34.4,14.5 39.2,15.4Z', cut: 'M17,24.5H32.5M17,33.5H27.5', cw: 3.6 },
+search: { kit: 'web-research', a: 'M47.5,35C47.5,45.8 38.8,54.5 28,54.5C17.2,54.5 8.5,45.8 8.5,35C8.5,24.2 17.2,15.5 28,15.5C38.8,15.5 47.5,24.2 47.5,35Z', b: 'M41.3,8.5Q42.5,5.5 43.7,8.5L46.4,15.2Q47.6,18.2 50.6,19.4L56.5,21.3Q59.5,22.5 56.5,23.7L50.6,25.6Q47.6,26.8 46.4,29.8L43.7,36.5Q42.5,39.5 41.3,36.5L38.6,29.8Q37.4,26.8 34.4,25.6L28.5,23.7Q25.5,22.5 28.5,21.3L34.4,19.4Q37.4,18.2 38.6,15.2Z' },
+edit: { kit: 'code-edit', a: 'M17.5,8.6L30.4,7.2C35.8,6.7 40.5,10.6 41.1,16L43.6,39.8C44.2,45.2 40.3,49.9 34.9,50.5L22,51.9C16.6,52.4 11.9,48.5 11.3,43.1L8.8,19.3C8.2,13.9 12.1,9.2 17.5,8.6Z', b: 'M33.2,16.2L46,17.8C51.4,18.5 55.2,23.3 54.6,28.7L51.9,50.4C51.2,55.8 46.4,59.6 41,59L28.2,57.4C22.8,56.7 19,51.9 19.6,46.5L22.3,24.8C23,19.4 27.8,15.6 33.2,16.2Z', cut: 'M17.5,26.5H29.5M17.5,34.5H24.8', cw: 3.5 },
+exec: { kit: 'terminal-run', a: 'M18.5,11H34.5C40.9,11 46,16.1 46,22.5V41.5C46,47.9 40.9,53 34.5,53H18.5C12.1,53 7,47.9 7,41.5V22.5C7,16.1 12.1,11 18.5,11Z', b: 'M34.1,24.9C36.5,23.5 39.5,23.2 42.3,24.6L44.2,25.6C49.9,28.9 49.9,37.1 44.2,40.4L42.3,41.4C36.8,44.2 30.2,40.2 30,34V32C30.1,28.9 31.8,26.3 34.1,24.9Z', cut: 'M17.5,24.5L23.5,30L17.5,35.5', cw: 3.2 },
+browser: { a: 'M17,11H40C45.5,11 50,15.5 50,21V36C50,41.5 45.5,46 40,46H17C11.5,46 7,41.5 7,36V21C7,15.5 11.5,11 17,11Z', b: 'M43.5,28C51,28 57,34 57,41.5C57,49 51,55 43.5,55C36,55 30,49 30,41.5C30,34 36,28 43.5,28Z', cut: 'M15,21.5H41', cw: 3.4 },
+board_post: { a: 'M17.5,17H34.5C40.3,17 45,21.7 45,27.5V44.5C45,50.3 40.3,55 34.5,55H17.5C11.7,55 7,50.3 7,44.5V27.5C7,21.7 11.7,17 17.5,17Z', b: 'M51.2,9.2Q57,7 54.8,12.8L48.2,30.2Q46,36 41.6,31.6L32.4,22.4Q28,18 33.8,15.8Z', cut: 'M16,32H33.5M16,40.5H27.5', cw: 3.5 },
+board_read: { a: 'M17.5,15H39.5C45.3,15 50,19.7 50,25.5V42.5C50,48.3 45.3,53 39.5,53H17.5C11.7,53 7,48.3 7,42.5V25.5C7,19.7 11.7,15 17.5,15Z', b: 'M57,20C57,26.6 51.6,32 45,32C38.4,32 33,26.6 33,20C33,13.4 38.4,8 45,8C51.6,8 57,13.4 57,20Z', cut: 'M16,35H39.5M16,43H31', cw: 3.5 },
+timer: { a: 'M50.5,34.5C50.5,46.4 40.9,56 29,56C17.1,56 7.5,46.4 7.5,34.5C7.5,22.6 17.1,13 29,13C40.9,13 50.5,22.6 50.5,34.5Z', b: 'M31,13.5C31,10.2 33.7,7.8 37,8.2C47.8,9.6 56.4,18.2 57.8,29C58.2,32.3 55.8,35 52.5,35H36.5C33.5,35 31,32.5 31,29.5Z', cut: 'M29,20.5V25M15,34.5H19.5', cw: 3.4 },
+plan: { a: 'M18,8H40C45.5,8 50,12.5 50,18V44C50,49.5 45.5,54 40,54H18C12.5,54 8,49.5 8,44V18C8,12.5 12.5,8 18,8Z', b: 'M56.5,44.5C56.5,51.7 50.7,57.5 43.5,57.5C36.3,57.5 30.5,51.7 30.5,44.5C30.5,37.3 36.3,31.5 43.5,31.5C50.7,31.5 56.5,37.3 56.5,44.5Z', cut: 'M16.5,21H39.5M16.5,29.5H33', cw: 3.5, fg: 'check', chk: 'M36.5,44.6L40.3,48.4L47.2,41', fsw: 3.6 },
+agent: { a: 'M30.3,10.8Q32,6.5 33.7,10.8L37.7,20.3Q39.4,24.6 43.7,26.3L53.2,30.3Q57.5,32 53.2,33.7L43.7,37.7Q39.4,39.4 37.7,43.7L33.7,53.2Q32,57.5 30.3,53.2L26.3,43.7Q24.6,39.4 20.3,37.7L10.8,33.7Q6.5,32 10.8,30.3L20.3,26.3Q24.6,24.6 26.3,20.3Z', b: 'M24.6,16.4Q32,9 39.4,16.4L47.6,24.6Q55,32 47.6,39.4L39.4,47.6Q32,55 24.6,47.6L16.4,39.4Q9,32 16.4,24.6Z' },
+waiting: { kit: 'approval-confirmed', a: SH_A, b: SH_B, fg: 'dots' },
+'approval-confirmed': { kit: 'approval-confirmed', a: SH_A, b: SH_B, fg: 'check', chk: 'M21.5,30.5L27.5,36.5L38.5,24.5' },
+error: { a: 'M20.5,10H35.5C41.9,10 47,15.1 47,21.5V36.5C47,42.9 41.9,48 35.5,48H20.5C14.1,48 9,42.9 9,36.5V21.5C9,15.1 14.1,10 20.5,10Z', b: SH_B, cut: 'M28,20.5V31.5M28,38.2H28.05', cw: 4.3 },
+});
+const SCALLOP_8 = 'M12 1.8C13.6 1.8 14.5 3.3 15.4 3.7 16.4 4.1 18.1 3.7 19.3 4.8 20.4 5.9 19.9 7.6 20.3 8.6 20.7 9.6 22.3 10.4 22.3 12 22.3 13.6 20.7 14.5 20.3 15.4 19.9 16.4 20.4 18.1 19.3 19.3 18.1 20.4 16.4 19.9 15.4 20.3 14.5 20.7 13.6 22.3 12 22.3 10.4 22.3 9.6 20.7 8.6 20.3 7.6 19.9 5.9 20.4 4.8 19.3 3.7 18.1 4.1 16.4 3.7 15.4 3.3 14.5 1.8 13.6 1.8 12 1.8 10.4 3.3 9.6 3.7 8.6 4.1 7.6 3.7 5.9 4.8 4.8 5.9 3.7 7.6 4.1 8.6 3.7 9.6 3.3 10.4 1.8 12 1.8Z';
+const CC = 'currentColor', SW = 'stroke-width', SL = 'stroke-linecap';
+const TODO_SHAPES = Object.freeze({
+done: [['p', SCALLOP_8, { fill: CC }], ['p', 'M8.1 12.2L10.8 14.9 16.1 9.4', { stroke: '#fff', [SW]: 2.35, [SL]: 'round', 'stroke-linejoin': 'round' }]],
+failed: [['r', 2, 2, 20, 20, 7.2, { fill: CC }], ['p', 'M12 7.2V13', { stroke: '#fff', [SW]: 2.2, [SL]: 'round' }], ['c', 12, 16.2, 1.25, { fill: '#fff' }]],
+in_progress: [['c', 12, 12, 8.4, { stroke: CC, [SW]: 1.85, opacity: 0.2 }], ['p', 'M12 3.6A8.4 8.4 0 0 1 20.4 12', { stroke: CC, [SW]: 2.2, [SL]: 'round' }], ['p', 'M12 9.2C12.4 10.9 13.1 11.6 14.8 12 13.1 12.4 12.4 13.1 12 14.8 11.6 13.1 10.9 12.4 9.2 12 10.9 11.6 11.6 10.9 12 9.2Z', { fill: CC, opacity: 0.85 }]],
+pending: [['r', 2.9, 2.9, 18.2, 18.2, 6, { stroke: CC, [SW]: 1.85, fill: CC, 'fill-opacity': 0.06, opacity: 0.95 }]],
+skipped: [['r', 2.9, 2.9, 18.2, 18.2, 6, { stroke: CC, [SW]: 1.85, opacity: 0.58, 'stroke-dasharray': '4.2 3.5' }]],
+});
 const ERR_ST_RE = /^(?:error|failed|cancell?ed)$/i;
 const ACT_ST_RE = /^(?:running|active|pending|in_progress|streaming)$/i;
 const DONE_ST_RE = /^(?:done|completed|finished|skipped)$/i;
@@ -229,11 +258,16 @@ function classifyStepActionKind(stepCase, toolName) {
 const sc = String(stepCase || '').trim(), tn = String(toolName || '').trim();
 const probe = `${sc === 'generic' ? '' : sc} ${tn}`.trim();
 if (BROWSER_STEP_RE.test(sc) || BROWSER_STEP_RE.test(tn) || /^(?:browser|computer)/i.test(sc) || /^(?:browser|computer)/i.test(tn) || /(?:browser|playwright|screenshot|cdp)/i.test(probe)) return 'browser';
-if (AGENT_STEP_RE.test(sc) || AGENT_STEP_RE.test(tn) || AGENT_BROAD_RE.test(probe)) return 'agent';
+if (BOARD_POST_RE.test(sc) || BOARD_POST_RE.test(tn) || /(?:post.?message|send.?message|board.?post)/i.test(probe)) return 'board_post';
+if (BOARD_READ_RE.test(sc) || BOARD_READ_RE.test(tn) || /(?:read.?board|board.?read|board.?message|swarm.?board)/i.test(probe)) return 'board_read';
+if (TIMER_STEP_RE.test(sc) || TIMER_STEP_RE.test(tn) || /(?:schedule|swarm.?wait|wait.?timer|\btimer\b|\btimed\b|\bsleep\b|\bcron\b)/i.test(probe)) return 'timer';
+if (PLAN_STEP_RE.test(sc) || PLAN_STEP_RE.test(tn) || /(?:update.?steps|update.?focus|ask.?question|ask.?user|request.?user.?input|task.?boundary|step.?plan|todo.?list)/i.test(probe)) return 'plan';
+if (READ_STEP_RE.test(sc) || READ_STEP_RE.test(tn)) return 'read';
+if (AGENT_STEP_RE.test(sc) || AGENT_STEP_RE.test(tn) || /(?:swarm|subagent|workflow|generate.?image|\bmcp[_:-]?)/i.test(probe)) return 'agent';
 if (EDIT_STEP_RE.test(sc) || EDIT_STEP_RE.test(tn) || /(?:edit|write|patch|replace|create_file|delete_file|code.?action)/i.test(probe)) return 'edit';
-if (EXEC_STEP_RE.test(sc) || EXEC_STEP_RE.test(tn) || /(?:command|terminal|shell|exec|background.?task)/i.test(probe)) return 'exec';
+if (EXEC_STEP_RE.test(sc) || EXEC_STEP_RE.test(tn) || /(?:command|terminal|shell|exec|background.?task|manage.?task|run.?tests)/i.test(probe)) return 'exec';
 if (SEARCH_STEP_RE.test(sc) || SEARCH_STEP_RE.test(tn) || /(?:grep|find|search|list.?dir|glob)/i.test(probe)) return 'search';
-if (READ_STEP_RE.test(sc) || READ_STEP_RE.test(tn) || /(?:view|read|outline|chunk)/i.test(probe)) return 'read';
+if (/(?:view|read|outline|chunk)/i.test(probe)) return 'read';
 return 'read';
 }
 const stepToolName = (s) => String(s?.metadata?.toolCall?.name || s?.toolCall?.name || s?.step?.value?.toolName || s?.step?.value?.name || s?.step?.value?.toolCall?.name || '').trim();
@@ -254,8 +288,8 @@ return best || fallbackKind || 'read';
 function groupFromActionKind(kind) {
 if (kind === 'edit') return 'edit';
 if (kind === 'exec') return 'exec';
-if (kind === 'browser' || kind === 'agent') return 'agent';
-return 'explore';
+if (kind === 'read' || kind === 'search') return 'explore';
+return 'agent';
 }
 function classifyStepActionGroup(stepCase, toolName) {
 return groupFromActionKind(classifyStepActionKind(stepCase, toolName));
@@ -423,11 +457,44 @@ if (fb || hdr.classList?.contains?.('min-h-8') || hdr.tagName === 'BUTTON' || ha
 }
 return out;
 }
+function readModelMap(doc) {
+const mp = new Map();
+const ls = safe(() => getCachedStore(doc)?.getState?.()?.userStatus?.cascadeModelConfigData?.clientModelConfigs);
+if (Array.isArray(ls)) for (let i = 0; i < ls.length; i += 1) {
+const c = ls[i], ch = c?.modelOrAlias?.choice;
+if (ch?.case === 'model' && ch.value > 0 && c.label) mp.set(ch.value, { l: String(c.label).trim(), id: String(c.modelId || '') });
+}
+return mp;
+}
+function fiberStepsOf(el) {
+if (!el || typeof el !== 'object') return null;
+let f = null;
+for (const k of Object.keys(el)) if (k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$')) { f = el[k]; break; }
+for (let d = 0; f && d < 10; d += 1, f = f.return) {
+const s = f.memoizedProps?.steps || f.alternate?.memoizedProps?.steps;
+if (Array.isArray(s) && s.length) return s;
+}
+return null;
+}
+function turnGmOf(sb, rp) {
+const ss = fiberStepsOf(sb) || fiberStepsOf(rp);
+if (!ss) return 0;
+let fb = 0;
+for (let i = ss.length - 1; i >= 0; i -= 1) {
+const st = ss[i], m = st?.metadata, g = m?.generatorModel > 0 ? +m.generatorModel : (m?.modelUsage?.model > 0 ? +m.modelUsage.model : 0);
+if (!g) continue;
+if (st?.step?.case === 'plannerResponse') return g;
+if (!fb) fb = g;
+}
+return fb;
+}
 mods.resolveCascadeStatus = resolveCascadeStatus;
 mods.readStepFiber = readStepFiber;
+mods.sculptSpecs = SCULPT_SPECS;
+mods.todoShapes = TODO_SHAPES;
 mods.userProfile = {
 getProfile, getCachedStore, getSwarmLiveStats, isBgOnlySummary,
 resolveCascadeStatus, readStepFiber, classifyStepActionKind, groupFromActionKind, classifyStepActionGroup,
-hasShimmer, actionKindOf, actionGroupOf, stepStateOf, collectActionRows,
+hasShimmer, actionKindOf, actionGroupOf, stepStateOf, collectActionRows, readModelMap, turnGmOf,
 };
 })(typeof window !== 'undefined' ? window : globalThis);

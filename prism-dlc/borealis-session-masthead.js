@@ -2,7 +2,7 @@
 'use strict';
 if (!root) return;
 const mods = (root.__agPrismBorealisModules = root.__agPrismBorealisModules || {});
-const SVG_NS='http://www.w3.org/2000/svg',OW='data-ag-prism-theme-pack-owned',HIA='data-ag-br-swarm-hidden-native',GCA='data-ag-br-swarm-glyph',MH='v4-masthead-',CV_C='ag-br-turn-cv';
+const SVG_NS='http://www.w3.org/2000/svg',OW='data-ag-prism-theme-pack-owned',HIA='data-ag-br-swarm-hidden-native',GCA='data-ag-br-swarm-glyph',AN_A='data-ag-br-anneal',MH='v4-masthead-',CV_C='ag-br-turn-cv';
 const T=(s)=>`[data-testid="${s}"]`,qs=(n,s)=>n?.querySelector?.(s),qa=(n,s)=>n?.querySelectorAll?.(s)||[],ap=(p,...cs)=>{for(const c of cs)p.appendChild(c);return p;};
 const SKIP_TXT='kbd, .agy-row-shortcut-badge, .ag-br-status-slot, [data-ag-prism-theme-pack-owned="1"], [aria-hidden="true"], [class*="shortcut"], [class*="keycap"]';
 const CKEY='ag_br_masthead_clock_mode_v1',WKS=['\u65e5','\u4e00','\u4e8c','\u4e09','\u56db','\u4e94','\u516d'],TAU=Math.PI*2;
@@ -21,43 +21,40 @@ const STARTERS = [
 { id: 'module-arch', sh: 'Cookie7Sided', lb: '\u62c6\u89e3\u6a21\u5757\u67b6\u6784', pr: '\u8bf7\u68b3\u7406\u5f53\u524d\u4ed3\u5e93\u7684\u6838\u5fc3\u6a21\u5757\u5206\u5c42\u4e0e\u6570\u636e\u6d41\u8c03\u7528\u94fe\uff0c\u6807\u51fa\u9ad8\u8026\u5408\u70b9\u3002' },
 { id: 'launch-swarm', sh: 'SoftBurst', lb: '\u62c9\u8d77 Swarm \u534f\u540c', pr: '\u8bf7\u6309\u53ea\u8bfb\u8c03\u7814 + \u5e76\u884c\u65bd\u5de5 + \u72ec\u7acb\u89c6\u89c9\u590d\u5ba1\u62c6\u89e3\u4efb\u52a1\uff0c\u5e76\u89c4\u5212\u591a\u4ee3\u7406\u5206\u5de5\u8fb9\u754c\u3002' },
 ];
-const kl = (e) => (e?.children ? e.children.length : (e?.childNodes ? e.childNodes.length : 0));
-const ga = (e, k) => e?.getAttribute?.(k);
-const sa = (e, k, v) => { if (v == null) { if (e?.hasAttribute?.(k)) e.removeAttribute(k); } else if (ga(e, k) !== v) e.setAttribute(k, v); };
-const rm = (n) => { try { n?.remove?.(); } catch {} };
-const ra = (n, k) => { try { n?.removeAttribute?.(k); } catch {} };
-const setSw = (mh, n) => { sa(mh.swB, 'data-active', n > 0 ? 'true' : 'false'); const sl = n > 0 ? `Swarm \u00b7 ${n} \u6d3b\u8dc3` : 'Swarm \u5f85\u547d'; if (mh.swT.textContent !== sl) mh.swT.textContent = sl; };
-const mk = (d, t, c, x, a) => { const e = d.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; if (a) for (const k in a) e.setAttribute(k, String(a[k])); return e; };
-const sn = (d, t, a) => { const e = d.createElementNS(SVG_NS, t); if (a) for (const k in a) e.setAttribute(k, String(a[k])); return e; };
-function cleanLbl(el) {
-if (!el) return '';
-let out = '';
-const w = (n) => {
-if (!n) return;
-if (n.nodeType === 3) { out += String(n.nodeValue || ''); return; }
-if (n !== el && typeof n.matches === 'function' && n.matches(SKIP_TXT)) return;
-const ks = n.childNodes?.length ? n.childNodes : n.children;
-if (ks && ks.length) for (let i = 0; i < ks.length; i += 1) w(ks[i]);
-else if (typeof n._text === 'string' && n._text) out += n._text;
-else if (n === el && typeof n.textContent === 'string') out += n.textContent;
+const kl=e=>e?.children?e.children.length:(e?.childNodes?e.childNodes.length:0);
+const ga=(e,k)=>e?.getAttribute?.(k);
+const sa=(e,k,v)=>{if(v==null){if(e?.hasAttribute?.(k))e.removeAttribute(k);}else if(ga(e,k)!==v)e.setAttribute(k,v);};
+const rm=n=>{try{n?.remove?.();}catch{}};
+const ra=(n,k)=>{try{n?.removeAttribute?.(k);}catch{}};
+const setSw=(mh,n)=>{sa(mh.swB,'data-active',n>0?'true':'false');const sl=n>0?`Swarm \u00b7 ${n} \u6d3b\u8dc3`:'Swarm \u5f85\u547d';if(mh.swT.textContent!==sl)mh.swT.textContent=sl;};
+const mk=(d,t,c,x,a)=>{const e=d.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;if(a)for(const k in a)e.setAttribute(k,String(a[k]));return e;};
+const sn=(d,t,a)=>{const e=d.createElementNS(SVG_NS,t);if(a)for(const k in a)e.setAttribute(k,String(a[k]));return e;};
+function cleanLbl(el){
+if(!el)return'';
+let out='';
+const w=n=>{
+if(!n)return;
+if(n.nodeType===3){out+=String(n.nodeValue||'');return;}
+if(n!==el&&typeof n.matches==='function'&&n.matches(SKIP_TXT))return;
+const ks=n.childNodes?.length?n.childNodes:n.children;
+if(ks&&ks.length)for(let i=0;i<ks.length;i+=1)w(ks[i]);
+else if(typeof n._text==='string'&&n._text)out+=n._text;
+else if(n===el&&typeof n.textContent==='string')out+=n.textContent;
 };
 w(el);
-return out.replace(/(?:\s*(?:Ctrl|Cmd|Alt|Shift|\u2318|\u2325|\u21e7)\s*\+\s*[A-Z0-9]+)+\s*$/i, '').replace(/\s+/g, ' ').trim();
+return out.replace(/(?:\s*(?:Ctrl|Cmd|Alt|Shift|\u2318|\u2325|\u21e7)\s*\+\s*[A-Z0-9]+)+\s*$/i,'').replace(/\s+/g,' ').trim();
 }
-function scallopFb(p, ro, ri) {
-const pts = [], st = p * 2;
-for (let i = 0; i < st; i += 1) {
-const a = -Math.PI / 2 + (i * TAU) / st, r = i % 2 === 0 ? ro : ri;
-pts.push([50 + r * Math.cos(a), 50 + r * Math.sin(a)]);
+function scallopFb(p,ro,ri){
+const pts=[],st=p*2;
+for(let i=0;i<st;i+=1){const a=-Math.PI/2+(i*TAU)/st,r=i%2===0?ro:ri;pts.push([50+r*Math.cos(a),50+r*Math.sin(a)]);}
+let d='';
+for(let i=0;i<st;i+=1){
+const p0=pts[(i-1+st)%st],p1=pts[i],p2=pts[(i+1)%st];
+const m1x=(p0[0]+p1[0])*0.5,m1y=(p0[1]+p1[1])*0.5,m2x=(p1[0]+p2[0])*0.5,m2y=(p1[1]+p2[1])*0.5;
+if(i===0)d+=`M${m1x.toFixed(2)},${m1y.toFixed(2)}`;
+d+=` Q${p1[0].toFixed(2)},${p1[1].toFixed(2)} ${m2x.toFixed(2)},${m2y.toFixed(2)}`;
 }
-let d = '';
-for (let i = 0; i < st; i += 1) {
-const p0 = pts[(i - 1 + st) % st], p1 = pts[i], p2 = pts[(i + 1) % st];
-const m1x = (p0[0] + p1[0]) * 0.5, m1y = (p0[1] + p1[1]) * 0.5, m2x = (p1[0] + p2[0]) * 0.5, m2y = (p1[1] + p2[1]) * 0.5;
-if (i === 0) d += `M${m1x.toFixed(2)},${m1y.toFixed(2)}`;
-d += ` Q${p1[0].toFixed(2)},${p1[1].toFixed(2)} ${m2x.toFixed(2)},${m2y.toFixed(2)}`;
-}
-return `${d} Z`;
+return`${d} Z`;
 }
 const shCache = new Map();
 function shapeD(name, ins) {
@@ -122,6 +119,7 @@ const vs=new Map(),gls=new Map(),hNat=new Set(),cGls=new Set();
 const cvTracked=new Set(),cvExempt=new Set(),cvNear=new Set(),cvNavWin=new Set();
 let cvOrder=[],cvIo=null,cvIoRoot=null,cvActive=false,cvEscaped=false,cvHostVp=null,cvNavTmr=0,cvEscTmr=0;
 const pruneHNat=()=>{for(const n of hNat)if(!n||n.isConnected===false)hNat.delete(n);};
+const clrA=(r)=>{if(r?.at){root.clearTimeout?.(r.at);r.at=0;}};
 function cvClearAll(){
 if(cvNavTmr){root.clearTimeout?.(cvNavTmr);cvNavTmr=0;}
 if(cvEscTmr){root.clearTimeout?.(cvEscTmr);cvEscTmr=0;}
@@ -509,7 +507,7 @@ const rl=k==='subagent'?(rec&&rec.k==='subagent'&&rec.rl&&rec.rl!=='self'?rec.rl
 const run=isSubRun(n),sz=18;if(run)aCnt+=1;
 pl.push([n,k,rl,run,sz,run||typeof sg?.createStaticSubagentSvg!=='function'?'canvas':'svg']);
 }
-const unG=(n,r)=>{rm(r.w);ra(n,GCA);ra(n,'data-ag-br-member-kind');ra(n,'data-ag-br-subagent-role');};
+const unG=(n,r)=>{clrA(r);rm(r.w);ra(n,GCA);ra(n,'data-ag-br-member-kind');ra(n,'data-ag-br-subagent-role');};
 for(const[n,r]of Array.from(gls.entries()))if(!al.has(n)||n.isConnected===false){unG(n,r);gls.delete(n);cGls.delete(n);}
 for(let i=0;i<pl.length;i+=1){
 const[n,k,rl,run,sz,wm]=pl[i];
@@ -519,11 +517,14 @@ if(!r){
 hideNat(n);
 const wa={[OW]:'1','data-testid':'borealis-swarm-glyph','data-member-kind':k,'aria-hidden':'true'};
 if(rl)wa['data-subagent-role']=rl;
-const w=mk(doc,'span','ag-br-swarm-glyph-slot ag-br-swarm-glyph',null,wa);
+const w=mk(doc,'span','ag-br-swarm-glyph-slot ag-br-swarm-glyph ag-br-swarm-glyph-wrap',null,wa);
 if(n.firstChild)n.insertBefore(w,n.firstChild);else n.appendChild(w);
-r={w,m:'',cv:null,ctx:null,sv:null,sk:'',k,rl,run,sz,hk:kl(n)};gls.set(n,r);
+r={w,m:'',cv:null,ctx:null,sv:null,sk:'',k,rl,run,sz,hk:kl(n),at:0};gls.set(n,r);
 }else{
+const wasR=r.run;
 r.k=k;r.rl=rl;r.run=run;r.sz=sz;sa(r.w,'data-member-kind',k);sa(r.w,'data-subagent-role',rl||null);
+if(wasR&&!run){clrA(r);sa(r.w,AN_A,'1');if(typeof root.setTimeout==='function')r.at=root.setTimeout(()=>{r.at=0;if(!dead)ra(r.w,AN_A);},700);}
+else if(!wasR&&run){clrA(r);ra(r.w,AN_A);}
 if(r.w.parentNode!==n||n.firstChild!==r.w||kl(n)!==r.hk){hideNat(n);if(r.w.parentNode===n&&n.firstChild!==r.w)n.insertBefore(r.w,n.firstChild);r.hk=kl(n);}
 }
 if(wm==='svg'){
@@ -642,7 +643,7 @@ doc?.removeEventListener?.('keydown',onCvEscapeKey,true);
 doc?.removeEventListener?.('click',onCvEscapeClick,true);
 cvClearAll();
 for(const cv of Array.from(vs.keys()))unView(cv);
-for(const[n,r]of Array.from(gls.entries())){rm(r.w);ra(n,GCA);ra(n,'data-ag-br-member-kind');ra(n,'data-ag-br-subagent-role');}
+for(const[n,r]of Array.from(gls.entries())){clrA(r);rm(r.w);ra(n,GCA);ra(n,'data-ag-br-member-kind');ra(n,'data-ag-br-subagent-role');}
 gls.clear();cGls.clear();cSeed=false;lCv=null;lAct=-1;lTot=-1;
 if(t1?.cv){ra(t1.cv.parentNode,'data-t1');rm(t1.cv);}
 t1=null;

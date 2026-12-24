@@ -398,10 +398,11 @@ test('A3: living.css uses steady ceramic disc + dual matte halo petal plate, z-i
   assert.ok(lvCss.includes('.ag-br-sb-morph-plate'), 'living.css must style .ag-br-sb-morph-plate');
   assert.ok(lvCss.includes('.ag-br-sb-halo-b'), 'living.css must style back halo .ag-br-sb-halo-b');
   assert.ok(lvCss.includes('.ag-br-sb-halo-a'), 'living.css must style front halo .ag-br-sb-halo-a');
-  assert.ok(lvCss.includes('--lv-sb-hb:color-mix(in srgb,var(--b-ac) 22%,var(--b-sf))'), 'dark back halo must use 22% matte tint');
-  assert.ok(lvCss.includes('--lv-sb-ha:color-mix(in srgb,var(--b-ac) 40%,var(--b-sf))'), 'dark front halo must use 40% matte tint');
-  assert.ok(lvCss.includes('--lv-sb-hb:color-mix(in srgb,var(--b-ac) 16%,var(--b-sf))'), 'light back halo must use 16% matte tint');
-  assert.ok(lvCss.includes('--lv-sb-ha:color-mix(in srgb,var(--b-ac) 30%,var(--b-sf))'), 'light front halo must use 30% matte tint');
+  assert.ok(lvCss.includes('--lv-sb-hb:color-mix(in srgb,var(--b-ac) 15%,var(--b-sf))'), 'dark back halo must use softened 15% matte tint');
+  assert.ok(lvCss.includes('--lv-sb-ha:color-mix(in srgb,var(--b-ac) 27%,var(--b-sf))'), 'dark front halo must use softened 27% matte tint');
+  assert.ok(lvCss.includes('--lv-sb-hb:color-mix(in srgb,var(--b-ac) 11%,var(--b-sf))'), 'light back halo must use softened 11% matte tint');
+  assert.ok(lvCss.includes('--lv-sb-ha:color-mix(in srgb,var(--b-ac) 21%,var(--b-sf))'), 'light front halo must use softened 21% matte tint');
+  assert.ok(lvCss.includes('inset:-8.5px!important'), 'halo plate must use softened inset:-8.5px');
   for (const [name, css] of [['living.css', lvCss], ['motion.css', moCss]]) {
     for (const line of css.split('\n')) {
       if (line.includes('.agy-scroll-bottom')) assert.equal(/\btransform\s*:/i.test(line), false, `${name} must not declare transform on .agy-scroll-bottom`);

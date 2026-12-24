@@ -310,29 +310,39 @@ test('v2 motion: 6 action kinds + waiting/error classification in user-profile.j
     assert.equal(up.stepStateOf(errRow, errFb), 'error');
   }
 
-  // Board / timer / swarm steps must map to 'agent' (never fall back to 'read')
-  for (const [stepObj, label] of [
-    [{ status: 3, case: 'generic', step: { value: { name: 'post_message' } } }, 'post_message via step.value.name'],
-    [{ status: 3, case: 'readSwarmBoard', metadata: { toolCall: { name: 'read_board' } } }, 'readSwarmBoard'],
-    [{ status: 3, case: 'manageSwarm', metadata: { toolCall: { name: 'swarm' } } }, 'manageSwarm'],
-    [{ status: 3, case: 'checkSwarmStatus' }, 'checkSwarmStatus'],
-    [{ status: 3, case: 'waitTimer', metadata: { toolCall: { name: 'schedule' } } }, 'waitTimer'],
-    [{ status: 3, case: 'timedWait' }, 'timedWait'],
-    [{ status: 3, case: 'sleepTask' }, 'sleepTask'],
-    [{ status: 3, case: 'cronJob' }, 'cronJob'],
+  // 10-action mapping: board_post / board_read / timer / plan / agent split cleanly
+  for (const [stepObj, expected, label] of [
+    [{ status: 3, case: 'generic', step: { value: { name: 'post_message' } } }, 'board_post', 'post_message via step.value.name'],
+    [{ status: 3, case: 'send_message' }, 'board_post', 'send_message'],
+    [{ status: 3, case: 'readSwarmBoard', metadata: { toolCall: { name: 'read_board' } } }, 'board_read', 'readSwarmBoard'],
+    [{ status: 3, case: 'manageSwarm', metadata: { toolCall: { name: 'swarm' } } }, 'agent', 'manageSwarm'],
+    [{ status: 3, case: 'checkSwarmStatus' }, 'agent', 'checkSwarmStatus'],
+    [{ status: 3, case: 'waitTimer', metadata: { toolCall: { name: 'schedule' } } }, 'timer', 'waitTimer'],
+    [{ status: 3, case: 'timed' }, 'timer', 'timed'],
+    [{ status: 3, case: 'swarm_wait' }, 'timer', 'swarm_wait'],
+    [{ status: 3, case: 'sleep' }, 'timer', 'sleep'],
+    [{ status: 3, case: 'cron' }, 'timer', 'cron'],
+    [{ status: 3, case: 'generic', metadata: { toolCall: { name: 'update_steps' } } }, 'plan', 'update_steps'],
+    [{ status: 3, case: 'generic', metadata: { toolCall: { name: 'update_focus' } } }, 'plan', 'update_focus'],
+    [{ status: 3, case: 'generic', metadata: { toolCall: { name: 'ask_question' } } }, 'plan', 'ask_question'],
+    [{ status: 3, case: 'generic', metadata: { toolCall: { name: 'read_resource' } } }, 'read', 'read_resource'],
   ]) {
     const r = new MiniEl('div', { 'data-testid': 'tool-call-row' });
     r.__reactProps$t = { step: stepObj };
     const fb = up.readStepFiber(r);
-    assert.equal(fb.actionKind, 'agent', `${label} must classify as agent`);
-    assert.equal(up.actionKindOf(r, fb), 'agent');
+    assert.equal(fb.actionKind, expected, `${label} must classify as ${expected}`);
+    assert.equal(up.actionKindOf(r, fb), expected);
   }
 
-  // tool-group-collapsible multi-step priority merge: edit > exec > browser > agent > search > read
+  // 10-tier merge priority: edit > exec > browser > board_post > board_read > timer > plan > agent > search > read
   const grpCases = [
     [['viewFile', 'grepSearch', 'codeAction', 'viewFile'], 'edit'],
-    [['viewFile', 'runCommand', 'grepSearch'], 'exec'],
-    [['viewFile', 'browserSubagent', 'viewFile'], 'browser'],
+    [['viewFile', 'runCommand', 'board_post'], 'exec'],
+    [['viewFile', 'browserSubagent', 'timer'], 'browser'],
+    [['viewFile', 'read_board', 'post_message'], 'board_post'],
+    [['viewFile', 'schedule', 'read_board'], 'board_read'],
+    [['viewFile', 'update_focus', 'schedule'], 'timer'],
+    [['viewFile', 'manageSwarm', 'update_steps'], 'plan'],
     [['viewFile', 'manageSwarm', 'viewFile'], 'agent'],
     [['viewFile', 'grepSearch', 'viewFile'], 'search'],
   ];
@@ -345,9 +355,9 @@ test('v2 motion: 6 action kinds + waiting/error classification in user-profile.j
   // Real host fiber shape: d=3 spreads gemini_coder.Step with inner exa.cortex_pb.CortexStepGeneric;
   // extractStepFromProps must NOT stop at inner proto and must read d=4 full envelope.
   const hostStepCases = [
-    ['post_message', 'agent'],
-    ['schedule', 'agent'],
-    ['read_board', 'agent'],
+    ['post_message', 'board_post'],
+    ['schedule', 'timer'],
+    ['read_board', 'board_read'],
     ['swarm', 'agent'],
     ['read_file', 'read'],
     ['edit_file', 'edit'],
@@ -356,7 +366,7 @@ test('v2 motion: 6 action kinds + waiting/error classification in user-profile.j
     ['manage_task', 'exec'],
     ['search_documents', 'search'],
     ['search_marketplace', 'search'],
-    ['ask_question', 'agent'],
+    ['ask_question', 'plan'],
   ];
   for (const [toolName, expectedKind] of hostStepCases) {
     const el = new MiniEl('div', { 'data-step-index': '900' });
@@ -518,6 +528,10 @@ test('v2 motion: conversation-fx 8 sculpture kinds, unique defs ids, approval fi
     ['codeAction', 'edit_file', 'edit'],
     ['runCommand', 'run_command', 'exec'],
     ['browserSubagent', 'browser_open', 'browser'],
+    ['generic', 'post_message', 'board_post'],
+    ['generic', 'read_board', 'board_read'],
+    ['generic', 'schedule', 'timer'],
+    ['generic', 'update_steps', 'plan'],
     ['mcpTool', 'mcp_server_tool', 'agent'],
   ];
   const rowsByKind = new Map();
@@ -557,7 +571,7 @@ test('v2 motion: conversation-fx 8 sculpture kinds, unique defs ids, approval fi
   assert.ok(seal, 'accept click must render borealis-approval-seal');
 
   const allSvgs = cv.querySelectorAll('.ag-br-sculpt-svg');
-  assert.equal(allSvgs.length, 9);
+  assert.equal(allSvgs.length, 13, 'expected 10 actions + waiting + error + approval-confirmed sculptures');
   const seenIds = new Set();
   const seenKinds = new Set();
   for (const svg of allSvgs) {
@@ -571,9 +585,11 @@ test('v2 motion: conversation-fx 8 sculpture kinds, unique defs ids, approval fi
       seenIds.add(id);
     }
   }
-  for (const k of ['read', 'search', 'edit', 'exec', 'browser', 'agent', 'waiting', 'error', 'approval-confirmed']) {
+  for (const k of ['read', 'search', 'edit', 'exec', 'browser', 'board_post', 'board_read', 'timer', 'plan', 'agent', 'waiting', 'error', 'approval-confirmed']) {
     assert.ok(seenKinds.has(k), `missing sculpture kind ${k}`);
   }
+  const planCheck = rowsByKind.get('plan').querySelector('.sc-fg').querySelector('path');
+  assert.equal(planCheck.getAttribute('fill'), 'none', 'plan checkmark path must set fill="none"');
 
   const checkPath = seal.querySelector('.ag-br-sculpt-svg').querySelector('.sc-fg').querySelector('path');
   assert.ok(checkPath);
