@@ -17,12 +17,33 @@ function createCeramicAudioController(hooks = {}) {
   let toyIdx = 0;
   const lastAt = Object.create(null);
 
+  const readAttr = () => {
+    const a = doc?.documentElement?.getAttribute?.(AUDIO_ATTR);
+    return a === 'on' ? true : (a === 'off' ? false : null);
+  };
   const readStored = () => {
     try {
-      return root.localStorage?.getItem?.(STORE_KEY) === 'on';
-    } catch {
-      return false;
-    }
+      const v = root.localStorage?.getItem?.(STORE_KEY);
+      if (v === 'on') return true;
+      if (v === 'off') return false;
+    } catch {}
+    return null;
+  };
+  const readCfg = (cfg) => {
+    if (!cfg || typeof cfg !== 'object') return null;
+    const bp = cfg.themePrefs && typeof cfg.themePrefs === 'object' ? cfg.themePrefs.borealis : null;
+    if (bp && typeof bp.soundEnabled === 'boolean') return bp.soundEnabled;
+    if (typeof cfg.soundEnabled === 'boolean') return cfg.soundEnabled;
+    return null;
+  };
+  const resolveEnabled = (cfg) => {
+    const fromCfg = readCfg(cfg);
+    if (fromCfg !== null) return fromCfg;
+    const fromLs = readStored();
+    if (fromLs !== null) return fromLs;
+    const fromAttr = readAttr();
+    if (fromAttr !== null) return fromAttr;
+    return false;
   };
   const writeStored = (on) => {
     try {
@@ -134,16 +155,27 @@ function createCeramicAudioController(hooks = {}) {
   };
   const isEnabled = () => !dead && enabled;
 
-  enabled = readStored();
+  const initFromCfg = readCfg(hooks.config);
+  enabled = initFromCfg !== null ? initFromCfg : resolveEnabled(null);
+  if (initFromCfg !== null) writeStored(enabled);
   syncAttr();
   const api = { isEnabled, setEnabled, play };
   root.__agBrAudio = api;
 
   return {
-    sync() {
+    sync(cfg) {
       if (dead) return;
-      enabled = readStored();
+      const fromCfg = readCfg(cfg);
+      if (fromCfg !== null) {
+        enabled = fromCfg;
+        writeStored(enabled);
+      } else {
+        enabled = resolveEnabled(null);
+      }
       syncAttr();
+      if (!enabled && ctx && typeof ctx.suspend === 'function') {
+        try { ctx.suspend().catch(() => {}); } catch {}
+      }
     },
     isEnabled,
     setEnabled,

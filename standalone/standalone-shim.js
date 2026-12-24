@@ -18,6 +18,12 @@ const AT_DOT = 'data-ag-br-update-dot';
 const LS_CFG_KEY = 'ag_br_standalone_cfg_v1';
 const PRESETS = new Set(['terracotta', 'porcelain', 'lilac_mint', 'deep_night']);
 const MOTIONS = new Set(['off', 'subtle', 'standard', 'ultra']);
+const ORB_SKINS = new Set(['classic', 'aurora', 'mint_sky', 'amber_gold']);
+const CLOCK_SHAPES = new Set(['Cookie7Sided', 'Clover4Leaf', 'Square']);
+const HOME_CLOCK_MODES = new Set(['digital', 'analog']);
+const MASTHEAD_CLOCK_MODES = new Set(['analog', 'stacked']);
+const READING_SCALES = new Set([90, 100, 110, 120]);
+const LAST_MOTIONS = new Set(['subtle', 'standard', 'ultra']);
 const ASSET_TIMEOUT_MS = 10000;
 
 const isFn = (v) => typeof v === 'function';
@@ -98,6 +104,24 @@ function normMotion(v, fb = 'standard') {
   if (s === 'reduced') return 'subtle';
   return MOTIONS.has(s) ? s : fb;
 }
+function sanitizeBorealisPrefs(raw) {
+  const out = {};
+  if (!isObj(raw)) return out;
+  if (typeof raw.orbSkin === 'string' && ORB_SKINS.has(raw.orbSkin.trim())) out.orbSkin = raw.orbSkin.trim();
+  if (typeof raw.homeClockShape === 'string' && CLOCK_SHAPES.has(raw.homeClockShape.trim())) out.homeClockShape = raw.homeClockShape.trim();
+  if (typeof raw.homeClockMode === 'string' && HOME_CLOCK_MODES.has(raw.homeClockMode.trim())) out.homeClockMode = raw.homeClockMode.trim();
+  if (typeof raw.mastheadClockMode === 'string' && MASTHEAD_CLOCK_MODES.has(raw.mastheadClockMode.trim())) out.mastheadClockMode = raw.mastheadClockMode.trim();
+  if (raw.readingScale !== null && raw.readingScale !== undefined && raw.readingScale !== '' && typeof raw.readingScale !== 'boolean') {
+    const sc = Number(raw.readingScale);
+    if (READING_SCALES.has(sc)) out.readingScale = sc;
+  }
+  if (typeof raw.soundEnabled === 'boolean') out.soundEnabled = raw.soundEnabled;
+  if (typeof raw.lastMotion === 'string') {
+    const lm = normMotion(raw.lastMotion, '');
+    if (LAST_MOTIONS.has(lm)) out.lastMotion = lm;
+  }
+  return out;
+}
 function isZhLang(doc) {
   const h = de(doc);
   const raw = String(ga(h, 'data-ag-cs-lang') || h?.lang || root.navigator?.language || '').toLowerCase();
@@ -138,12 +162,16 @@ let cardRefs = null;
 const lsCleanups = [];
 const ownedGlobals = [];
 
+const initBorealisPrefs = sanitizeBorealisPrefs(initCfg.themePrefs?.borealis);
 let cfgState = {
   borealisHomePreset: normPreset(initCfg.borealisHomePreset, 'terracotta'),
   themeOverride: normPolarity(initCfg.themeOverride, 'dark'),
   motionLevel: normMotion(initCfg.motionLevel, 'standard'),
   sidebarCompact: Boolean(initCfg.sidebarCompact),
-  soundEnabled: initCfg.soundEnabled !== false,
+  soundEnabled: typeof initCfg.soundEnabled === 'boolean'
+    ? initCfg.soundEnabled
+    : (typeof initBorealisPrefs.soundEnabled === 'boolean' ? initBorealisPrefs.soundEnabled : true),
+  themePrefs: { borealis: initBorealisPrefs },
   autoUpdate: initCfg.autoUpdate !== false,
   language: typeof initCfg.language === 'string' ? initCfg.language.trim() : '',
 };
@@ -355,7 +383,21 @@ function saveLocalFallback(patch) {
   if (!isObj(patch)) return;
   const raw = ok(() => root.localStorage?.getItem?.(LS_CFG_KEY));
   const cur = raw ? (ok(() => JSON.parse(raw)) || {}) : {};
-  ok(() => root.localStorage?.setItem?.(LS_CFG_KEY, JSON.stringify({ ...(isObj(cur) ? cur : {}), ...patch })));
+  const base = isObj(cur) ? cur : {};
+  const merged = { ...base, ...patch };
+  if (isObj(base.themePrefs) || isObj(patch.themePrefs)) {
+    const bp = {
+      ...sanitizeBorealisPrefs(base.themePrefs?.borealis),
+      ...sanitizeBorealisPrefs(patch.themePrefs?.borealis),
+    };
+    if (typeof patch.soundEnabled === 'boolean' && typeof patch.themePrefs?.borealis?.soundEnabled !== 'boolean') {
+      bp.soundEnabled = patch.soundEnabled;
+    } else if (patch.soundEnabled === undefined && typeof bp.soundEnabled === 'boolean') {
+      merged.soundEnabled = bp.soundEnabled;
+    }
+    merged.themePrefs = { borealis: bp };
+  }
+  ok(() => root.localStorage?.setItem?.(LS_CFG_KEY, JSON.stringify(merged)));
 }
 if (!isFn(root.__agPrismSetting)) {
   const fallbackSetting = (raw) => {
@@ -433,7 +475,19 @@ function applyConfigState(next, notifyClient) {
   if (src.themeOverride !== undefined) cfgState.themeOverride = normPolarity(src.themeOverride, cfgState.themeOverride);
   if (src.motionLevel !== undefined) cfgState.motionLevel = normMotion(src.motionLevel, cfgState.motionLevel);
   if (src.sidebarCompact !== undefined) cfgState.sidebarCompact = Boolean(src.sidebarCompact);
-  if (src.soundEnabled !== undefined) cfgState.soundEnabled = src.soundEnabled !== false;
+  const patchBp = isObj(src.themePrefs?.borealis) ? sanitizeBorealisPrefs(src.themePrefs.borealis) : null;
+  if (patchBp && Object.keys(patchBp).length) {
+    cfgState.themePrefs = { borealis: { ...(cfgState.themePrefs?.borealis || {}), ...patchBp } };
+    if (src.soundEnabled === undefined && typeof patchBp.soundEnabled === 'boolean') {
+      cfgState.soundEnabled = patchBp.soundEnabled;
+    }
+  }
+  if (src.soundEnabled !== undefined) {
+    cfgState.soundEnabled = src.soundEnabled !== false;
+    cfgState.themePrefs = {
+      borealis: { ...(cfgState.themePrefs?.borealis || {}), soundEnabled: cfgState.soundEnabled },
+    };
+  }
   if (src.autoUpdate !== undefined) {
     cfgState.autoUpdate = src.autoUpdate !== false;
     updateState.autoUpdate = cfgState.autoUpdate;
@@ -458,6 +512,8 @@ function applyConfigState(next, notifyClient) {
       themeOverride: cfgState.themeOverride,
       motionLevel: cfgState.motionLevel,
       sidebarCompact: cfgState.sidebarCompact,
+      soundEnabled: cfgState.soundEnabled,
+      themePrefs: { borealis: { ...(cfgState.themePrefs?.borealis || {}) } },
       language: cfgState.language || undefined,
     }));
   }
@@ -648,7 +704,7 @@ function getState() {
   return {
     destroyed,
     version: updateState.currentVersion,
-    config: { ...cfgState },
+    config: { ...cfgState, themePrefs: { borealis: { ...(cfgState.themePrefs?.borealis || {}) } } },
     updateState: { ...updateState },
     cardMounted: Boolean(cardRefs?.root && cardRefs.root.isConnected !== false),
     assets: assetBridge.getStats(),
@@ -697,7 +753,12 @@ applyConfigState(cfgState, false);
 setupObservers(doc);
 scanPopover(doc);
 addListener(root, 'ag-br:audio-change', (ev) => {
-  if (!destroyed && typeof ev?.detail?.enabled === 'boolean') cfgState.soundEnabled = ev.detail.enabled;
+  if (!destroyed && typeof ev?.detail?.enabled === 'boolean') {
+    cfgState.soundEnabled = ev.detail.enabled;
+    cfgState.themePrefs = {
+      borealis: { ...(cfgState.themePrefs?.borealis || {}), soundEnabled: ev.detail.enabled },
+    };
+  }
 });
 addListener(root, 'ag-prism-theme-switch', (ev) => {
   if (destroyed) return;

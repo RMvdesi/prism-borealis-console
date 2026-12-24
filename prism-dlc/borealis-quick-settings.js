@@ -54,6 +54,7 @@ const normMot = (v) => (v === 'off' || v === 'reduced' ? 'off' : v === 'subtle' 
 const remMot = (m) => { if (m === 'ultra' || m === 'standard' || m === 'subtle') { root.__agBrLastMotion = m; ok(() => root.localStorage?.setItem?.(MOTION_KEY, m)); } };
 const recallMot = () => normMot(root.__agBrLastMotion) || normMot(ok(() => root.localStorage?.getItem?.(MOTION_KEY))) || 'ultra';
 const emitMot = (m, prev) => isFn(root.dispatchEvent) && ok(() => { const E = root.CustomEvent || root.Event; if (isFn(E)) root.dispatchEvent(new E('ag-br:motion-change', { detail: { motionLevel: m, prevLevel: prev } })); });
+const emitAud = (on) => isFn(root.dispatchEvent) && ok(() => { const E = root.CustomEvent || root.Event; if (isFn(E)) root.dispatchEvent(new E('ag-br:audio-change', { detail: { enabled: Boolean(on) } })); });
 function createQuickSettingsController(doc, opts) {
 let dead = false, isOpen = false, drag = false, ptr = null, passClk = false, pol = opts?.getPolarity?.() || 'dark';
 let scVal = readSavedScale(), scrEl = null, scrT = 0, cssT = 0, scrRaf = 0, posRaf = 0, lastPh = 340, motObs = null;
@@ -107,7 +108,7 @@ return { name: name || 'Antigravity', sub: fbSub, avatarUrl: '', initial: (name 
 const applyScale = (sc) => { const h = de(doc); if (!h) return; const v = String(sc / 100);
 if (h.style?.getPropertyValue?.('--v4-reading-scale') !== v) sp(h, '--v4-reading-scale', v);
 if (ga(h, SCALE_ATTR) !== String(sc)) sa(h, SCALE_ATTR, sc); };
-const setReadingScale = (nx) => { scVal = SCALES.includes(Number(nx)) ? Number(nx) : 100; applyScale(scVal); ok(() => root.localStorage?.setItem?.(SCALE_KEY, String(scVal))); renderState(); };
+const setReadingScale = (nx, save = true) => { scVal = SCALES.includes(Number(nx)) ? Number(nx) : 100; applyScale(scVal); ok(() => root.localStorage?.setItem?.(SCALE_KEY, String(scVal))); if (save !== false) persist({ themePrefs: { borealis: { readingScale: scVal } } }); renderState(); };
 const readMot = () => {
 const h = de(doc);
 if (ga(h, 'data-ag-cs-perf-mode') === 'performance') return 'off';
@@ -170,14 +171,18 @@ return;
 const nx = !readFlags()[key], h = de(doc);
 if (key === 'compact') { sa(h, 'data-ag-cs-sidebar-compact', nx ? 'on' : 'off'); persist({ sidebarCompact: nx }); }
 else if (key === 'silentPower') {
-const prev = readMot(), target = nx ? 'off' : recallMot();
-if (nx) remMot(prev); else remMot(target);
+const prev = readMot(), target = nx ? 'off' : recallMot(), lm = nx ? prev : target;
+remMot(lm);
 sa(h, 'data-ag-borealis-motion', target); sa(h, 'data-ag-cs-motion', target);
-persist({ motionLevel: target }); emitMot(target, prev);
+const ent = { motionLevel: target };
+if (lm === 'ultra' || lm === 'standard' || lm === 'subtle') ent.themePrefs = { borealis: { lastMotion: lm } };
+persist(ent); emitMot(target, prev);
 }
 else if (key === 'audio') {
 if (isFn(root.__agBrAudio?.setEnabled)) ok(() => root.__agBrAudio.setEnabled(nx));
-else sa(de(doc), 'data-ag-br-audio', nx ? 'on' : 'off');
+else { sa(de(doc), 'data-ag-br-audio', nx ? 'on' : 'off'); ok(() => root.localStorage?.setItem?.('ag-br-ceramic-audio', nx ? 'on' : 'off')); }
+persist({ soundEnabled: nx, themePrefs: { borealis: { soundEnabled: nx } } });
+emitAud(nx);
 if (nx) playSfx('tap');
 renderState();
 return;
@@ -345,9 +350,12 @@ ok(() => motObs.observe(de(doc), { attributes: true, attributeFilter: ['data-ag-
 }
 const initM = readMot(); if (initM !== 'off') remMot(initM);
 };
-const sync = (np) => {
+const sync = (np, cfg) => {
 if (dead) return;
 pol = np === 'light' ? 'light' : (np === 'dark' ? 'dark' : (opts?.getPolarity?.() || pol));
+const cSc = Number(cfg?.themePrefs?.borealis?.readingScale);
+if (SCALES.includes(cSc)) scVal = cSc;
+else { const lsSc = Number(ok(() => root.localStorage?.getItem?.(SCALE_KEY))); if (SCALES.includes(lsSc)) scVal = lsSc; }
 applyScale(scVal); setupListeners(); ensureStyle();
 if (isOpen && popEl) { renderState(); schedReposition(); }
 };

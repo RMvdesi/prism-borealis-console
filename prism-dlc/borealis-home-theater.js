@@ -62,7 +62,7 @@ const resolveWhipTintRgb=(pol,sid)=>{const m=hh.SKIN_LIGHT_WHIP_RGB||{};return p
 const readSt=(k)=>{try{return root.localStorage?.getItem?.(k)||null;}catch{return null;}};
 const writeSt=(k,v)=>{try{root.localStorage?.setItem?.(k,String(v));}catch{}};
 const readClockPrefs=(sh)=>{const ls=Array.isArray(sh)&&sh.length?sh:['Cookie7Sided','Clover4Leaf','Square'],raw=readSt(CLOCK_SHAPE_KEY),idx=raw?ls.indexOf(hh.normalizeClockShape?hh.normalizeClockShape(raw):raw):-1;return{shapeIdx:idx>=0?idx:null,analog:readSt(CLOCK_MODE_KEY)==='analog'};};
-const writeClockShape=(s)=>{if(s)writeSt(CLOCK_SHAPE_KEY,s);},writeClockMode=(a)=>writeSt(CLOCK_MODE_KEY,a?'analog':'digital');
+const writeClockShape=(s)=>{if(s){writeSt(CLOCK_SHAPE_KEY,s);mods.patchBorealisPrefs?.({homeClockShape:s});}},writeClockMode=(a)=>{const m=a?'analog':'digital';writeSt(CLOCK_MODE_KEY,m);mods.patchBorealisPrefs?.({homeClockMode:m});};
 const readSavedSkin=()=>{const v=readSt(SKIN_STORAGE_KEY);return v&&Object.prototype.hasOwnProperty.call(SKIN_SW,v)?v:null;},writeSavedSkin=(s)=>{if(s)writeSt(SKIN_STORAGE_KEY,s);};
 function readCachedUsage(){try{const d=JSON.parse(readSt(USAGE_CACHE_KEY)||'null'),s=+d?.sessions,t=+d?.totalTokens,ts=+d?.ts;return fin(s)&&s>0&&fin(t)&&t>0&&fin(ts)&&ts>0?{sessions:Math.round(s),totalTokens:Math.round(t),ts}:null;}catch{return null;}}
 function writeCachedUsage(ses,tok,prev){const s=Math.round(+ses),t=Math.round(+tok);if(!fin(s)||s<=0||!fin(t)||t<=0)return prev||'';const sig=`${s}:${t}`;if(prev!==sig)writeSt(USAGE_CACHE_KEY,JSON.stringify({sessions:s,totalTokens:t,ts:Date.now()}));return sig;}

@@ -176,6 +176,8 @@ function hasRunningPopExit(doc) {
       if (!el || !isF(el.getAnimations)) continue;
       const anims = el.getAnimations();
       for (let j = 0; j < anims.length; j += 1) {
+        const iter = anims[j]?.effect?.getComputedTiming?.()?.iterations;
+        if (iter === Infinity) continue;
         if (anims[j]?.playState === 'running') return true;
       }
     }
@@ -195,6 +197,7 @@ function createBusRouter(doc, opts = {}) {
   const hasSheet = { home: false, ws: false, set: false, aux: false, pop: false };
   const keepUntil = { set: 0, aux: 0, pop: 0 };
   const rcT = { set: 0, aux: 0, pop: 0 };
+  const exitRetry = { pop: 0 };
   const pT = new Set();
   let tfT = 0;
   let lastAuxAt = 0;
@@ -239,7 +242,17 @@ function createBusRouter(doc, opts = {}) {
       lastAuxAt = t;
       return lastAuxVal;
     }
-    if (k === 'pop') return Boolean(hasLivePop(doc) || hasLiveListbox(doc) || hasRunningPopExit(doc));
+    if (k === 'pop') {
+      if (hasLivePop(doc) || hasLiveListbox(doc)) {
+        exitRetry.pop = 0;
+        return true;
+      }
+      if (!hasRunningPopExit(doc)) {
+        exitRetry.pop = 0;
+        return false;
+      }
+      return exitRetry.pop < 3;
+    }
     if (k === 'set') return hasLiveSet(doc);
     return false;
   };
@@ -256,14 +269,33 @@ function createBusRouter(doc, opts = {}) {
         scheduleReclaim(k, rem, retries);
         return;
       }
+      if (k === 'pop') {
+        const baseLive = hasLivePop(doc) || hasLiveListbox(doc);
+        if (baseLive) {
+          exitRetry.pop = 0;
+          setSheetEnabled(k, true);
+          if (retries > 0) scheduleReclaim(k, 420, retries - 1);
+          return;
+        }
+        const exitPop = hasRunningPopExit(doc);
+        if (exitPop && exitRetry.pop < 3) {
+          exitRetry.pop += 1;
+          setSheetEnabled(k, true);
+          scheduleReclaim(k, 220, 0);
+          return;
+        }
+        if (!exitPop) exitRetry.pop = 0;
+        setSheetEnabled(k, false);
+        return;
+      }
       const live = isSheetLive(k);
       setSheetEnabled(k, live);
       if (live && retries > 0) scheduleReclaim(k, 420, retries - 1);
-      else if (live && k === 'pop' && hasRunningPopExit(doc)) scheduleReclaim(k, 220, 0);
     }, wait);
   }
   function warmSheet(k, ms = 520, retries = 0) {
     if (dead || !hasSheet[k] || k === 'home' || k === 'ws') return;
+    if (k === 'pop') exitRetry.pop = 0;
     const dur = Math.max(120, Math.min(580, Number(ms) || 520));
     const until = Date.now() + dur;
     if (until > keepUntil[k]) keepUntil[k] = until;
@@ -318,7 +350,10 @@ function createBusRouter(doc, opts = {}) {
       setSheetEnabled(k, on);
       if (on && !rcT[k]) {
         if (t < keepUntil[k] && !liveNow) scheduleReclaim(k, Math.max(60, Math.min(560, keepUntil[k] - t + 20)));
-        else if (k === 'pop' && liveNow && hasRunningPopExit(d)) scheduleReclaim(k, 220, 0);
+        else if (k === 'pop' && liveNow && hasRunningPopExit(d) && exitRetry.pop < 3) {
+          exitRetry.pop += 1;
+          scheduleReclaim(k, 220, 0);
+        }
       }
     }
   }

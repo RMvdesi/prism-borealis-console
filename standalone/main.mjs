@@ -229,6 +229,7 @@ export function createStandaloneDaemon(opts = {}) {
       batterySaver: cfg.batterySaver,
       sidebarCompact: cfg.sidebarCompact,
       soundEnabled: cfg.soundEnabled,
+      themePrefs: cfg.themePrefs,
       autoUpdate: cfg.autoUpdate,
       updateStatus: upd,
     };

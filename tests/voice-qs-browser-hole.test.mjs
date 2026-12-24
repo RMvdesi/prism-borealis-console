@@ -235,6 +235,23 @@ test('browser-hole rules stay scoped to hole ancestors and keep overview/overlay
     assert.ok(line.includes('[data-ag-cs-overview-shell="1"]'), `dialog rule must exclude [data-ag-cs-overview-shell="1"]: ${line}`);
   }
   assert.ok(HOST_CSS.includes('.browser-hole-opaque:not([data-has-browser-hole="true"]){background:var(--6)}'), 'non-hole .browser-hole-opaque must keep solid canvas backing');
+  // Borrowed from PR #26: ensure base & popup ceramic backing rules and balanced delimiters stay intact
+  assert.ok(
+    HOST_CSS.includes('.agy-overlay,.surface-glass,'),
+    'base host-native rule must still style .agy-overlay and .surface-glass'
+  );
+  assert.ok(
+    HOST_CSS.includes(':is(.agy-overlay,.surface-glass):not([data-testid="model-selector-panel"],[data-ag-ext-plugin="1"])'),
+    'popup host-native rule must still apply ceramic background to .agy-overlay and .surface-glass'
+  );
+  const stack = [];
+  const pairs = { '}': '{', ')': '(', ']': '[' };
+  for (let i = 0; i < HOST_CSS.length; i += 1) {
+    const ch = HOST_CSS[i];
+    if (ch === '{' || ch === '(' || ch === '[') stack.push(ch);
+    else if (pairs[ch]) assert.equal(stack.pop(), pairs[ch], `unbalanced delimiter ${ch} in borealis-styles-host-native.css at offset ${i}`);
+  }
+  assert.equal(stack.length, 0, 'unclosed delimiter left in borealis-styles-host-native.css');
 
   assert.ok(WS_CSS.includes('z-index:50!important'), 'workspace overview shell must align to z-index:50!important');
   const wsHoleLines = WS_CSS.split('\n').filter((l) => l.includes('background:0 0!important') && l.includes('browser-hole'));

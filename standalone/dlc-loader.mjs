@@ -475,6 +475,7 @@ export function buildStandalonePayload(dlcDir, shimJsSource, config = {}, update
     motionLevel: config.motionLevel || 'standard',
     sidebarCompact: Boolean(config.sidebarCompact),
     soundEnabled: config.soundEnabled !== false,
+    themePrefs: config.themePrefs && typeof config.themePrefs === 'object' ? config.themePrefs : { borealis: {} },
     autoUpdate: config.autoUpdate !== false,
     standaloneVersion: version,
     updateStatus: updateStatus && typeof updateStatus === 'object' ? updateStatus : {},

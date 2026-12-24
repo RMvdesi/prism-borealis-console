@@ -18,6 +18,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   batterySaver: 'off',
   sidebarCompact: false,
   soundEnabled: true,
+  themePrefs: Object.freeze({ borealis: Object.freeze({}) }),
   autoUpdate: true,
   updateRepo: DEFAULT_REPO,
   updateApiBase: '',
@@ -38,7 +39,50 @@ const PRESET_SET = new Set(ALLOWED_PRESETS);
 const MOTION_SET = new Set(ALLOWED_MOTIONS);
 const PERF_SET = new Set(['quality', 'balanced', 'performance', 'eco']);
 const FPS_SET = new Set(['60', '120', '180', 'native']);
+const ORB_SKIN_SET = new Set(['classic', 'aurora', 'mint_sky', 'amber_gold']);
+const CLOCK_SHAPE_SET = new Set(['Cookie7Sided', 'Clover4Leaf', 'Square']);
+const HOME_CLOCK_MODE_SET = new Set(['digital', 'analog']);
+const MASTHEAD_CLOCK_MODE_SET = new Set(['analog', 'stacked']);
+const READING_SCALE_SET = new Set([90, 100, 110, 120]);
+const LAST_MOTION_SET = new Set(['subtle', 'standard', 'ultra']);
 const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+export function sanitizeBorealisPrefs(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  if (typeof raw.orbSkin === 'string' && ORB_SKIN_SET.has(raw.orbSkin.trim())) {
+    out.orbSkin = raw.orbSkin.trim();
+  }
+  if (typeof raw.homeClockShape === 'string' && CLOCK_SHAPE_SET.has(raw.homeClockShape.trim())) {
+    out.homeClockShape = raw.homeClockShape.trim();
+  }
+  if (typeof raw.homeClockMode === 'string' && HOME_CLOCK_MODE_SET.has(raw.homeClockMode.trim())) {
+    out.homeClockMode = raw.homeClockMode.trim();
+  }
+  if (typeof raw.mastheadClockMode === 'string' && MASTHEAD_CLOCK_MODE_SET.has(raw.mastheadClockMode.trim())) {
+    out.mastheadClockMode = raw.mastheadClockMode.trim();
+  }
+  if (raw.readingScale !== null && raw.readingScale !== undefined && raw.readingScale !== '' && typeof raw.readingScale !== 'boolean') {
+    const scale = Number(raw.readingScale);
+    if (READING_SCALE_SET.has(scale)) out.readingScale = scale;
+  }
+  if (typeof raw.soundEnabled === 'boolean') {
+    out.soundEnabled = raw.soundEnabled;
+  }
+  if (typeof raw.lastMotion === 'string') {
+    const rawLm = raw.lastMotion.trim().toLowerCase();
+    const normLm = rawLm === 'full' ? 'ultra' : rawLm === 'reduced' ? 'subtle' : rawLm;
+    if (LAST_MOTION_SET.has(normLm)) out.lastMotion = normLm;
+  }
+  return out;
+}
+
+function sanitizeThemePrefs(raw) {
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  return {
+    borealis: sanitizeBorealisPrefs(src.borealis),
+  };
+}
 
 function sanitizeConfig(raw) {
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
@@ -70,6 +114,13 @@ function sanitizeConfig(raw) {
     ? Math.floor(Math.min(7 * 24 * 60 * 60 * 1000, rawInterval))
     : DEFAULT_CONFIG.checkIntervalMs;
 
+  const themePrefs = sanitizeThemePrefs(src.themePrefs);
+  const soundEnabled = typeof src.soundEnabled === 'boolean'
+    ? src.soundEnabled
+    : (typeof themePrefs.borealis.soundEnabled === 'boolean'
+      ? themePrefs.borealis.soundEnabled
+      : DEFAULT_CONFIG.soundEnabled);
+
   return {
     borealisHomePreset: preset,
     themeOverride,
@@ -78,7 +129,8 @@ function sanitizeConfig(raw) {
     targetFps,
     batterySaver,
     sidebarCompact: Boolean(src.sidebarCompact),
-    soundEnabled: src.soundEnabled !== false,
+    soundEnabled,
+    themePrefs,
     autoUpdate: src.autoUpdate !== false,
     updateRepo,
     updateApiBase: apiBase,
@@ -189,8 +241,25 @@ export function patchStandaloneConfig(patch, configPathOrOpts) {
   const safePatch = patch && typeof patch === 'object' && !Array.isArray(patch) ? patch : {};
   const merged = { ...cur };
   for (const key of Object.keys(DEFAULT_CONFIG)) {
+    if (key === 'themePrefs') continue;
     if (Object.hasOwn(safePatch, key)) merged[key] = safePatch[key];
   }
+  const curBorealis = sanitizeBorealisPrefs(cur.themePrefs?.borealis);
+  const hasThemePatch = Object.hasOwn(safePatch, 'themePrefs')
+    && safePatch.themePrefs
+    && typeof safePatch.themePrefs === 'object'
+    && !Array.isArray(safePatch.themePrefs);
+  const patchBorealis = hasThemePatch ? sanitizeBorealisPrefs(safePatch.themePrefs.borealis) : {};
+  const mergedBorealis = { ...curBorealis, ...patchBorealis };
+  const hasTopSound = Object.hasOwn(safePatch, 'soundEnabled') && typeof safePatch.soundEnabled === 'boolean';
+  const hasPrefSound = Object.hasOwn(patchBorealis, 'soundEnabled');
+  if (hasTopSound) {
+    merged.soundEnabled = safePatch.soundEnabled;
+    if (!hasPrefSound) mergedBorealis.soundEnabled = safePatch.soundEnabled;
+  } else if (hasPrefSound) {
+    merged.soundEnabled = patchBorealis.soundEnabled;
+  }
+  merged.themePrefs = { borealis: mergedBorealis };
   return writeStandaloneConfig(merged, filePath);
 }
 

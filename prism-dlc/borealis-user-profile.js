@@ -6,7 +6,16 @@ const SAFE_IMG_RE = /^(?:https?:\/\/|data:image\/(?:png|jpeg|jpg|webp|gif|svg\+x
 const PRIVACY_RE = /(?:hide\s+name\s+and\s+email|隐藏姓名和邮箱|隱藏姓名與電子郵件|名前とメールを非表示|이름\s*및\s*이메일\s*숨기기)/i;
 const AVATAR_TONES = Object.freeze(['#1a73e8', '#0b8043', '#d93025', '#f29900', '#8e24aa', '#00897b']);
 let cachedStore = null;
+let cachedStoreDoc = null;
 const safe = (fn) => { try { return fn(); } catch { return null; } };
+const OP_STEP_STATUS = new Set([1, 2, 8, 9, 11]);
+const QUESTION_TOOL_RE = /^(?:ask_question|ask_user_question|request_user_input)$/i;
+const SUBAGENT_CASE_RE = /^(?:invokeSubagent|browserSubagent|computerSubagent)$/i;
+const SUBAGENT_TOOL_RE = /^(?:invoke_subagent|browser_subagent|computer_subagent|subagent)$/i;
+const EDIT_STEP_RE = /^(?:codeAction|writeToFile|replaceFileContent|multiReplaceFileContent|editFile|writeFile|createFile|deleteFile|patchFile|applyPatch|updateArtifact|editNotebook|write_to_file|replace_file_content|multi_replace_file_content|edit_file|write_file|create_file|delete_file|patch_file|apply_patch|code_action)$/i;
+const EXEC_STEP_RE = /^(?:runCommand|sendCommandInput|executeCommand|commandStatus|backgroundTask|runShell|runTests|run_command|send_command_input|execute_command|command_status|background_task|terminal|bash|powershell|shell)$/i;
+const AGENT_STEP_RE = /^(?:invokeSubagent|browserSubagent|computerSubagent|openBrowserUrl|clickBrowserPixel|captureBrowserScreenshot|mcpTool|generateImage|listResources|readResource|runWorkflow|schedule|invoke_subagent|browser_subagent|computer_subagent|open_browser_url|mcp_tool|generate_image|list_resources|read_resource|run_workflow|swarm)$/i;
+const EXPLORE_STEP_RE = /^(?:viewFile|viewFileOutline|viewCodeItem|viewContentChunk|readFile|readDocument|readTerminal|grepSearch|findByName|find|codeSearch|listDirectory|listDir|searchWeb|readUrlContent|view_file|view_file_outline|view_code_item|read_file|grep_search|find_by_name|code_search|list_dir|list_directory|search_web|read_url_content)$/i;
 function pickTone(s) {
 let h = 0;
 const str = String(s || 'U').toLowerCase();
@@ -23,28 +32,30 @@ else if (c.length >= 2 && /^[a-z0-9]/i.test(c)) initials = c.slice(0, 2).toUpper
 return { initials, initial1 };
 }
 function getCachedStore(doc) {
-if (cachedStore && typeof cachedStore.getState === 'function') return cachedStore;
+const d = doc || root.document;
+if (cachedStore && (!d || cachedStoreDoc === d) && typeof cachedStore.getState === 'function') return cachedStore;
 cachedStore = null;
-if (!doc) return null;
+cachedStoreDoc = null;
+if (!d) return null;
 const anchors = [];
-const sels = ['[data-testid="settings-main-scroller"]', '[data-testid="settings-sidebar"]', '[role="dialog"]', '[data-testid="conversation-view"]', '[data-testid="agent-input-box"]', '[data-testid="new-conversation-button"]', '.agy-home', '#root'];
+const sels = ['[data-testid="conversation-list-sidebar"]', '[data-testid="overview-panel"]', '[data-testid="settings-main-scroller"]', '[data-testid="settings-sidebar"]', '[role="dialog"]', '[data-testid="conversation-view"]', '[data-testid="agent-input-box"]', '[data-testid="new-conversation-button"]', '.agy-home', '#root'];
 for (let i = 0; i < sels.length; i += 1) {
-const list = safe(() => doc.querySelectorAll?.(sels[i]));
-if (list) for (let j = 0; j < list.length && anchors.length < 16; j += 1) anchors.push(list[j]);
+const list = safe(() => d.querySelectorAll?.(sels[i]));
+if (list) for (let j = 0; j < list.length && anchors.length < 18; j += 1) anchors.push(list[j]);
 }
-if (doc.body?.firstElementChild) anchors.push(doc.body.firstElementChild);
+if (d.body?.firstElementChild) anchors.push(d.body.firstElementChild);
 for (let i = 0; i < anchors.length; i += 1) {
 const el = anchors[i];
 if (!el) continue;
 const fk = (safe(() => Object.keys(el)) || []).find((s) => s.startsWith('__reactFiber$') || s.startsWith('__reactContainer$'));
 let f = fk ? el[fk] : null;
 if (fk && fk.startsWith('__reactContainer$') && f?.stateNode?.current) f = f.stateNode.current;
-for (let d = 0; f && d < 80; f = f.return, d += 1) {
+for (let k = 0; f && k < 80; f = f.return, k += 1) {
 const st = f.memoizedProps?.store || f.memoizedProps?.value?.store;
-if (typeof st?.getState === 'function') { cachedStore = st; return cachedStore; }
+if (typeof st?.getState === 'function') { cachedStore = st; cachedStoreDoc = d; return cachedStore; }
 for (let dep = f.dependencies?.firstContext; dep; dep = dep.next) {
 const dst = dep.memoizedValue?.store;
-if (typeof dst?.getState === 'function') { cachedStore = dst; return cachedStore; }
+if (typeof dst?.getState === 'function') { cachedStore = dst; cachedStoreDoc = d; return cachedStore; }
 }
 }
 if (el.id === 'root' && fk && el[fk]) {
@@ -53,7 +64,7 @@ for (let v = 0; q.length && v < 120; v += 1) {
 const n = q.shift();
 if (!n) continue;
 const st = n.memoizedProps?.store || n.memoizedProps?.value?.store;
-if (typeof st?.getState === 'function') { cachedStore = st; return cachedStore; }
+if (typeof st?.getState === 'function') { cachedStore = st; cachedStoreDoc = d; return cachedStore; }
 if (n.child) q.push(n.child);
 if (n.sibling) q.push(n.sibling);
 }
@@ -158,5 +169,201 @@ const activeCount = Math.max(actSet.size, pRun ? 1 : 0);
 const totalCount = Math.max(totSet.size, activeCount);
 return { cascadeId: cid, activeCount, totalCount, hasRunning: activeCount > 0 || pRun, activeIds: Array.from(actSet), hasStore: true };
 }
-mods.userProfile = { getProfile, getCachedStore, getSwarmLiveStats, isBgOnlySummary };
+function resolveCascadeStatus(id, doc) {
+const cid = String(id || '').trim();
+if (!cid) return null;
+const store = getCachedStore(doc || root.document);
+const st = safe(() => store?.getState?.());
+const ts = st && typeof st.trajectorySummaries === 'object' ? st.trajectorySummaries : null;
+if (!ts) return null;
+const sums = ts.summaries && typeof ts.summaries === 'object' ? ts.summaries : {};
+const idx = ts.indexes && typeof ts.indexes === 'object' ? ts.indexes : {};
+const sum = sums[cid] && typeof sums[cid] === 'object' ? sums[cid] : null;
+const inActive = Boolean(idx.active?.[cid]);
+const hasWaitIdx = Boolean(idx.hasWaitingSteps?.[cid]);
+const isUnreadIdx = Boolean(idx.serverUnread?.[cid]);
+const bgIdxCnt = Number(idx.byBackgroundTaskCount?.[cid]) || 0;
+const isCoordIdx = Boolean(idx.coordinator?.[cid]);
+const actSubMap = idx.activeSubagentsByParent?.[cid];
+let hasActSub = false;
+if (actSubMap && typeof actSubMap === 'object') {
+for (const [k, v] of Object.entries(actSubMap)) {
+if (v && k && k !== cid && !isBgSummary(sums[k]) && !sums[k]?.killed && !isBgOnlySummary(sums[k])) { hasActSub = true; break; }
+}
+}
+if (!sum && !inActive && !hasWaitIdx && !isUnreadIdx && !bgIdxCnt && !isCoordIdx && !hasActSub) return null;
+const killed = Boolean(sum?.killed);
+const rawStatus = Number(sum?.status) || 0;
+const hasRunningSubagents = Boolean(sum?.hasRunningSubagents || hasActSub);
+const waitArr = Array.isArray(sum?.waitingSteps) ? sum.waitingSteps : [];
+const waitCnt = waitArr.length || (typeof sum?.waitingSteps === 'number' ? sum.waitingSteps : 0);
+const waiting = !killed && (waitCnt > 0 || hasWaitIdx);
+const waitingToolName = String(waitArr[0]?.step?.metadata?.toolCall?.name || waitArr[0]?.metadata?.toolCall?.name || '').trim();
+const waitingKind = !waiting ? null : (QUESTION_TOOL_RE.test(waitingToolName) ? 'question' : 'approval');
+const isBgTask = isBgSummary(sum);
+const bgCount = Math.max(Number(sum?.backgroundTaskCount) || 0, bgIdxCnt);
+const isWorking = !killed && !isBgTask && (rawStatus === 2 || rawStatus === 4 || rawStatus === 3 || hasRunningSubagents || (inActive && !isBgOnlySummary(sum)));
+const background = !killed && (isBgTask || (!isWorking && (Boolean(sum?.notFullyIdle) || bgCount > 0)));
+const active = isWorking || background;
+const errReason = String(sum?.latestExecutorTerminationReason || sum?.error || '').trim();
+const hasError = !killed && !active && !waiting && Boolean(sum?.hasError || rawStatus === 7 || /error|failed|crash/i.test(errReason));
+const unread = Boolean(isUnreadIdx || sum?.isUnread || sum?.unread);
+const unreadTone = hasError ? 'error' : (waiting ? 'amber' : (unread ? 'primary' : null));
+const subagentTypeName = String(sum?.trajectoryMetadata?.subagentSpec?.typeName || sum?.subagentSpec?.typeName || sum?.subagentTypeName || '').trim();
+const isCoordinator = Boolean(isCoordIdx || sum?.trajectoryMetadata?.isCoordinator || sum?.isCoordinator);
+const status = killed ? 'killed' : (hasError ? 'error' : (waiting ? 'waiting' : (isWorking ? 'running' : (background ? 'background' : 'idle'))));
+return {
+id: cid, active, isWorking, waiting, waitingKind, waitingToolName,
+background, unread, unreadTone, hasError, killed,
+status, rawStatus, subagentTypeName, isCoordinator, hasRunningSubagents,
+};
+}
+function classifyStepActionGroup(stepCase, toolName) {
+const sc = String(stepCase || '').trim(), tn = String(toolName || '').trim();
+const probe = `${sc === 'generic' ? '' : sc} ${tn}`.trim();
+if (AGENT_STEP_RE.test(sc) || AGENT_STEP_RE.test(tn) || /^(?:mcp[_:-]|browser|computer|subagent)/i.test(sc) || /^(?:mcp[_:-]|browser|computer|subagent|invoke_subagent)/i.test(tn)) return 'agent';
+if (EDIT_STEP_RE.test(sc) || EDIT_STEP_RE.test(tn) || /(?:edit|write|patch|replace|create_file|delete_file|code.?action)/i.test(probe)) return 'edit';
+if (EXEC_STEP_RE.test(sc) || EXEC_STEP_RE.test(tn) || /(?:command|terminal|shell|exec|background.?task)/i.test(probe)) return 'exec';
+if (EXPLORE_STEP_RE.test(sc) || EXPLORE_STEP_RE.test(tn) || /(?:view|read|grep|find|search|list.?dir|outline)/i.test(probe)) return 'explore';
+return 'explore';
+}
+function extractStepFromProps(p) {
+if (!p || typeof p !== 'object') return null;
+if (p.step && typeof p.step === 'object') return { step: p.step, groupIsRunning: false };
+const arr = Array.isArray(p.steps) ? p.steps : (Array.isArray(p.group?.steps) ? p.group.steps : null);
+if (arr && arr.length) {
+let chosen = arr[arr.length - 1];
+for (let i = arr.length - 1; i >= 0; i -= 1) {
+if (OP_STEP_STATUS.has(Number(arr[i]?.status) || 0)) { chosen = arr[i]; break; }
+}
+const gRun = Boolean(p.isRunning || p.group?.isRunning || arr.some((s) => OP_STEP_STATUS.has(Number(s?.status) || 0)));
+return { step: chosen, groupIsRunning: gRun };
+}
+return null;
+}
+function readStepFiber(el) {
+if (!el || typeof el !== 'object') return null;
+const anchors = [el];
+const stAnc = safe(() => el.closest?.('[data-step-index]'));
+if (stAnc && stAnc !== el) anchors.push(stAnc);
+if (el.parentElement && el.parentElement !== stAnc) anchors.push(el.parentElement);
+let hit = null;
+for (let a = 0; a < anchors.length && !hit; a += 1) {
+const node = anchors[a];
+if (!node || typeof node !== 'object') continue;
+const ks = safe(() => Object.keys(node)) || [];
+let f = null, pk = '';
+for (let i = 0; i < ks.length; i += 1) {
+const k = ks[i];
+if (!f && (k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$'))) f = node[k];
+else if (!pk && k.startsWith('__reactProps$')) pk = k;
+}
+if (pk) hit = extractStepFromProps(node[pk]) || extractStepFromProps(node[pk]?.children?.props);
+for (let d = 0; !hit && f && d < 14; d += 1, f = f.return) {
+hit = extractStepFromProps(f.memoizedProps) || extractStepFromProps(f.alternate?.memoizedProps);
+}
+}
+if (!hit || !hit.step) return null;
+const s = hit.step;
+const statusCode = Number(s.status) || 0;
+const isWaiting = statusCode === 9;
+const isError = statusCode === 7;
+const isActive = Boolean(hit.groupIsRunning || OP_STEP_STATUS.has(statusCode));
+const isDone = !isActive && (statusCode === 3 || statusCode === 4 || statusCode === 5 || statusCode === 6 || statusCode === 12);
+const stepCase = String(s.step?.case || s.case || '').trim();
+const toolName = String(s.metadata?.toolCall?.name || s.toolCall?.name || s.step?.value?.toolName || '').trim();
+const isSubagent = SUBAGENT_CASE_RE.test(stepCase) || SUBAGENT_TOOL_RE.test(toolName);
+const actionGroup = classifyStepActionGroup(stepCase, toolName);
+const subagentCascadeId = String(s.step?.value?.cascadeId || s.step?.value?.subagentCascadeId || s.metadata?.subagentCascadeId || '').trim();
+return {
+statusCode, isActive, isWaiting, isDone, isError, groupIsRunning: hit.groupIsRunning,
+stepCase, toolName, actionGroup, isSubagent, subagentCascadeId,
+};
+}
+const TL_IN = [
+'[data-testid="tool-group-collapsible"]', '[data-testid="subagent-group-collapsible"]', '[data-testid="ephemeral-tool-status"]',
+'[data-testid="view-file-step"]', '[data-testid="run-command-step"]', '[data-testid="mcp-tool-step"]',
+'[data-testid="browser-subagent-row"]', '[data-testid="browser-subagent-step"]', '[data-testid="computer-subagent-row"]',
+'.group\\/agent-ref', '[data-testid="running-row"]', '[data-testid="background-task-row"]', '[data-testid="tool-call-row"]',
+].join(',');
+const NON_ACT_CASE = new Set(['userInput', 'plannerResponse', 'thought', 'thinking', 'taskBoundary', 'stepPlan', 'todoList', 'notifyUser', 'ephemeralMessage', 'checkpoint', 'conversationHistory', 'errorMessage']);
+const SKIP_STEP_S = '[data-testid="user-message"],[data-testid="user-input-step"],[data-testid="planner-response-text"],[data-testid="agent-media-slot"],[data-testid="agent-inline-card-slot"],[data-testid="thinking-collapsible-trigger"],[data-testid="worked-for-collapsible"],[data-testid="step-plan"],[data-testid="step-plan-card"],[data-testid="changed-files-card"],[data-testid="interaction-takeover-card"],[data-testid="inline-permission-card"],[data-testid="computer-permissions-card"]';
+const TERM_SUB_S = '[data-testid="agent-status-done"],[data-testid="agent-status-killed"],[data-testid="agent-status-canceled"]';
+const SW_SKIP_S = '[data-ag-br-swarm-glyph="1"],[data-testid="subagent-node"],[data-testid="subagent-row"],[data-testid="subagent-call-row"]';
+const OW_EXCL_S = '[data-ag-prism-theme-pack-owned="1"],[data-testid="overview-panel"],[data-testid="step-plan"],[data-testid="step-plan-card"],pre,code';
+const PROSE_EXCL_S = '[data-testid="user-message"],[data-testid="user-input-step"],[data-testid="planner-response-text"],[data-testid="agent-media-slot"],[data-testid="agent-inline-card-slot"],[data-testid="changed-files-card"],[data-testid="cascade-system-message-toolbar"]';
+const hasShimmer = (el) => Boolean(el && (el.classList?.contains?.('animate-shimmer-text') || el.querySelector?.('.animate-shimmer-text')));
+function l0RowOf(box) {
+if (!box) return null;
+if (box.classList?.contains?.('flex-col')) {
+const f = box.firstElementChild;
+if (f && f.tagName === 'DIV' && !f.classList?.contains?.('flex-col') && (f.classList?.contains?.('items-center') || f.classList?.contains?.('min-h-8') || f.getAttribute?.('role') === 'button')) return f;
+}
+return box;
+}
+function findL0Hdr(st) {
+const c1 = st?.firstElementChild, c2 = c1?.firstElementChild;
+const box = c1?.classList?.contains?.('flex-col') ? c1 : (c2?.classList?.contains?.('flex-col') ? c2 : null);
+if (!box) return null;
+const hdr = l0RowOf(box);
+return hdr && hdr !== box ? hdr : null;
+}
+function actionGroupOf(r, fb) {
+if (fb?.actionGroup) return fb.actionGroup;
+const ga = (e, k) => e?.getAttribute?.(k);
+const tid = String(ga(r, 'data-testid') || ga(r?.parentElement, 'data-testid') || '').toLowerCase();
+if (tid === 'view-file-step') return 'explore';
+if (tid === 'run-command-step' || tid === 'background-task-row' || tid === 'running-row') return 'exec';
+if (tid === 'mcp-tool-step' || tid === 'subagent-group-collapsible' || tid.includes('subagent') || r?.classList?.contains?.('group/agent-ref') || r?.querySelector?.(TERM_SUB_S)) return 'agent';
+const attr = ga(r, 'data-tool-name') || ga(r, 'data-tool-kind') || '';
+if (attr) return classifyStepActionGroup('', attr);
+return 'explore';
+}
+function stepStateOf(r, fb, hasSpinFn) {
+if (!r) return 'done';
+if (r.querySelector?.(TERM_SUB_S)) return 'done';
+if (fb && fb.statusCode > 0) {
+if (fb.isError) return 'error';
+if (fb.isWaiting) return 'waiting';
+return fb.isActive ? 'active' : 'done';
+}
+if (r.querySelector?.('[data-testid="attention-dot"]')) return 'waiting';
+const busy = r.getAttribute?.('aria-busy') === 'true' || r.getAttribute?.('data-running') === 'true';
+if (hasShimmer(r) || r.querySelector?.('.image-gen-title-running') || (typeof hasSpinFn === 'function' && hasSpinFn(r)) || busy || r.getAttribute?.('data-testid') === 'ephemeral-tool-status') return 'active';
+return 'done';
+}
+function collectActionRows(scopes) {
+const out = [], seen = new Set();
+const add = (raw) => {
+const r = l0RowOf(raw);
+if (!r || seen.has(r) || r.closest?.(OW_EXCL_S)) return;
+if (r.matches?.(`[data-testid="worked-for-collapsible"],[data-testid="thinking-collapsible-trigger"],[data-testid="step-plan-item"],${SW_SKIP_S}`) || r.querySelector?.('.ag-br-swarm-glyph-slot')) return;
+if (r.closest?.(PROSE_EXCL_S)) return;
+seen.add(r); out.push(r);
+};
+for (let s = 0; s < (scopes?.length || 0); s += 1) {
+const sc = scopes[s];
+if (!sc?.querySelectorAll) continue;
+const ls = sc.querySelectorAll(TL_IN);
+for (let i = 0; i < ls.length; i += 1) add(ls[i]);
+const sts = sc.querySelectorAll('[data-step-index]');
+for (let i = 0; i < sts.length; i += 1) {
+const st = sts[i];
+if (!st || st.closest?.('[data-ag-prism-theme-pack-owned="1"],[data-testid="overview-panel"]') || st.matches?.(SKIP_STEP_S)) continue;
+if (st.querySelector?.(SKIP_STEP_S) || st.querySelector?.(TL_IN)) continue;
+const fb = readStepFiber(st);
+if (fb && NON_ACT_CASE.has(fb.stepCase)) continue;
+const hdr = findL0Hdr(st);
+if (hdr && (fb || hdr.classList?.contains?.('min-h-8') || hasShimmer(hdr))) add(hdr);
+}
+}
+return out;
+}
+mods.resolveCascadeStatus = resolveCascadeStatus;
+mods.readStepFiber = readStepFiber;
+mods.userProfile = {
+getProfile, getCachedStore, getSwarmLiveStats, isBgOnlySummary,
+resolveCascadeStatus, readStepFiber, classifyStepActionGroup,
+hasShimmer, actionGroupOf, stepStateOf, collectActionRows,
+};
 })(typeof window !== 'undefined' ? window : globalThis);

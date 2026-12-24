@@ -140,10 +140,12 @@ function mount(slotEl,ctx={}){
 
   const motLbl=sp('d-sl'),motVal=sp('d-sv'),motSeg=el('div','d-ms3',null,{role:'radiogroup',[TD]:BP+'motion-seg'}),motBtns=new Map();
   const onMot=(tier)=>{
-    if(dead||!tier)return;const prev=curMot;
+    if(dead||!tier)return;const prev=curMot,lm=tier==='off'?prev:tier;
     if(tier==='off'){remM(prev);sfx('toggle_off');}else remM(tier);
     curMot=tier;sa(H,AB+'motion',tier);sa(H,CS+'motion',tier);
-    saveCfg(ctx,{motionLevel:tier});emitMot(tier,prev);
+    const ent={motionLevel:tier};
+    if(lm==='ultra'||lm==='standard'||lm==='subtle')ent.themePrefs={borealis:{lastMotion:lm}};
+    saveCfg(ctx,ent);emitMot(tier,prev);
     if(tier!=='off')sfx(tier==='ultra'?'toggle_on':'tap');
     render();
   };
@@ -191,7 +193,7 @@ function mount(slotEl,ctx={}){
       saveCfg(ctx,{themeOverride:np});render();beat();
     });
   });
-  on(audBtn,'click',()=>{if(dead)return;const nx=!curAud;curAud=nx;hMode='';hT=clr(hT);if(fn(root.__agBrAudio?.setEnabled))ok(()=>root.__agBrAudio.setEnabled(nx));else{sa(H,'data-ag-br-audio',nx?'on':'off');ok(()=>root.localStorage?.setItem?.(AKEY,nx?'on':'off'));}emitAud(nx);if(nx)sfx('toggle_on');render();});
+  on(audBtn,'click',()=>{if(dead)return;const nx=!curAud;curAud=nx;hMode='';hT=clr(hT);if(fn(root.__agBrAudio?.setEnabled))ok(()=>root.__agBrAudio.setEnabled(nx));else{sa(H,'data-ag-br-audio',nx?'on':'off');ok(()=>root.localStorage?.setItem?.(AKEY,nx?'on':'off'));}saveCfg(ctx,{soundEnabled:nx,themePrefs:{borealis:{soundEnabled:nx}}});emitAud(nx);if(nx)sfx('toggle_on');render();});
   const onAud=(b)=>{if(dead)return;const p=PITCH[pIdx++%PITCH.length];audN+=1;curAud=getAud(doc);if(!(curAud?sfx('toy',{pitch:p}):false))chime(p);hMode=curAud?'l':'m';hT=clr(hT);hT=sch(()=>{hMode='';render();},1500);pop(b||tstBtn);render();};
   on(tstBtn,'click',()=>onAud(tstBtn));on(orbBtn,'click',()=>onAud(orbBtn));
 
