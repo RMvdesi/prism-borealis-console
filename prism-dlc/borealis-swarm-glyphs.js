@@ -41,11 +41,11 @@ if (tid.includes('browser') || tid.includes('computer')) return 'browser';
 }
 const n = String(typeof roleOrType === 'string' ? roleOrType : '').trim().toLowerCase();
 if (EXACT_ROLES.has(n)) return n;
-if (/browser|computer|playwright|chrome|cdp|dom|web/.test(n)) return 'browser';
-if (/image|imagen|art|visual|render/.test(n)) return 'image';
-if (/research|scout|explore|search|read|grep|find|investigat/.test(n)) return 'research';
-if (/coder|code|build|impl|dev|eng|edit|refactor|write|patch|craft/.test(n)) return 'coder';
-if (/review|qa|audit|verify|check|test|shield|guard|lint|monitor/.test(n)) return 'review';
+if (/browser|computer|playwright|chrome|cdp|dom|web|\u6d4f\u89c8|\u7f51\u9875|\u622a\u56fe/.test(n)) return 'browser';
+if (/image|imagen|art|visual|render|\u89c6\u89c9|\u751f\u56fe|\u753b\u56fe/.test(n)) return 'image';
+if (/research|scout|explore|search|read|grep|find|investigat|\u8c03\u7814|\u63a2\u7d22|\u4fa6\u5bdf/.test(n)) return 'research';
+if (/coder|code|build|impl|dev|eng|edit|refactor|write|patch|craft|\u7f16\u7801|\u5f00\u53d1|\u5b9e\u88c5/.test(n)) return 'coder';
+if (/review|qa|audit|verify|check|test|shield|guard|lint|monitor|\u5ba1\u67e5|\u5ba1\u8ba1|\u9a8c\u6536/.test(n)) return 'review';
 return 'self';
 }
 const EXPAND_MORE_RE = /^(?:show\s+\d+\s+more|see\s+all|view\s+all|load\s+more|\+\s*\d+\s+more|\u67e5\u770b\u5168\u90e8|\u5c55\u5f00\u66f4\u591a|\u663e\u793a\u66f4\u591a|\u663e\u793a\u5176\u4f59)/i;
@@ -92,24 +92,21 @@ if (fb?.isSubagent) return true;
 }
 return false;
 }
+const COORD_RE = /(?:\b(?:coordinator|orchestrator)\b|\u534f\u8c03|\u603b\u63a7)/;
+const WORKER_RE = /(?:\b(?:swarm|worker|monitor|perf-helium|helium-ops|(?:[a-z0-9]+-)?(?:craft|ops|scout|final|bento)|eng-[a-z0-9]|(?:ws|home|sidebar|native|ambient|stream|shell|composer)-[a-z0-9-]*)\b|\u5e2d\u4f4d)/;
+const PLAIN_SUB_RE = /^(?:browser|computer|explore|research|general|plan|subagent)$/i;
 function classifyMemberKind(node) {
 const exp = String(ga(node, 'data-member-kind') || '').toLowerCase();
 if (exp === 'coordinator' || exp === 'worker' || exp === 'subagent') return exp;
-const cid = ga(node, 'data-cascade-id');
-if (cid) {
-const rs = mods.resolveCascadeStatus?.(cid, node?.ownerDocument);
-if (rs) {
-if (rs.isCoordinator) return 'coordinator';
-if (rs.subagentTypeName) return /coordinator|orchestrator/i.test(rs.subagentTypeName) ? 'coordinator' : 'subagent';
-}
-}
+const fb = mods.readStepFiber?.(node);
+const cid = ga(node, 'data-cascade-id') || fb?.subagentCascadeId || '';
+const rs = cid ? mods.resolveCascadeStatus?.(cid, node?.ownerDocument) : null;
+if (rs?.isCoordinator) return 'coordinator';
+const roleTxt = [ga(node, 'data-swarm-role'), ga(node, 'data-member-name'), rs?.subagentTypeName, ga(node, 'aria-label'), String(node?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80)].filter(Boolean).join(' ').toLowerCase();
+if (COORD_RE.test(roleTxt)) return 'coordinator';
+if (WORKER_RE.test(roleTxt)) return 'worker';
 const tid = String(ga(node, 'data-testid') || '').toLowerCase();
-if (node?.classList?.contains?.('group/agent-ref') || (SUB_TIDS.has(tid) && tid !== 'subagent-node') || mods.readStepFiber?.(node)?.isSubagent) return 'subagent';
-if (tid === 'subagent-node' || node?.closest?.('[data-testid="overview-panel"], [data-testid="subagent-tab-sidebar"]')) {
-const role = `${ga(node, 'data-swarm-role') || ''} ${ga(node, 'data-member-name') || ''} ${String(node?.textContent || '').trim().slice(0, 40)}`.toLowerCase();
-if (/\b(?:coordinator|orchestrator)\b/.test(role)) return 'coordinator';
-if (/\b(?:swarm|worker|[a-z]+-craft|eng-[a-z0-9]|helium-ops|monitor)\b/.test(role)) return 'worker';
-}
+if (tid === 'subagent-node' && !PLAIN_SUB_RE.test(String(rs?.subagentTypeName || '')) && !/\b(?:browser|computer|subagent)\b|\u5b50\u4ee3\u7406|\u6d4f\u89c8\u5668/.test(roleTxt)) return 'worker';
 return 'subagent';
 }
 function drawPill(c, x1, y1, x2, y2, r, col) {
@@ -324,13 +321,20 @@ const bg = sv(doc, 'g', { transform: 'translate(10 10) scale(1.08) rotate(-45)',
 for (let i = 0; i < BEE_PATHS.length; i += 1) ap(bg, sv(doc, 'path', BEE_PATHS[i]));
 return ap(svg, bg);
 }
-const PURE_PETAL_SHAPES=Object.freeze(['Circle','Square','Clover4Leaf','Diamond']);
-const ACTION_MORPH_GROUPS=Object.freeze({explore:PURE_PETAL_SHAPES,edit:Object.freeze(['Square','Clover4Leaf','Diamond','Circle']),exec:Object.freeze(['Diamond','Circle','Square','Clover4Leaf']),agent:Object.freeze(['Clover4Leaf','Diamond','Circle','Square'])});
-const SB_SHAPES=Object.freeze(['Clover4Leaf','Square']);
-const PETAL_BEAT_MS=2000,PETAL_ACTIVE_MS=760,SB_CYCLE_MS=4400;
+const PURE_PETAL_SHAPES=Object.freeze(['Circle','Square','Clover4Leaf','Diamond','Cookie6Sided','Oval']);
+const ACTION_MORPH_GROUPS=Object.freeze({
+explore:PURE_PETAL_SHAPES,
+edit:Object.freeze(['Square','Clover4Leaf','Diamond','Cookie6Sided','Oval','Circle']),
+exec:Object.freeze(['Diamond','Cookie6Sided','Oval','Circle','Square','Clover4Leaf']),
+agent:Object.freeze(['Clover4Leaf','Diamond','Cookie6Sided','Oval','Circle','Square']),
+});
+const SB_SHAPES_B=Object.freeze(['Pentagon','Cookie6Sided','Oval','Clover4Leaf','Pill']);
+const SB_SHAPES_A=Object.freeze(['Clover4Leaf','Oval','Pentagon','Square','Cookie6Sided']);
+const SB_SHAPES=SB_SHAPES_A;
+const PETAL_BEAT_MS=920,PETAL_ACTIVE_MS=780,SB_BEAT_B=1850,SB_BEAT_A=1520;
 const FALLBACK_MORPH_D='M8 2.2A5.8 5.8 0 1 1 7.99 2.2Z';
 const FALLBACK_CLOVER4_24='M12,4.28C14.45,2.4 17.52,2.6 19.46,4.54C21.4,6.48 21.6,9.55 19.72,12C21.6,14.45 21.4,17.52 19.46,19.46C17.52,21.4 14.45,21.6 12,19.72C9.55,21.6 6.48,21.4 4.54,19.46C2.6,17.52 2.4,14.45 4.28,12C2.4,9.55 2.6,6.48 4.54,4.54C6.48,2.6 9.55,2.4 12,4.28Z';
-const FALLBACK_CLOVER4_56='M28,10C33.7,5.6 40.9,6.1 45.4,10.6C49.9,15.1 50.4,22.3 46,28C50.4,33.7 49.9,40.9 45.4,45.4C40.9,49.9 33.7,50.4 28,46C22.3,50.4 15.1,49.9 10.6,45.4C6.1,40.9 5.6,33.7 10,28C5.6,22.3 6.1,15.1 10.6,10.6C15.1,6.1 22.3,5.6 28,10Z';
+const FALLBACK_HALO_64='M32,11.4C38.5,6.4 46.7,6.9 51.9,12.1C57.1,17.3 57.6,25.5 52.6,32C57.6,38.5 57.1,46.7 51.9,51.9C46.7,57.1 38.5,57.6 32,52.6C25.5,57.6 17.3,57.1 12.1,51.9C6.9,46.7 6.4,38.5 11.4,32C6.4,25.5 6.9,17.3 12.1,12.1C17.3,6.9 25.5,6.4 32,11.4Z';
 const RM_LIVE_RE=/^(?:full|standard|ultra)$/;
 function sampleGroupFrame(group,elapsedMs,size=24,reduced=false){
 const g=ACTION_MORPH_GROUPS[group]?group:'explore',shapes=ACTION_MORPH_GROUPS[g],sz=Number(size)||24,ke=root.__agPrismBorealisKitEngine;
@@ -345,7 +349,7 @@ const kAct=Number(ke.CALM_ACTIVE_MS)||720;
 const localProgress=resting?1:(typeof ke.calmBeatProgress==='function'?ke.calmBeatProgress((loc/PETAL_ACTIVE_MS)*kAct):smoothstep(0,PETAL_ACTIVE_MS,loc));
 let pathD='';
 try{pathD=resting&&typeof ke.getStaticShapePathD==='function'?ke.getStaticShapePathD(toShape,sz):ke.getMorphPathD(fromShape,toShape,localProgress,sz);}catch{}
-return{group:g,pathD:pathD||fbD,rotationDeg:((beats*30)+(resting?30:localProgress*30))%360,resting,fromShape,toShape,localProgress};
+return{group:g,pathD:pathD||fbD,rotationDeg:((beats*45)+(resting?45:localProgress*45)+(t*0.018))%360,resting,fromShape,toShape,localProgress};
 }
 function createDonePetalSvg(doc,size=15){
 const d=doc||root.document,sz=Number(size)||15,ke=root.__agPrismBorealisKitEngine;
@@ -376,7 +380,15 @@ try{return Boolean(typeof root.matchMedia==='function'&&root.matchMedia('(prefer
 };
 const isSbHid=(b)=>Boolean(!b||b.isConnected===false||b.hidden||ga(b,'data-visible')==='false'||ga(b,'aria-hidden')==='true'||b.style?.display==='none');
 const sbLive=(r,d)=>Boolean(isStream(d)&&!isBlur(d)&&!isStatic(d)&&!isHidden(d)&&r.visible&&!isSbHid(r.btn)&&!r.hovered&&!r.focused);
-const sbCloverD=()=>{const ke=root.__agPrismBorealisKitEngine;if(typeof ke?.getStaticShapePathD==='function')try{return ke.getStaticShapePathD('Clover4Leaf',56)||FALLBACK_CLOVER4_56;}catch{}return FALLBACK_CLOVER4_56;};
+const sbShape64=(name)=>{const ke=root.__agPrismBorealisKitEngine;if(typeof ke?.getStaticShapePathD==='function')try{return ke.getStaticShapePathD(name,64)||FALLBACK_HALO_64;}catch{}return FALLBACK_HALO_64;};
+const paintHaloLayer=(ke,el,shapes,beatMs,tMs,rotRate,dx,dy,prev)=>{
+const n=shapes.length,u=tMs/beatMs,idx=((Math.floor(u)%n)+n)%n,p=0.5-0.5*Math.cos(Math.PI*(u-Math.floor(u)));
+let pd='';if(typeof ke?.getMorphPathD==='function')try{pd=ke.getMorphPathD(shapes[idx],shapes[(idx+1)%n],p,64);}catch{}
+pd=pd||sbShape64(shapes[0]);
+if(pd!==prev.d){el.setAttribute('d',pd);prev.d=pd;}
+const rot=(((tMs/1000)*rotRate)%360+360)%360,tr=`translate(${dx.toFixed(2)} ${dy.toFixed(2)}) rotate(${rot.toFixed(2)} 32 32)`;
+if(tr!==prev.tr){el.setAttribute('transform',tr);prev.tr=tr;}
+};
 const syncSbHalos=(d)=>{for(const r of sbs.values()){if(r.btn?.isConnected===false)continue;const hv=sbLive(r,d)?'1':'0';if(ga(r.btn,'data-ag-br-sb-halo')!==hv)r.btn.setAttribute('data-ag-br-sb-halo',hv);}};
 const countWork=(d)=>{
 let pVis=0,wVis=0,sbAct=0;const bl=isBlur(d);
@@ -441,13 +453,9 @@ for(const[btn,r]of Array.from(sbs.entries())){
 if(!btn||btn.isConnected===false){unregisterScrollBottom(btn);continue;}
 if(sbLive(r,d)){
 if(ga(btn,'data-ag-br-sb-halo')!=='1')btn.setAttribute('data-ag-br-sb-halo','1');
-r.phaseMs+=dt;
-const u=((r.phaseMs%SB_CYCLE_MS)/SB_CYCLE_MS)*2,idx=Math.floor(u)%2,t=0.5-0.5*Math.cos(Math.PI*(u-Math.floor(u)));
-const from=SB_SHAPES[idx],to=SB_SHAPES[(idx+1)%2],rot=((r.phaseMs/1000)*8)%360;
-let pd='';if(typeof ke?.getMorphPathD==='function')try{pd=ke.getMorphPathD(from,to,t,56);}catch{}
-pd=pd||sbCloverD();
-if(pd!==r.lastD){r.path.setAttribute('d',pd);r.lastD=pd;}
-const rs=`rotate(${rot.toFixed(2)} 28 28)`;if(rs!==r.lastRot){r.path.setAttribute('transform',rs);r.lastRot=rs;}
+r.phaseMs+=dt;const tm=r.phaseMs;
+paintHaloLayer(ke,r.pathB,SB_SHAPES_B,SB_BEAT_B,tm,28,2.6*Math.sin(tm*0.0021),2.2*Math.cos(tm*0.0017),r.lb);
+paintHaloLayer(ke,r.pathA,SB_SHAPES_A,SB_BEAT_A,tm,-22,-2.2*Math.cos(tm*0.0025),2.4*Math.sin(tm*0.0019),r.la);
 live+=1;
 }else if(ga(btn,'data-ag-br-sb-halo')!=='0'){
 btn.setAttribute('data-ag-br-sb-halo','0');
@@ -525,14 +533,17 @@ if(!btn||btn.isConnected===false)return false;
 const d=doc||btn.ownerDocument||getDoc();if(d)bindDoc(d);
 const ex=sbs.get(btn);
 if(ex){mountSbLayers(btn,ex.svg,ex.disc);if(ga(btn,'data-ag-br-sb-morph')!=='1')btn.setAttribute('data-ag-br-sb-morph','1');syncLoop();return true;}
-const cd=sbCloverD(),svg=sv(d,'svg',{class:'ag-br-sb-morph-plate',viewBox:'0 0 56 56',fill:'none','aria-hidden':'true','data-ag-prism-theme-pack-owned':'1','data-ag-br-kit-svg':'1'});
+const db=sbShape64(SB_SHAPES_B[0]),da=sbShape64(SB_SHAPES_A[0]);
+const svg=sv(d,'svg',{class:'ag-br-sb-morph-plate',viewBox:'0 0 64 64',fill:'none','aria-hidden':'true','data-ag-prism-theme-pack-owned':'1','data-ag-br-kit-svg':'1'});
 try{svg.style.pointerEvents='none';}catch{}
-const path=sv(d,'path',{class:'ag-br-sb-morph-path',d:cd});svg.appendChild(path);
+const pathB=sv(d,'path',{class:'ag-br-sb-halo-b',d:db});
+const pathA=sv(d,'path',{class:'ag-br-sb-halo-a',d:da});
+ap(svg,pathB,pathA);
 const disc=d.createElement('span');disc.className='ag-br-sb-disc';disc.setAttribute('data-ag-prism-theme-pack-owned','1');disc.setAttribute('aria-hidden','true');
 try{disc.style.pointerEvents='none';}catch{}
 mountSbLayers(btn,svg,disc);
 btn.setAttribute('data-ag-br-sb-morph','1');
-const r={btn,svg,disc,path,visible:true,hovered:false,focused:false,phaseMs:0,lastD:cd,lastRot:'',onEnter:null,onLeave:null,onFocusIn:null,onFocusOut:null};
+const r={btn,svg,disc,pathB,pathA,visible:true,hovered:false,focused:false,phaseMs:0,lb:{d:db,tr:''},la:{d:da,tr:''},onEnter:null,onLeave:null,onFocusIn:null,onFocusOut:null};
 r.onEnter=()=>{r.hovered=true;syncLoop();};r.onLeave=()=>{r.hovered=false;syncLoop();};
 r.onFocusIn=()=>{let fv=true;try{fv=btn.matches(':focus-visible');}catch{}r.focused=fv;if(fv)syncLoop();};
 r.onFocusOut=()=>{r.focused=false;syncLoop();};
@@ -551,7 +562,7 @@ const d=getDoc(doc),hid=isHidden(d),stat=isStatic(d),bl=isBlur(d),wk=countWork(d
 const act=entries.size+(bl?0:wavies.size)+wk.sbAct,fps=(!act||hid||stat||wk.total<=0)?0:(bl?24:30);
 return{activeCount:act,visibleCount:wk.total,rafActive:Boolean(rafId),targetFps:fps,frameMinMs:fps?Number((1000/fps).toFixed(2)):0,isBlur:bl,isStatic:stat,isHidden:hid,groupCalcsLastFrame,wavyCount:wavies.size,scrollBottomCount:sbs.size};
 }
-return{PURE_PETAL_SHAPES,ACTION_MORPH_GROUPS,SB_SHAPES,sampleGroupFrame,createMorphSvg,createDonePetalSvg,register,unregister,registerWavy,unregisterWavy,syncScrollBottom,unregisterScrollBottom,pruneScrollBottoms,syncMotion:syncLoop,stepFrame,getDebugState,destroy};
+return{PURE_PETAL_SHAPES,ACTION_MORPH_GROUPS,SB_SHAPES,SB_SHAPES_A,SB_SHAPES_B,sampleGroupFrame,createMorphSvg,createDonePetalSvg,register,unregister,registerWavy,unregisterWavy,syncScrollBottom,unregisterScrollBottom,pruneScrollBottoms,syncMotion:syncLoop,stepFrame,getDebugState,destroy};
 }
 const stepMorph=createStepMorphScheduler();
 mods.stepMorph=stepMorph;

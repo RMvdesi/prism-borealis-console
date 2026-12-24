@@ -31,7 +31,7 @@ html[data-ag-theme-id="borealis"]:not(#_):not(#_){
 --lv-part-a:color-mix(in srgb,var(--b-ac) 64%,var(--0));
 --lv-part-b:color-mix(in srgb,var(--b-ai) 52%,var(--4));
 --lv-stamp-bg:#1d352b;--lv-stamp-ink:#5ce0a0;--lv-stamp-ring:#5ce0a066;--lv-note-bg:#ffffff0e;--lv-note-ink:var(--2);
---lv-sb-halo:color-mix(in srgb,var(--b-ac) 34%,var(--b-sf));--lv-sb-sh1:color-mix(in srgb,color-mix(in srgb,var(--b-ac) 8%,#020408) 66%,transparent);--lv-sb-sh2:color-mix(in srgb,color-mix(in srgb,var(--b-ac) 6%,#020408) 44%,transparent);
+--lv-sb-hb:color-mix(in srgb,var(--b-ac) 22%,var(--b-sf));--lv-sb-ha:color-mix(in srgb,var(--b-ac) 40%,var(--b-sf));--lv-sb-sh1:color-mix(in srgb,color-mix(in srgb,var(--b-ac) 8%,#020408) 66%,transparent);--lv-sb-sh2:color-mix(in srgb,color-mix(in srgb,var(--b-ac) 6%,#020408) 44%,transparent);
 }
 html[data-ag-theme-id="borealis"]:not([data-ag-borealis-polarity="dark"],[data-ag-cs-theme="dark"],[data-ag-cs-theme-override="dark"]):is([data-ag-borealis-polarity="light"],[data-ag-cs-theme="light"],.theme-light):not(#_):not(#_){
 --lv-spine:#1f1e1c1c;--lv-spine-hot:#2563eb85;--lv-sub:#1f1e1c13;--lv-sub-hot:#2563eb6b;
@@ -42,7 +42,7 @@ html[data-ag-theme-id="borealis"]:not([data-ag-borealis-polarity="dark"],[data-a
 --lv-part-a:color-mix(in srgb,var(--b-ac) 58%,var(--6));
 --lv-part-b:color-mix(in srgb,var(--b-ac) 34%,var(--4));
 --lv-stamp-bg:#dff3e8;--lv-stamp-ink:#16794b;--lv-stamp-ring:#249a625c;--lv-note-bg:#1f1e1c0c;--lv-note-ink:var(--2);
---lv-sb-halo:color-mix(in srgb,var(--b-ac) 26%,var(--b-sf));--lv-sb-sh1:color-mix(in srgb,var(--b-ac) 24%,rgba(46,34,26,.14));--lv-sb-sh2:color-mix(in srgb,var(--b-ac) 14%,rgba(46,34,26,.09));
+--lv-sb-hb:color-mix(in srgb,var(--b-ac) 16%,var(--b-sf));--lv-sb-ha:color-mix(in srgb,var(--b-ac) 30%,var(--b-sf));--lv-sb-sh1:color-mix(in srgb,var(--b-ac) 24%,rgba(46,34,26,.14));--lv-sb-sh2:color-mix(in srgb,var(--b-ac) 14%,rgba(46,34,26,.09));
 }
 
 html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_){
@@ -68,8 +68,9 @@ html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_){
 .agy-scroll-bottom[data-ag-br-sb-morph="1"]:not(.top-4) svg:not(.ag-br-sb-morph-plate){color:var(--b-i1)!important}
 .ag-br-sb-disc{position:absolute!important;inset:0!important;border-radius:999px!important;pointer-events:none!important;z-index:1!important;background:var(--b-sf);box-shadow:0 2px 6px var(--lv-sb-sh1),0 8px 18px var(--lv-sb-sh2);transition:background-color 160ms var(--b-eo,ease)}
 .agy-scroll-bottom[data-ag-br-sb-morph="1"]:not(.top-4):is(:hover,:focus-visible) .ag-br-sb-disc{background:var(--b-hi)}
-.ag-br-sb-morph-plate{position:absolute!important;inset:-8px!important;width:calc(100% + 16px)!important;height:calc(100% + 16px)!important;pointer-events:none!important;z-index:0!important;overflow:visible!important;display:block!important;transform-origin:center;scale:.72;opacity:0;filter:drop-shadow(0 3px 8px var(--lv-sb-sh2));transition:scale .28s var(--ag-borealis-spring-fast,cubic-bezier(.22,1.25,.36,1)),opacity .22s ease}
-.ag-br-sb-morph-path{fill:var(--lv-sb-halo)}
+.ag-br-sb-morph-plate{position:absolute!important;inset:-11px!important;width:calc(100% + 22px)!important;height:calc(100% + 22px)!important;pointer-events:none!important;z-index:0!important;overflow:visible!important;display:block!important;transform-origin:center;scale:.68;opacity:0;filter:drop-shadow(0 3px 8px var(--lv-sb-sh2));transition:scale .26s var(--ag-borealis-spring-fast,cubic-bezier(.22,1.25,.36,1)),opacity .2s ease}
+.ag-br-sb-halo-b{fill:var(--lv-sb-hb)}
+.ag-br-sb-halo-a,.ag-br-sb-morph-path{fill:var(--lv-sb-ha)}
 &[data-ag-cs-stream-active="1"] .agy-scroll-bottom[data-ag-br-sb-morph="1"][data-ag-br-sb-halo="1"]:not(.top-4,:hover,:focus-visible) .ag-br-sb-morph-plate{scale:1;opacity:1}
 .ag-br-scroll-rail,[data-testid="scrollbar-markers"]{z-index:30}
 
@@ -151,7 +152,7 @@ html[data-ag-theme-id="borealis"]:not(#_):not(#_) .ag-br-masthead-particle.is-be
 /* 5. motionLevel grading: subtle keeps static spine/hover & disables ambient loops; win-blur pauses loops without hiding canvas */
 html[data-ag-theme-id="borealis"]:is([data-ag-borealis-motion="subtle"],[data-ag-borealis-motion="off"],[data-ag-borealis-motion="reduced"],[data-ag-cs-motion="off"],[data-ag-cs-perf-mode="performance"],[data-ag-cs-perf-mode="eco"]):not(#_):not(#_){
 .ag-br-masthead-particle{display:none!important;animation:none!important}
-.ag-br-sb-morph-plate{scale:.72!important;opacity:0!important;transition-duration:.001ms!important}
+.ag-br-sb-morph-plate{scale:.68!important;opacity:0!important;transition-duration:.001ms!important}
 .ag-br-sb-disc{transition-duration:.001ms!important}
 .ag-br-swarm-odo[data-dir="up"]::before,.ag-br-swarm-odo[data-dir="down"]::before{display:none!important;animation:none!important}
 .ag-br-swarm-odo[data-dir="up"] .ag-br-swarm-cur,.ag-br-swarm-odo[data-dir="down"] .ag-br-swarm-cur,.ag-br-lv-empty-shake,.ag-br-lv-dial-hour,.ag-br-lv-dial-spin .v4-masthead-dial-svg{animation:none!important}
@@ -168,7 +169,7 @@ html[data-ag-theme-id="borealis"]:is([data-ag-borealis-motion="off"],[data-ag-bo
 @media (prefers-reduced-motion:reduce){
 html[data-ag-theme-id="borealis"]:not([data-ag-cs-ignore-rm="1"],[data-ag-borealis-motion="full"],[data-ag-borealis-motion="standard"],[data-ag-borealis-motion="ultra"],[data-ag-cs-motion="standard"],[data-ag-cs-motion="ultra"]):not(#_):not(#_):not(#_){
 .ag-br-masthead-particle,.ag-br-ambient-host{display:none!important;animation:none!important}
-.ag-br-sb-morph-plate{scale:.72!important;opacity:0!important;transition-duration:.001ms!important}
+.ag-br-sb-morph-plate{scale:.68!important;opacity:0!important;transition-duration:.001ms!important}
 .ag-br-sb-disc{transition-duration:.001ms!important}
 .ag-br-lv-ripple-bar,.ag-br-lv-msg-launch,.ag-br-lv-glaze-beam,.ag-br-lv-confetti-bit,.ag-br-lv-empty-shake,.ag-br-lv-dial-hour,.ag-br-lv-dial-spin .v4-masthead-dial-svg,.ag-br-deep-note,.ag-br-sub-swap,.ag-br-title-flip,.ag-br-swarm-odo[data-dir="up"]::before,.ag-br-swarm-odo[data-dir="down"]::before,.ag-br-swarm-odo[data-dir="up"] .ag-br-swarm-cur,.ag-br-swarm-odo[data-dir="down"] .ag-br-swarm-cur{animation-duration:.001ms!important;animation-iteration-count:1!important}
 }

@@ -309,9 +309,41 @@ test('v2 motion: 6 action kinds + waiting/error classification in user-profile.j
     assert.equal(errFb.isError, true, `expected isError for ${JSON.stringify(errStep)}`);
     assert.equal(up.stepStateOf(errRow, errFb), 'error');
   }
+
+  // Board / timer / swarm steps must map to 'agent' (never fall back to 'read')
+  for (const [stepObj, label] of [
+    [{ status: 3, case: 'generic', step: { value: { name: 'post_message' } } }, 'post_message via step.value.name'],
+    [{ status: 3, case: 'readSwarmBoard', metadata: { toolCall: { name: 'read_board' } } }, 'readSwarmBoard'],
+    [{ status: 3, case: 'manageSwarm', metadata: { toolCall: { name: 'swarm' } } }, 'manageSwarm'],
+    [{ status: 3, case: 'checkSwarmStatus' }, 'checkSwarmStatus'],
+    [{ status: 3, case: 'waitTimer', metadata: { toolCall: { name: 'schedule' } } }, 'waitTimer'],
+    [{ status: 3, case: 'timedWait' }, 'timedWait'],
+    [{ status: 3, case: 'sleepTask' }, 'sleepTask'],
+    [{ status: 3, case: 'cronJob' }, 'cronJob'],
+  ]) {
+    const r = new MiniEl('div', { 'data-testid': 'tool-call-row' });
+    r.__reactProps$t = { step: stepObj };
+    const fb = up.readStepFiber(r);
+    assert.equal(fb.actionKind, 'agent', `${label} must classify as agent`);
+    assert.equal(up.actionKindOf(r, fb), 'agent');
+  }
+
+  // tool-group-collapsible multi-step priority merge: edit > exec > browser > agent > search > read
+  const grpCases = [
+    [['viewFile', 'grepSearch', 'codeAction', 'viewFile'], 'edit'],
+    [['viewFile', 'runCommand', 'grepSearch'], 'exec'],
+    [['viewFile', 'browserSubagent', 'viewFile'], 'browser'],
+    [['viewFile', 'manageSwarm', 'viewFile'], 'agent'],
+    [['viewFile', 'grepSearch', 'viewFile'], 'search'],
+  ];
+  for (const [cases, expected] of grpCases) {
+    const g = new MiniEl('div', { 'data-testid': 'tool-group-collapsible' });
+    g.__reactProps$g = { steps: cases.map((c) => ({ status: 3, case: c })) };
+    assert.equal(up.readStepFiber(g).actionKind, expected, `group ${cases.join(',')} must merge to ${expected}`);
+  }
 });
 
-test('v2 motion: pure 4-petal 4 shapes and same-row wavy rail clamp/blur/0fps guards', () => {
+test('v2 motion: 6-shape 920ms lively solid glyphs and same-row wavy rail clamp/blur/0fps guards', () => {
   const sgJs = readDlc('borealis-swarm-glyphs.js');
   const wsCss = readDlc('borealis-styles-workspace.css');
   assert.equal(/Math\.min\(\s*160/.test(sgJs), false, 'swarm-glyphs.js must drop 160px wavy rail hard clamp');
@@ -326,14 +358,21 @@ test('v2 motion: pure 4-petal 4 shapes and same-row wavy rail clamp/blur/0fps gu
   vm.runInContext(sgJs, ctx, { filename: 'borealis-swarm-glyphs.js' });
 
   const sm = win.__agPrismBorealisModules.stepMorph;
-  const pureExpected = ['Circle', 'Square', 'Clover4Leaf', 'Diamond'];
+  const pureExpected = ['Circle', 'Square', 'Clover4Leaf', 'Diamond', 'Cookie6Sided', 'Oval'];
   assert.deepEqual([...sm.PURE_PETAL_SHAPES], pureExpected);
   for (const g of Object.keys(sm.ACTION_MORPH_GROUPS)) {
     for (const sh of sm.ACTION_MORPH_GROUPS[g]) {
-      assert.ok(pureExpected.includes(sh), `${g} must use pure 4-petal shape, got ${sh}`);
-      assert.equal(/Burst|Cookie|Flower|Scallop|Clover8/i.test(sh), false, `${g} must exclude multi-petal shape ${sh}`);
+      assert.ok(pureExpected.includes(sh), `${g} must use approved 6-shape set, got ${sh}`);
+      assert.equal(/Burst|Scallop|Clover8|Bun/i.test(sh), false, `${g} must exclude banned shape ${sh}`);
     }
   }
+  const fMorph = sm.sampleGroupFrame('explore', 400, 24, false);
+  const fRest = sm.sampleGroupFrame('explore', 820, 24, false);
+  const fNext = sm.sampleGroupFrame('explore', 940, 24, false);
+  assert.equal(fMorph.resting, false, '400ms must be mid-morph within 780ms active window');
+  assert.equal(fRest.resting, true, '820ms must be resting before 920ms beat');
+  assert.equal(fNext.fromShape, 'Square', '940ms must advance into beat 1 (920ms/beat)');
+  assert.ok(fNext.rotationDeg > fMorph.rotationDeg, 'continuous lively rotation must advance across beats');
 
   const morph = sm.createMorphSvg(doc, 'explore', 16);
   assert.equal(morph.svg.className, 'ag-br-petal-morph-svg');
@@ -362,6 +401,7 @@ test('v2 motion: pure 4-petal 4 shapes and same-row wavy rail clamp/blur/0fps gu
   assert.ok(cfJs.includes("createMorphSvg(doc,'explore',16)"), 'thinking morph must mount at 16px');
   assert.ok(cfJs.includes("createMorphSvg(doc,'explore',15)"), 'todo morph must mount at 15px');
   assert.ok(cfJs.includes('createDonePetalSvg(d,15)'), 'done petal must mount at 15px');
+  assert.ok(cfJs.includes('[data-testid="side-question-tab-conversation"]'), 'CV_SEL must include side-question-tab-conversation');
 
   const host = new MiniEl('span');
   host.appendChild(morph.svg);
@@ -505,7 +545,7 @@ test('v2 motion: conversation-fx 8 sculpture kinds, unique defs ids, approval fi
   assert.equal((doc._listeners.get('click') || []).length, 0);
 });
 
-test('v2 motion: scroll-bottom steady disc + 56x56 Clover4Leaf/Square halo plate toggles data-ag-br-sb-halo and drops immediately to 0fps', () => {
+test('v2 motion: scroll-bottom steady disc + dual 64x64 organic halo plate toggles data-ag-br-sb-halo and drops immediately to 0fps', () => {
   for (const cssFile of ['borealis-styles-motion.css', 'borealis-styles-living.css']) {
     const lines = readDlc(cssFile).split('\n');
     for (let i = 0; i < lines.length; i += 1) {
@@ -522,7 +562,8 @@ test('v2 motion: scroll-bottom steady disc + 56x56 Clover4Leaf/Square halo plate
   vm.runInContext(readDlc('borealis-swarm-glyphs.js'), ctx, { filename: 'borealis-swarm-glyphs.js' });
 
   const sm = win.__agPrismBorealisModules.stepMorph;
-  assert.deepEqual([...sm.SB_SHAPES], ['Clover4Leaf', 'Square']);
+  assert.deepEqual([...sm.SB_SHAPES_B], ['Pentagon', 'Cookie6Sided', 'Oval', 'Clover4Leaf', 'Pill']);
+  assert.deepEqual([...sm.SB_SHAPES_A], ['Clover4Leaf', 'Oval', 'Pentagon', 'Square', 'Cookie6Sided']);
 
   const btn = new MiniEl('button', {}, 'agy-scroll-bottom');
   const origMatches = btn.matches.bind(btn);
@@ -541,12 +582,17 @@ test('v2 motion: scroll-bottom steady disc + 56x56 Clover4Leaf/Square halo plate
   const plate = btn.children[0];
   const disc = btn.children[1];
   assert.equal(plate.className, 'ag-br-sb-morph-plate');
-  assert.equal(plate.getAttribute('viewBox'), '0 0 56 56');
+  assert.equal(plate.getAttribute('viewBox'), '0 0 64 64');
+  assert.equal(plate.children.length, 2, 'plate must contain back and front organic halo paths');
+  const pathB = plate.children[0];
+  const pathA = plate.children[1];
+  assert.equal(pathB.className, 'ag-br-sb-halo-b');
+  assert.equal(pathA.className, 'ag-br-sb-halo-a');
   assert.equal(disc.className, 'ag-br-sb-disc');
   assert.equal(btn.children[2], nativeArrow);
-  const pathEl = plate.querySelector('.ag-br-sb-morph-path');
-  const initD = pathEl.getAttribute('d');
-  assert.ok(initD && initD.length > 8);
+  const initB = pathB.getAttribute('d');
+  const initA = pathA.getAttribute('d');
+  assert.ok(initB && initB.length > 8 && initA && initA.length > 8);
 
   doc.documentElement.setAttribute('data-ag-cs-stream-active', '1');
   sm.syncMotion();
@@ -558,8 +604,13 @@ test('v2 motion: scroll-bottom steady disc + 56x56 Clover4Leaf/Square halo plate
   assert.equal(sm.stepFrame(clock.now), true);
   clock.now = 800;
   assert.equal(sm.stepFrame(clock.now), true);
-  assert.notEqual(pathEl.getAttribute('d'), initD, 'halo plate must morph between Clover4Leaf and Square');
-  assert.match(String(pathEl.getAttribute('transform') || ''), /^rotate\([^)]+ 28 28\)$/);
+  assert.notEqual(pathB.getAttribute('d'), initB, 'back halo must morph');
+  assert.notEqual(pathA.getAttribute('d'), initA, 'front halo must morph');
+  const trB = String(pathB.getAttribute('transform') || '');
+  const trA = String(pathA.getAttribute('transform') || '');
+  assert.ok(trB.includes('translate(') && trB.includes('rotate('), `back halo transform unexpected: ${trB}`);
+  assert.ok(trA.includes('translate(') && trA.includes('rotate('), `front halo transform unexpected: ${trA}`);
+  assert.notEqual(trB, trA, 'dual halo layers must counter-rotate/drift out of phase');
 
   // Hover immediately hides halo and drops to 0fps
   for (const fn of btn._listeners.get('pointerenter') || []) fn();
@@ -609,4 +660,60 @@ test('v2 motion: scroll-bottom steady disc + 56x56 Clover4Leaf/Square halo plate
   assert.equal(sm.getDebugState(doc).scrollBottomCount, 0);
   assert.equal(sm.getDebugState(doc).rafActive, false);
   assert.equal(sm.getDebugState(doc).targetFps, 0);
+});
+
+test('v2 motion: Swarm coordinator/worker glyphs restored, .group/agent-ref yields to session-masthead, Chinese roles hold', () => {
+  const doc = makeMiniDoc();
+  const { win, ctx } = makeRuntime(doc, { now: 0 });
+  vm.runInContext(readDlc('borealis-user-profile.js'), ctx, { filename: 'borealis-user-profile.js' });
+  vm.runInContext(readDlc('borealis-swarm-glyphs.js'), ctx, { filename: 'borealis-swarm-glyphs.js' });
+
+  const mods = win.__agPrismBorealisModules;
+  const sg = mods.swarmGlyphs;
+  const up = mods.userProfile;
+
+  // Coordinator / worker recovery without short-circuiting on group/agent-ref or subagentTypeName
+  const wRef = new MiniEl('div', { 'aria-label': 'ws-craft' }, 'group/agent-ref');
+  wRef.__reactProps$s = { step: { status: 2, case: 'invokeSubagent', metadata: { toolCall: { name: 'swarm' } } } };
+  assert.equal(sg.classifyMemberKind(wRef), 'worker', 'group/agent-ref ws-craft must classify as worker');
+
+  const coordEl = new MiniEl('div', { 'aria-label': '\u603b\u63a7' }, 'group/agent-ref');
+  assert.equal(sg.classifyMemberKind(coordEl), 'coordinator', 'Chinese coordinator label must classify as coordinator');
+
+  const perfEl = new MiniEl('div', { 'data-member-name': 'perf-helium' });
+  assert.equal(sg.classifyMemberKind(perfEl), 'worker', 'perf-helium must classify as worker');
+
+  const customSub = new MiniEl('div', { 'data-testid': 'subagent-node' });
+  customSub.textContent = 'alpha';
+  assert.equal(sg.classifyMemberKind(customSub), 'worker', 'non-plain subagent-node must classify as worker');
+
+  const plainBrowser = new MiniEl('div', { 'data-testid': 'browser-subagent-row' });
+  plainBrowser.textContent = 'browser helper';
+  assert.equal(sg.classifyMemberKind(plainBrowser), 'subagent', 'plain browser-subagent-row stays subagent');
+
+  // Chinese role keyword recovery
+  assert.equal(sg.resolveSubagentRole('\u8c03\u7814'), 'research');
+  assert.equal(sg.resolveSubagentRole('\u6d4f\u89c8\u5668'), 'browser');
+  assert.equal(sg.resolveSubagentRole('\u7f16\u7801'), 'coder');
+  assert.equal(sg.resolveSubagentRole('\u5ba1\u8ba1'), 'review');
+  assert.equal(sg.resolveSubagentRole('\u751f\u56fe'), 'image');
+
+  // collectActionRows must yield .group/agent-ref and subagent launch rows to session-masthead.js
+  const cv = new MiniEl('div', { 'data-testid': 'conversation-view' });
+  const toolRow = new MiniEl('div', { 'data-testid': 'tool-call-row' });
+  const launchRow = new MiniEl('div', { 'data-testid': 'subagent-launch-row' });
+  cv.appendChild(toolRow);
+  cv.appendChild(wRef);
+  cv.appendChild(launchRow);
+  doc.body.appendChild(cv);
+  const collected = up.collectActionRows([cv]);
+  assert.equal(collected.includes(toolRow), true);
+  assert.equal(collected.includes(wRef), false, 'collectActionRows must not grab .group/agent-ref');
+  assert.equal(collected.includes(launchRow), false, 'collectActionRows must yield subagent launch rows');
+
+  // session-masthead.js contract checks
+  const smJs = readDlc('borealis-session-masthead.js');
+  assert.ok(smJs.includes('.group\\\\/agent-ref'), 'session-masthead must watch .group/agent-ref');
+  assert.ok(smJs.includes("pk&&pk!=='subagent'?pk:(sg?sg.classifyMemberKind(n)"), 'session-masthead must allow subagent->worker/coordinator upgrade');
+  assert.ok(smJs.includes('sg.resolveSubagentRole(') && smJs.includes(',n):'), 'session-masthead must pass node as 2nd arg to resolveSubagentRole');
 });

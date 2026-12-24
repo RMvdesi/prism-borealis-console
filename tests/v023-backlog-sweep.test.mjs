@@ -387,7 +387,7 @@ test('A2: structured status source, stepMorph 4 groups/24fps blur/0fps unregiste
   sm.destroy();
 });
 
-test('A3: living.css uses steady ceramic disc + matte halo petal plate, z-index:20, zero transform, and pause guards', () => {
+test('A3: living.css uses steady ceramic disc + dual matte halo petal plate, z-index:20, zero transform, and pause guards', () => {
   const lvCss = readDlc('borealis-styles-living.css');
   const moCss = readDlc('borealis-styles-motion.css');
   assert.equal(lvCss.includes('ag-br-lv-sb-fluid'), false, 'living.css must drop legacy ag-br-lv-sb-fluid');
@@ -396,8 +396,12 @@ test('A3: living.css uses steady ceramic disc + matte halo petal plate, z-index:
   assert.ok(lvCss.includes('.agy-scroll-bottom[data-ag-br-sb-morph="1"]:not(.top-4)'), 'living.css must style morph scroll-bottom host');
   assert.ok(lvCss.includes('.ag-br-sb-disc'), 'living.css must style steady .ag-br-sb-disc');
   assert.ok(lvCss.includes('.ag-br-sb-morph-plate'), 'living.css must style .ag-br-sb-morph-plate');
-  assert.ok(lvCss.includes('--lv-sb-halo:color-mix(in srgb,var(--b-ac) 34%,var(--b-sf))'), 'dark halo petal must use 34% matte tint');
-  assert.ok(lvCss.includes('--lv-sb-halo:color-mix(in srgb,var(--b-ac) 26%,var(--b-sf))'), 'light halo petal must use 26% matte tint');
+  assert.ok(lvCss.includes('.ag-br-sb-halo-b'), 'living.css must style back halo .ag-br-sb-halo-b');
+  assert.ok(lvCss.includes('.ag-br-sb-halo-a'), 'living.css must style front halo .ag-br-sb-halo-a');
+  assert.ok(lvCss.includes('--lv-sb-hb:color-mix(in srgb,var(--b-ac) 22%,var(--b-sf))'), 'dark back halo must use 22% matte tint');
+  assert.ok(lvCss.includes('--lv-sb-ha:color-mix(in srgb,var(--b-ac) 40%,var(--b-sf))'), 'dark front halo must use 40% matte tint');
+  assert.ok(lvCss.includes('--lv-sb-hb:color-mix(in srgb,var(--b-ac) 16%,var(--b-sf))'), 'light back halo must use 16% matte tint');
+  assert.ok(lvCss.includes('--lv-sb-ha:color-mix(in srgb,var(--b-ac) 30%,var(--b-sf))'), 'light front halo must use 30% matte tint');
   for (const [name, css] of [['living.css', lvCss], ['motion.css', moCss]]) {
     for (const line of css.split('\n')) {
       if (line.includes('.agy-scroll-bottom')) assert.equal(/\btransform\s*:/i.test(line), false, `${name} must not declare transform on .agy-scroll-bottom`);

@@ -70,7 +70,7 @@ if(base.fg==='dots')ap(s,ap(sn(d,'g',{class:'sc-fg',fill:'var(--sc-fg)'}),sn(d,'
 else if(base.fg==='check'&&chk)ap(s,ap(sn(d,'g',{class:'sc-fg'}),sn(d,'path',{d:chk,fill:'none',stroke:'var(--sc-fg)',[SW]:4.2,[SL]:'round','stroke-linejoin':'round'})));
 return s;
 }
-const CV_SEL='[data-testid="conversation-view"],[data-testid="subagent-tab-conversation"]';
+const CV_SEL='[data-testid="conversation-view"],[data-testid="subagent-tab-conversation"],[data-testid="side-question-tab-conversation"]';
 const TH_IN=`${WFC},${TCT}`;
 const RP_IN='[data-testid="planner-response-text"],[data-testid="agent-response"]';
 const TB_IN='[data-testid="cascade-system-message-toolbar"]';
@@ -408,7 +408,7 @@ byG.get(gk).push(r);
 }
 }
 for(const r of tls.keys()){
-if(r.isConnected===false||ga(r,'data-ag-br-swarm-glyph')==='1'||(!partial&&!seen.has(r)))unTl(r);
+if(r.isConnected===false||ga(r,'data-ag-br-swarm-glyph')==='1'||mods.swarmGlyphs?.isSubagentLaunchRow?.(r)||(!partial&&!seen.has(r)))unTl(r);
 }
 const sp=[];
 for(const ls of byG.values()){

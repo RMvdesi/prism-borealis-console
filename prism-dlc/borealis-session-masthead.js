@@ -13,9 +13,9 @@ const HIDE_NAT=`.ag-br-status-slot,.ag-br-tool-icon,${SP_S},.animate-spin`;
 const PN_SEL='[data-tiling-pane],[data-pane-id]',PILL_SEL=T('borealis-topbar-swarm-pill'),CV_SEL=T('conversation-view');
 const WS_SEL=`${T('breadcrumb-workspace')},${T('workspace-title')}`;
 const DF_SEL=`${T('changed-files-card')} button[data-diff-action="accept"],${T('changed-files-card')} ${T('changed-file-row')}`;
-const FRESH_SUB=[T('subagent-node'),T('subagent-row'),T('subagent-call-row'),'[data-ag-sub-running="1"]'].map((s)=>`${s}:not([${GCA}="1"])`).join(',');
+const FRESH_SUB=[T('subagent-node'),T('subagent-row'),T('subagent-call-row'),'.group\\/agent-ref','[data-ag-sub-running="1"]'].map((s)=>`${s}:not([${GCA}="1"])`).join(',');
 const AUX_RE=/\b(swarm|worker|coordinator|orchestrator|subagent|explore|research|browser|coder|review|agent|eng-|ws-|home-|sidebar-|native-|craft)\b|\u5b50\u4ee3\u7406|\u5b50\u667a\u80fd\u4f53|\u5e2d\u4f4d/i;
-const CONV_IN=[T('subagent-node'),T('subagent-row'),T('subagent-call-row'),T('tool-call-row'),'button[aria-expanded]','div[aria-expanded]',`${T('tool-group-collapsible')} + div button`,`${T('tool-group-collapsible')} + div div[role="button"]`,`${T('worked-for-collapsible')} + div button`,`${T('worked-for-collapsible')} + div div[role="button"]`].join(', ');
+const CONV_IN=[T('subagent-node'),T('subagent-row'),T('subagent-call-row'),'.group\\/agent-ref',T('tool-call-row'),'button[aria-expanded]','div[aria-expanded]',`${T('tool-group-collapsible')} + div button`,`${T('tool-group-collapsible')} + div div[role="button"]`,`${T('worked-for-collapsible')} + div button`,`${T('worked-for-collapsible')} + div div[role="button"]`].join(', ');
 const STARTERS = [
 { id: 'review-diff', sh: 'Clover4Leaf', lb: '\u5ba1\u67e5\u5f53\u524d\u53d8\u66f4', pr: '\u8bf7\u5ba1\u67e5\u5f53\u524d\u5de5\u4f5c\u533a\u5c1a\u672a\u63d0\u4ea4\u7684 Diff \u53d8\u66f4\uff0c\u6309\u98ce\u9669\u7ea7\u522b\u5217\u51fa\u6f5c\u5728\u56de\u5f52\u4e0e\u4f18\u5316\u5efa\u8bae\u3002' },
 { id: 'module-arch', sh: 'Cookie7Sided', lb: '\u62c6\u89e3\u6a21\u5757\u67b6\u6784', pr: '\u8bf7\u68b3\u7406\u5f53\u524d\u4ed3\u5e93\u7684\u6838\u5fc3\u6a21\u5757\u5206\u5c42\u4e0e\u6570\u636e\u6d41\u8c03\u7528\u94fe\uff0c\u6807\u51fa\u9ad8\u8026\u5408\u70b9\u3002' },
@@ -504,8 +504,8 @@ const sg=mods.swarmGlyphs,cvs=cvsA||Array.from(doc.querySelectorAll?.(CV_SEL)||[
 const ns=collectGls(sg,cvs,glOnly),al=new Set(ns),pl=[];let aCnt=0;
 for(let i=0;i<ns.length;i+=1){
 const n=ns[i],rec=gls.get(n);
-const k=rec&&ga(n,'data-ag-br-member-kind')?rec.k:(sg?sg.classifyMemberKind(n):'subagent');
-const rl=k==='subagent'?(rec&&rec.k==='subagent'&&rec.rl?rec.rl:(sg?sg.resolveSubagentRole(ga(n,'data-subagent-role')||`${cleanLbl(n)} ${ga(n,'aria-label')||''}`):'self')):'';
+const pk=rec&&ga(n,'data-ag-br-member-kind')?rec.k:'',k=pk&&pk!=='subagent'?pk:(sg?sg.classifyMemberKind(n):(pk||'subagent'));
+const rl=k==='subagent'?(rec&&rec.k==='subagent'&&rec.rl&&rec.rl!=='self'?rec.rl:(sg?sg.resolveSubagentRole(ga(n,'data-subagent-role')||`${cleanLbl(n)} ${ga(n,'aria-label')||''}`,n):'self')):'';
 const run=isSubRun(n),sz=18;if(run)aCnt+=1;
 pl.push([n,k,rl,run,sz,run||typeof sg?.createStaticSubagentSvg!=='function'?'canvas':'svg']);
 }

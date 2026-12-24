@@ -10,14 +10,16 @@ let cachedStoreDoc = null;
 const safe = (fn) => { try { return fn(); } catch { return null; } };
 const OP_STEP_STATUS = new Set([1, 2, 8, 9, 11]);
 const QUESTION_TOOL_RE = /^(?:ask_question|ask_user_question|request_user_input)$/i;
-const SUBAGENT_CASE_RE = /^(?:invokeSubagent|browserSubagent|computerSubagent)$/i;
-const SUBAGENT_TOOL_RE = /^(?:invoke_subagent|browser_subagent|computer_subagent|subagent)$/i;
+const SUBAGENT_CASE_RE = /^(?:invokeSubagent|browserSubagent|computerSubagent|swarm|swarmAdd|manageSwarm|spawnWorker)$/i;
+const SUBAGENT_TOOL_RE = /^(?:invoke_subagent|browser_subagent|computer_subagent|subagent|swarm)$/i;
 const BROWSER_STEP_RE = /^(?:browserSubagent|computerSubagent|openBrowserUrl|clickBrowserPixel|captureBrowserScreenshot|browser_subagent|computer_subagent|open_browser_url|click_browser_pixel|capture_browser_screenshot)$/i;
 const EDIT_STEP_RE = /^(?:codeAction|writeToFile|replaceFileContent|multiReplaceFileContent|editFile|writeFile|createFile|deleteFile|patchFile|applyPatch|updateArtifact|editNotebook|write_to_file|replace_file_content|multi_replace_file_content|edit_file|write_file|create_file|delete_file|patch_file|apply_patch|code_action)$/i;
 const EXEC_STEP_RE = /^(?:runCommand|sendCommandInput|executeCommand|commandStatus|backgroundTask|runShell|runTests|manageTask|run_command|send_command_input|execute_command|command_status|background_task|manage_task|terminal|bash|powershell|shell)$/i;
-const AGENT_STEP_RE = /^(?:invokeSubagent|mcpTool|generateImage|listResources|readResource|runWorkflow|schedule|swarm|postMessage|readBoard|swarmWait|invoke_subagent|mcp_tool|generate_image|list_resources|read_resource|run_workflow|post_message|read_board|swarm_wait)$/i;
+const AGENT_STEP_RE = /^(?:invokeSubagent|mcpTool|generateImage|listResources|readResource|runWorkflow|schedule|swarm|swarmAdd|manageSwarm|spawnWorker|postMessage|readBoard|swarmWait|waitTimer|timer|sleep|cron|invoke_subagent|mcp_tool|generate_image|list_resources|read_resource|run_workflow|post_message|read_board|swarm_wait|wait_timer)$/i;
+const AGENT_BROAD_RE = /(?:swarm|board|post.?message|read.?board|schedule|timer|timed|wait.?timer|sleep|cron|workflow|subagent|mcp)/i;
 const SEARCH_STEP_RE = /^(?:grepSearch|findByName|find|codeSearch|listDirectory|listDir|searchWeb|webSearch|glob|grep_search|find_by_name|code_search|list_dir|list_directory|search_web|web_search)$/i;
 const READ_STEP_RE = /^(?:viewFile|viewFileOutline|viewCodeItem|viewContentChunk|readFile|readDocument|readTerminal|readUrlContent|view_file|view_file_outline|view_code_item|view_content_chunk|read_file|read_document|read_terminal|read_url_content)$/i;
+const KIND_RANK = Object.freeze({ edit: 6, exec: 5, browser: 4, agent: 3, search: 2, read: 1 });
 const ERR_ST_RE = /^(?:error|failed|cancell?ed)$/i;
 const ACT_ST_RE = /^(?:running|active|pending|in_progress|streaming)$/i;
 const DONE_ST_RE = /^(?:done|completed|finished|skipped)$/i;
@@ -227,12 +229,27 @@ function classifyStepActionKind(stepCase, toolName) {
 const sc = String(stepCase || '').trim(), tn = String(toolName || '').trim();
 const probe = `${sc === 'generic' ? '' : sc} ${tn}`.trim();
 if (BROWSER_STEP_RE.test(sc) || BROWSER_STEP_RE.test(tn) || /^(?:browser|computer)/i.test(sc) || /^(?:browser|computer)/i.test(tn) || /(?:browser|playwright|screenshot|cdp)/i.test(probe)) return 'browser';
-if (AGENT_STEP_RE.test(sc) || AGENT_STEP_RE.test(tn) || /^(?:mcp[_:-]|subagent|swarm|invoke_subagent)/i.test(sc) || /^(?:mcp[_:-]|subagent|swarm|invoke_subagent)/i.test(tn)) return 'agent';
+if (AGENT_STEP_RE.test(sc) || AGENT_STEP_RE.test(tn) || AGENT_BROAD_RE.test(probe)) return 'agent';
 if (EDIT_STEP_RE.test(sc) || EDIT_STEP_RE.test(tn) || /(?:edit|write|patch|replace|create_file|delete_file|code.?action)/i.test(probe)) return 'edit';
 if (EXEC_STEP_RE.test(sc) || EXEC_STEP_RE.test(tn) || /(?:command|terminal|shell|exec|background.?task)/i.test(probe)) return 'exec';
 if (SEARCH_STEP_RE.test(sc) || SEARCH_STEP_RE.test(tn) || /(?:grep|find|search|list.?dir|glob)/i.test(probe)) return 'search';
 if (READ_STEP_RE.test(sc) || READ_STEP_RE.test(tn) || /(?:view|read|outline|chunk)/i.test(probe)) return 'read';
 return 'read';
+}
+const stepToolName = (s) => String(s?.metadata?.toolCall?.name || s?.toolCall?.name || s?.step?.value?.toolName || s?.step?.value?.name || s?.step?.value?.toolCall?.name || '').trim();
+const stepCaseOf = (s) => String(s?.step?.case || s?.case || '').trim();
+function mergeStepsActionKind(arr, fallbackKind) {
+let best = '', bestRank = 0;
+for (let i = 0; i < arr.length; i += 1) {
+const st = arr[i];
+if (!st || typeof st !== 'object') continue;
+const sc = stepCaseOf(st);
+if (NON_ACT_CASE.has(sc)) continue;
+const k = classifyStepActionKind(sc, stepToolName(st));
+const rk = KIND_RANK[k] || 0;
+if (rk > bestRank) { bestRank = rk; best = k; }
+}
+return best || fallbackKind || 'read';
 }
 function groupFromActionKind(kind) {
 if (kind === 'edit') return 'edit';
@@ -253,7 +270,7 @@ for (let i = arr.length - 1; i >= 0; i -= 1) {
 if (OP_STEP_STATUS.has(Number(arr[i]?.status) || 0)) { chosen = arr[i]; break; }
 }
 const gRun = Boolean(p.isRunning || p.group?.isRunning || arr.some((s) => OP_STEP_STATUS.has(Number(s?.status) || 0)));
-return { step: chosen, groupIsRunning: gRun };
+return { step: chosen, steps: arr, groupIsRunning: gRun };
 }
 return null;
 }
@@ -287,10 +304,11 @@ const isError = statusCode === 7 || statusCode === 6 || Boolean(s.error || s.ste
 const isWaiting = !isError && (statusCode === 9 || /^waiting$/i.test(rawSt) || Boolean(s.isWaiting));
 const isActive = !isError && Boolean(hit.groupIsRunning || OP_STEP_STATUS.has(statusCode) || ACT_ST_RE.test(rawSt));
 const isDone = !isActive && !isError && !isWaiting && (statusCode === 3 || statusCode === 4 || statusCode === 5 || statusCode === 12 || DONE_ST_RE.test(rawSt));
-const stepCase = String(s.step?.case || s.case || '').trim();
-const toolName = String(s.metadata?.toolCall?.name || s.toolCall?.name || s.step?.value?.toolName || '').trim();
+const stepCase = stepCaseOf(s);
+const toolName = stepToolName(s);
 const isSubagent = SUBAGENT_CASE_RE.test(stepCase) || SUBAGENT_TOOL_RE.test(toolName);
-const actionKind = classifyStepActionKind(stepCase, toolName);
+const singleKind = classifyStepActionKind(stepCase, toolName);
+const actionKind = hit.steps && hit.steps.length > 1 ? mergeStepsActionKind(hit.steps, singleKind) : singleKind;
 const actionGroup = groupFromActionKind(actionKind);
 const subagentCascadeId = String(s.step?.value?.cascadeId || s.step?.value?.subagentCascadeId || s.metadata?.subagentCascadeId || '').trim();
 return {
@@ -302,7 +320,7 @@ const TL_IN = [
 '[data-testid="tool-group-collapsible"]', '[data-testid="subagent-group-collapsible"]', '[data-testid="ephemeral-tool-status"]',
 '[data-testid="view-file-step"]', '[data-testid="run-command-step"]', '[data-testid="mcp-tool-step"]',
 '[data-testid="browser-subagent-row"]', '[data-testid="browser-subagent-step"]', '[data-testid="computer-subagent-row"]',
-'.group\\/agent-ref', '[data-testid="running-row"]', '[data-testid="background-task-row"]', '[data-testid="tool-call-row"]',
+'[data-testid="running-row"]', '[data-testid="background-task-row"]', '[data-testid="tool-call-row"]',
 ].join(',');
 const NON_ACT_CASE = new Set(['userInput', 'plannerResponse', 'thought', 'thinking', 'taskBoundary', 'stepPlan', 'todoList', 'notifyUser', 'ephemeralMessage', 'checkpoint', 'conversationHistory', 'errorMessage']);
 const SKIP_STEP_S = '[data-testid="user-message"],[data-testid="user-input-step"],[data-testid="planner-response-text"],[data-testid="agent-media-slot"],[data-testid="agent-inline-card-slot"],[data-testid="thinking-collapsible-trigger"],[data-testid="worked-for-collapsible"],[data-testid="step-plan"],[data-testid="step-plan-card"],[data-testid="changed-files-card"],[data-testid="interaction-takeover-card"],[data-testid="inline-permission-card"],[data-testid="computer-permissions-card"]';
@@ -315,7 +333,7 @@ function l0RowOf(box) {
 if (!box) return null;
 if (box.classList?.contains?.('flex-col')) {
 const f = box.firstElementChild;
-if (f && f.tagName === 'DIV' && !f.classList?.contains?.('flex-col') && (f.classList?.contains?.('items-center') || f.classList?.contains?.('min-h-8') || f.getAttribute?.('role') === 'button')) return f;
+if (f && (f.tagName === 'DIV' || f.tagName === 'BUTTON') && !f.classList?.contains?.('flex-col') && (f.tagName === 'BUTTON' || f.classList?.contains?.('items-center') || f.classList?.contains?.('min-h-8') || f.getAttribute?.('role') === 'button')) return f;
 }
 return box;
 }
@@ -336,6 +354,17 @@ if (tid === 'browser-subagent-row' || tid === 'browser-subagent-step' || tid ===
 if (tid === 'mcp-tool-step' || tid === 'subagent-group-collapsible' || tid.includes('subagent') || r?.classList?.contains?.('group/agent-ref') || r?.querySelector?.(TERM_SUB_S)) return 'agent';
 const attr = ga(r, 'data-tool-name') || ga(r, 'data-tool-kind') || '';
 if (attr) return classifyStepActionKind('', attr);
+if (tid === 'tool-group-collapsible') {
+const body = r?.nextElementSibling;
+const kids = body?.querySelectorAll?.('[data-step-action],[data-tool-kind]') || [];
+let best = '', bestRank = 0;
+for (let i = 0; i < kids.length; i += 1) {
+const k = ga(kids[i], 'data-step-action') || ga(kids[i], 'data-tool-kind') || '';
+const rk = KIND_RANK[k] || 0;
+if (rk > bestRank) { bestRank = rk; best = k; }
+}
+if (best) return best;
+}
 return 'read';
 }
 function actionGroupOf(r, fb) {
@@ -363,7 +392,7 @@ const out = [], seen = new Set();
 const add = (raw) => {
 const r = l0RowOf(raw);
 if (!r || seen.has(r) || r.closest?.(OW_EXCL_S)) return;
-if (r.matches?.(`[data-testid="worked-for-collapsible"],[data-testid="thinking-collapsible-trigger"],[data-testid="step-plan-item"],${SW_SKIP_S}`) || r.querySelector?.('.ag-br-swarm-glyph-slot')) return;
+if (r.matches?.(`[data-testid="worked-for-collapsible"],[data-testid="thinking-collapsible-trigger"],[data-testid="step-plan-item"],${SW_SKIP_S}`) || r.querySelector?.('.ag-br-swarm-glyph-slot') || mods.swarmGlyphs?.isSubagentLaunchRow?.(r)) return;
 if (r.closest?.(PROSE_EXCL_S)) return;
 seen.add(r); out.push(r);
 };
@@ -377,10 +406,11 @@ for (let i = 0; i < sts.length; i += 1) {
 const st = sts[i];
 if (!st || st.closest?.('[data-ag-prism-theme-pack-owned="1"],[data-testid="overview-panel"]') || st.matches?.(SKIP_STEP_S)) continue;
 if (st.querySelector?.(SKIP_STEP_S) || st.querySelector?.(TL_IN)) continue;
-const fb = readStepFiber(st);
-if (fb && NON_ACT_CASE.has(fb.stepCase)) continue;
 const hdr = findL0Hdr(st);
-if (hdr && (fb || hdr.classList?.contains?.('min-h-8') || hasShimmer(hdr))) add(hdr);
+if (!hdr) continue;
+const fb = readStepFiber(st) || readStepFiber(hdr);
+if (fb && NON_ACT_CASE.has(fb.stepCase)) continue;
+if (fb || hdr.classList?.contains?.('min-h-8') || hdr.tagName === 'BUTTON' || hasShimmer(hdr)) add(hdr);
 }
 }
 return out;
