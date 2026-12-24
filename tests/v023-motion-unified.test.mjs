@@ -338,14 +338,30 @@ test('v2 motion: pure 4-petal 4 shapes and same-row wavy rail clamp/blur/0fps gu
   const morph = sm.createMorphSvg(doc, 'explore', 16);
   assert.equal(morph.svg.className, 'ag-br-petal-morph-svg');
   assert.equal(morph.svg.getAttribute('viewBox'), '0 0 24 24');
-  assert.equal(morph.path.getAttribute('fill-opacity'), '0.18');
-  assert.equal(morph.path.getAttribute('stroke-width'), '1.75');
-  assert.equal(morph.core.getAttribute('r'), '1.45');
+  assert.equal(morph.svg.children.length, 1, 'solid morph SVG must not add center dot');
+  assert.equal(morph.path.getAttribute('fill'), 'currentColor');
+  assert.equal(morph.path.getAttribute('stroke'), 'none');
+  assert.equal(morph.path.getAttribute('fill-opacity'), null, 'solid morph must drop fill-opacity');
+  assert.equal(morph.path.getAttribute('stroke-width'), null, 'solid morph must drop stroke-width');
+  assert.equal(morph.svg.querySelector('circle'), null, 'solid morph must drop center circle');
 
-  const doneSvg = sm.createDonePetalSvg(doc, 16);
+  const doneSvg = sm.createDonePetalSvg(doc);
   assert.equal(doneSvg.className, 'v4-done-flower-svg');
+  assert.equal(doneSvg.getAttribute('width'), '15');
+  assert.equal(doneSvg.getAttribute('height'), '15');
   assert.equal(doneSvg.getAttribute('viewBox'), '0 0 24 24');
   assert.equal(doneSvg.getAttribute('data-done-flower'), '4');
+  assert.equal(doneSvg.children.length, 1, 'solid done petal must not add center dot');
+  const donePath = doneSvg.querySelector('path');
+  assert.equal(donePath.getAttribute('fill'), 'currentColor');
+  assert.equal(donePath.getAttribute('stroke'), 'none');
+  assert.equal(doneSvg.querySelector('circle'), null);
+  assert.ok(wsCss.includes('--df-ink'), 'workspace.css must define --df-ink for done petal');
+  assert.ok(wsCss.includes('.v4-done-flower-svg{width:15px;height:15px}'), 'workspace.css must size done petal to 15px');
+  const cfJs = readDlc('borealis-conversation-fx.js');
+  assert.ok(cfJs.includes("createMorphSvg(doc,'explore',16)"), 'thinking morph must mount at 16px');
+  assert.ok(cfJs.includes("createMorphSvg(doc,'explore',15)"), 'todo morph must mount at 15px');
+  assert.ok(cfJs.includes('createDonePetalSvg(d,15)'), 'done petal must mount at 15px');
 
   const host = new MiniEl('span');
   host.appendChild(morph.svg);
@@ -489,7 +505,7 @@ test('v2 motion: conversation-fx 8 sculpture kinds, unique defs ids, approval fi
   assert.equal((doc._listeners.get('click') || []).length, 0);
 });
 
-test('v2 motion: scroll-bottom ceramic morph plate morphs during stream, returns to Circle in 260ms on hover/focus/win-blur, keeps zero transform rules, and cleans up on destroy', () => {
+test('v2 motion: scroll-bottom steady disc + 56x56 Clover4Leaf/Square halo plate toggles data-ag-br-sb-halo and drops immediately to 0fps', () => {
   for (const cssFile of ['borealis-styles-motion.css', 'borealis-styles-living.css']) {
     const lines = readDlc(cssFile).split('\n');
     for (let i = 0; i < lines.length; i += 1) {
@@ -506,74 +522,87 @@ test('v2 motion: scroll-bottom ceramic morph plate morphs during stream, returns
   vm.runInContext(readDlc('borealis-swarm-glyphs.js'), ctx, { filename: 'borealis-swarm-glyphs.js' });
 
   const sm = win.__agPrismBorealisModules.stepMorph;
-  assert.deepEqual([...sm.SB_SHAPES], ['Circle', 'Square', 'Clover4Leaf']);
+  assert.deepEqual([...sm.SB_SHAPES], ['Clover4Leaf', 'Square']);
 
   const btn = new MiniEl('button', {}, 'agy-scroll-bottom');
   const origMatches = btn.matches.bind(btn);
   btn.matches = (sel) => (sel === ':focus-visible' ? true : origMatches(sel));
-  btn.appendChild(new MiniEl('svg'));
+  const nativeArrow = new MiniEl('svg');
+  btn.appendChild(nativeArrow);
   doc.body.appendChild(btn);
 
   assert.equal(sm.syncScrollBottom(btn, doc), true);
   assert.equal(btn.getAttribute('data-ag-br-sb-morph'), '1');
-  const plate = btn.firstChild;
+  assert.equal(btn.getAttribute('data-ag-br-sb-halo'), '0', 'rest state must keep halo tucked');
+  assert.equal(sm.getDebugState(doc).targetFps, 0);
+  assert.equal(sm.getDebugState(doc).rafActive, false);
+
+  assert.equal(btn.children.length, 3, 'scroll-bottom must layer [plate, disc, arrow]');
+  const plate = btn.children[0];
+  const disc = btn.children[1];
   assert.equal(plate.className, 'ag-br-sb-morph-plate');
+  assert.equal(plate.getAttribute('viewBox'), '0 0 56 56');
+  assert.equal(disc.className, 'ag-br-sb-disc');
+  assert.equal(btn.children[2], nativeArrow);
   const pathEl = plate.querySelector('.ag-br-sb-morph-path');
   const initD = pathEl.getAttribute('d');
   assert.ok(initD && initD.length > 8);
 
   doc.documentElement.setAttribute('data-ag-cs-stream-active', '1');
   sm.syncMotion();
+  assert.equal(btn.getAttribute('data-ag-br-sb-halo'), '1');
   assert.equal(sm.getDebugState(doc).scrollBottomCount, 1);
   assert.equal(sm.getDebugState(doc).rafActive, true);
 
   clock.now = 100;
-  sm.stepFrame(clock.now);
-  clock.now = 650;
-  sm.stepFrame(clock.now);
-  assert.notEqual(pathEl.getAttribute('d'), initD);
-  assert.ok(String(pathEl.getAttribute('transform') || '').startsWith('rotate('));
+  assert.equal(sm.stepFrame(clock.now), true);
+  clock.now = 800;
+  assert.equal(sm.stepFrame(clock.now), true);
+  assert.notEqual(pathEl.getAttribute('d'), initD, 'halo plate must morph between Clover4Leaf and Square');
+  assert.match(String(pathEl.getAttribute('transform') || ''), /^rotate\([^)]+ 28 28\)$/);
 
+  // Hover immediately hides halo and drops to 0fps
   for (const fn of btn._listeners.get('pointerenter') || []) fn();
-  clock.now += 80;
-  sm.stepFrame(clock.now);
-  assert.equal(sm.getDebugState(doc).rafActive, true);
-  clock.now += 200;
-  sm.stepFrame(clock.now);
-  assert.equal(pathEl.getAttribute('d'), initD);
-  assert.equal(pathEl.getAttribute('transform'), null);
+  assert.equal(btn.getAttribute('data-ag-br-sb-halo'), '0');
+  assert.equal(sm.getDebugState(doc).targetFps, 0);
+  assert.equal(sm.getDebugState(doc).rafActive, false);
 
   for (const fn of btn._listeners.get('pointerleave') || []) fn();
-  clock.now += 500;
-  sm.stepFrame(clock.now);
-  assert.notEqual(pathEl.getAttribute('d'), initD);
+  assert.equal(btn.getAttribute('data-ag-br-sb-halo'), '1');
+  assert.equal(sm.getDebugState(doc).rafActive, true);
 
+  // Focus-visible immediately hides halo and drops to 0fps
   for (const fn of btn._listeners.get('focusin') || []) fn();
-  clock.now += 270;
-  sm.stepFrame(clock.now);
-  assert.equal(pathEl.getAttribute('d'), initD);
+  assert.equal(btn.getAttribute('data-ag-br-sb-halo'), '0');
+  assert.equal(sm.getDebugState(doc).targetFps, 0);
+  assert.equal(sm.getDebugState(doc).rafActive, false);
   for (const fn of btn._listeners.get('focusout') || []) fn();
+  assert.equal(btn.getAttribute('data-ag-br-sb-halo'), '1');
+  assert.equal(sm.getDebugState(doc).rafActive, true);
 
-  // win-blur smoothly returns streaming scroll-bottom plate to Circle and drops to 0fps
-  clock.now += 500;
-  sm.stepFrame(clock.now);
-  assert.notEqual(pathEl.getAttribute('d'), initD);
+  // win-blur immediately hides halo and drops to 0fps
   doc.documentElement.setAttribute('data-ag-cs-win-blur', '1');
   sm.syncMotion();
-  clock.now += 80;
-  assert.equal(sm.stepFrame(clock.now), true, 'win-blur return must animate through 260ms');
-  clock.now += 270;
-  assert.equal(sm.stepFrame(clock.now), false, 'win-blur return must finish idle after settling to Circle');
-  assert.equal(pathEl.getAttribute('d'), initD, 'win-blur must settle back to exact Circle path');
-  assert.equal(pathEl.getAttribute('transform'), null, 'win-blur must clear rotation transform');
-  sm.syncMotion();
-  assert.equal(sm.getDebugState(doc).targetFps, 0, 'win-blur settled scroll-bottom must drop to 0fps');
-  assert.equal(sm.getDebugState(doc).rafActive, false, 'win-blur settled scroll-bottom must stop rAF');
+  assert.equal(btn.getAttribute('data-ag-br-sb-halo'), '0');
+  assert.equal(sm.getDebugState(doc).targetFps, 0);
+  assert.equal(sm.getDebugState(doc).rafActive, false);
   doc.documentElement.removeAttribute('data-ag-cs-win-blur');
+  sm.syncMotion();
+  assert.equal(btn.getAttribute('data-ag-br-sb-halo'), '1');
+  assert.equal(sm.getDebugState(doc).rafActive, true);
+
+  // Stream end immediately hides halo and drops to 0fps
+  doc.documentElement.removeAttribute('data-ag-cs-stream-active');
+  sm.syncMotion();
+  assert.equal(btn.getAttribute('data-ag-br-sb-halo'), '0');
+  assert.equal(sm.getDebugState(doc).targetFps, 0);
+  assert.equal(sm.getDebugState(doc).rafActive, false);
 
   sm.destroy();
   assert.equal(btn.getAttribute('data-ag-br-sb-morph'), null);
+  assert.equal(btn.getAttribute('data-ag-br-sb-halo'), null);
   assert.equal(btn.querySelector('.ag-br-sb-morph-plate'), null);
+  assert.equal(btn.querySelector('.ag-br-sb-disc'), null);
   for (const ev of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) {
     assert.equal((btn._listeners.get(ev) || []).length, 0, `destroy() must detach ${ev}`);
   }

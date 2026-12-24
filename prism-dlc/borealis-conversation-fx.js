@@ -24,11 +24,11 @@ const mk=(d,t,c,a,x)=>{const e=d.createElement(t);if(c)e.className=c;if(a)for(co
 const sn=(d,t,a)=>{const e=d.createElementNS(SVG_NS,t);for(const k in a)e.setAttribute(k,String(a[k]));return e;};
 const CLOVER4_24='M12,4.28C14.45,2.4 17.52,2.6 19.46,4.54C21.4,6.48 21.6,9.55 19.72,12C21.6,14.45 21.4,17.52 19.46,19.46C17.52,21.4 14.45,21.6 12,19.72C9.55,21.6 6.48,21.4 4.54,19.46C2.6,17.52 2.4,14.45 4.28,12C2.4,9.55 2.6,6.48 4.54,4.54C6.48,2.6 9.55,2.4 12,4.28Z';
 function flowerSvg(d){
-if(typeof mods.stepMorph?.createDonePetalSvg==='function')return mods.stepMorph.createDonePetalSvg(d,16);
+if(typeof mods.stepMorph?.createDonePetalSvg==='function')return mods.stepMorph.createDonePetalSvg(d,15);
 const ke=root.__agPrismBorealisKitEngine;let pd='';
 if(typeof ke?.getStaticShapePathD==='function')try{pd=ke.getStaticShapePathD('Clover4Leaf',24);}catch{}
-const s=sn(d,'svg',{class:'v4-done-flower-svg',viewBox:'0 0 24 24',width:16,height:16,fill:'none','data-done-flower':'4','aria-hidden':'true'});
-return ap(s,sn(d,'path',{class:'v4-done-flower-petal',d:pd||CLOVER4_24,fill:'currentColor','fill-opacity':0.16,stroke:'currentColor','stroke-width':1.75,'stroke-linejoin':'round'}),sn(d,'circle',{class:'v4-done-flower-core',cx:12,cy:12,r:1.35,fill:'currentColor','fill-opacity':0.64}));
+const s=sn(d,'svg',{class:'v4-done-flower-svg',viewBox:'0 0 24 24',width:15,height:15,fill:'none','data-done-flower':'4','aria-hidden':'true'});
+return ap(s,sn(d,'path',{class:'v4-done-flower-petal',d:pd||CLOVER4_24,fill:'currentColor',stroke:'none'}));
 }
 let scSeq=1;
 const SH_A='M30,7.5C36.8,7.5 42.2,9.4 45.4,11.2C46.7,11.9 47.4,13.2 47.4,14.8V28.8C47.4,41.6 38.6,49.8 31.8,53.8C30.7,54.5 29.3,54.5 28.2,53.8C21.4,49.8 12.6,41.6 12.6,28.8V14.8C12.6,13.2 13.3,11.9 14.6,11.2C17.8,9.4 23.2,7.5 30,7.5Z';
@@ -296,7 +296,7 @@ function mtLive(h){
 const sm=mods.stepMorph,pw=mkPref('thinking'),ml=mk(doc,'span','v4-morph-layer');
 let mid='',wid='';
 if(sm){
-const{svg,path}=sm.createMorphSvg(doc,'explore',17);
+const{svg,path}=sm.createMorphSvg(doc,'explore',16);
 tagKit(svg);ml.appendChild(svg);
 mid=`th:${mId++}`;sm.register(mid,svg,path,'explore',doc,24);
 }else{const fl=flowerSvg(doc);tagKit(fl);ml.appendChild(fl);}
@@ -480,7 +480,7 @@ const w=rec.w,sm=mods.stepMorph,wasM=rec.morph;
 sa(w,'data-ag-br-todo-state',st);
 if(st==='in_progress'&&vis&&sm){
 if(!rec.morph){
-const{svg,path}=sm.createMorphSvg(doc,'explore',16);
+const{svg,path}=sm.createMorphSvg(doc,'explore',15);
 tagKit(svg);setEl(w,svg);
 if(!rec.mid)rec.mid=`td:${mId++}`;
 sm.register(rec.mid,svg,path,'explore',doc,24);
