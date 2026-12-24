@@ -31,27 +31,29 @@ return ap(s,sn(d,'path',{class:'v4-done-flower-petal',d:pd||CLOVER4_24,fill:'cur
 }
 let scSeq=1;
 const SC_FB={
-read:{a:'M18.5,9H31.5C36.7,9 41,13.3 41,18.5V43.5C41,48.7 36.7,53 31.5,53H18.5C13.3,53 9,48.7 9,43.5V18.5C9,13.3 13.3,9 18.5,9Z',b:'M39.2,15.4L49.4,17.2C54.2,18 57.4,22.6 56.6,27.4L53,47.5C52.2,52.3 47.6,55.5 42.8,54.6L32.6,52.8C27.8,52 24.6,47.4 25.4,42.6L29,22.5C29.8,17.7 34.4,14.5 39.2,15.4Z',cut:'M17,24.5H32.5M17,33.5H27.5',cw:3.6},
-'approval-confirmed':{kit:'approval-confirmed',a:'M30,8C40,8 47,12 47,29C47,42 38,50 30,54C22,50 13,42 13,29C13,12 20,8 30,8Z',b:'M44,34L55,44L46,56L34,46Z',fg:'check',chk:'M21.5,30.5L27.5,36.5L38.5,24.5'},
+read:{a:'M18.5,7H35.5C37.2,7 38.8,7.7 40,8.9L50.1,19C51.3,20.2 52,21.8 52,23.5V50.5C52,54.1 49.1,57 45.5,57H18.5C14.9,57 12,54.1 12,50.5V13.5C12,9.9 14.9,7 18.5,7Z',cut:'M35,4V18.5C35,21.5 37.5,24 40.5,24H55M20.5,35H43.5M20.5,45.5H36',cw:4.8},
+'approval-confirmed':{a:'M32,7C39.8,7 46.1,9.3 49.9,11.4C51.6,12.3 52.5,14 52.5,16V30.5C52.5,43.8 42.6,52.5 34.4,56.5C32.9,57.2 31.1,57.2 29.6,56.5C21.4,52.5 11.5,43.8 11.5,30.5V16C11.5,14 12.4,12.3 14.1,11.4C17.9,9.3 24.2,7 32,7Z',cut:'M21.5,32.5L28.8,39.8L43,24.8',cw:5.4},
 };
 const CC='currentColor',SW='stroke-width',SL='stroke-linecap';
 const TODO_FB={pending:[['r',2.9,2.9,18.2,18.2,6,{stroke:CC,[SW]:1.85,fill:CC,'fill-opacity':0.06}]],done:[['c',12,12,9,{fill:CC}],['p','M8.1 12.2L10.8 14.9 16.1 9.4',{stroke:'#fff',[SW]:2.3,[SL]:'round','stroke-linejoin':'round'}]]};
 function sculptSvg(d,kind){
 const sp=mods.sculptSpecs||SC_FB,k=sp[kind]?kind:'read',base=sp[k]||SC_FB.read;
-const kt=base.kit?root.__agPrismBorealisKitEngine?.TOOL_ICONS?.[base.kit]:null;
-const a=kt?.layerA||base.a,b=kt?.layerB||base.b,cut=base.cut||(k!=='waiting'&&k!=='approval-confirmed'?kt?.glyphA:'')||'';
-const cw=base.cw||kt?.glyphAWidth||3.5,chk=base.chk||kt?.check||'';
-const uid=`agsc-${scSeq++}`;
 const s=sn(d,'svg',{class:'v4-tool-icon-svg ag-br-sculpt-svg',viewBox:'0 0 64 64',width:18,height:18,fill:'none','data-sculpt':'ceramic','data-sculpt-kind':k,'aria-hidden':'true'});
-const defs=sn(d,'defs',{});
-ap(defs,ap(sn(d,'clipPath',{id:`${uid}-c`}),sn(d,'path',{d:a})));
-const mIdAttr=cut?`url(#${uid}-m)`:'';
-if(cut)ap(defs,ap(sn(d,'mask',{id:`${uid}-m`,maskUnits:'userSpaceOnUse',x:0,y:0,width:64,height:64}),sn(d,'rect',{width:64,height:64,fill:'#fff'}),sn(d,'path',{d:cut,fill:'none',stroke:'#000',[SW]:cw,[SL]:'round','stroke-linejoin':'round'})));
-const gaAttr=mIdAttr?{class:'sc-a',fill:'var(--sc-a)',mask:mIdAttr}:{class:'sc-a',fill:'var(--sc-a)'};
-const ixAttr=mIdAttr?{class:'sc-ix-fill',fill:'var(--sc-c)',mask:mIdAttr}:{class:'sc-ix-fill',fill:'var(--sc-c)'};
-ap(s,defs,ap(sn(d,'g',{class:'sc-b',fill:'var(--sc-b)'}),sn(d,'path',{d:b})),ap(sn(d,'g',gaAttr),sn(d,'path',{d:a})),ap(sn(d,'g',{class:'sc-ix','clip-path':`url(#${uid}-c)`}),ap(sn(d,'g',ixAttr),sn(d,'path',{d:b}))));
-if(base.fg==='dots')ap(s,ap(sn(d,'g',{class:'sc-fg',fill:'var(--sc-fg)'}),sn(d,'circle',{cx:22.5,cy:30,r:2.45}),sn(d,'circle',{cx:30,cy:30,r:2.45}),sn(d,'circle',{cx:37.5,cy:30,r:2.45})));
-else if(base.fg==='check'&&chk)ap(s,ap(sn(d,'g',{class:'sc-fg'}),sn(d,'path',{d:chk,fill:'none',stroke:'var(--sc-fg)',[SW]:base.fsw||4.2,[SL]:'round','stroke-linejoin':'round'})));
+const hasM=Boolean(base.cut||base.cf||base.mp||base.md);
+let mAttr=null;
+if(hasM){
+const mid=`agsc-${scSeq++}-m`;
+const m=ap(sn(d,'mask',{id:mid,maskUnits:'userSpaceOnUse',x:0,y:0,width:64,height:64}),sn(d,'rect',{width:64,height:64,fill:'#fff'}));
+if(base.cut)ap(m,sn(d,'path',{d:base.cut,fill:'none',stroke:'#000',[SW]:base.cw||4.8,[SL]:'round','stroke-linejoin':'round'}));
+if(base.cf)for(const c of base.cf)ap(m,sn(d,'circle',{cx:c[0],cy:c[1],r:c[2],fill:'#000'}));
+if(base.mp)ap(m,sn(d,'path',{class:'sc-m',d:base.mp,fill:'none',stroke:'#000',[SW]:base.mw||base.cw||4.8,[SL]:'round','stroke-linejoin':'round'}));
+if(base.md)for(let i=0;i<base.md.length;i+=1){const c=base.md[i];ap(m,sn(d,'circle',{class:`sc-d sc-d${i+1}`,cx:c[0],cy:c[1],r:c[2],fill:'#000'}));}
+ap(s,ap(sn(d,'defs',{}),m));
+mAttr=`url(#${mid})`;
+}
+const gaA=mAttr?{class:'sc-a',fill:'var(--sc-a)',mask:mAttr}:{class:'sc-a',fill:'var(--sc-a)'};
+ap(s,ap(sn(d,'g',gaA),sn(d,'path',{d:base.a})));
+if(base.p)ap(s,ap(sn(d,'g',{class:'sc-p',fill:'var(--sc-a)'}),sn(d,'path',{d:base.p})));
 return s;
 }
 const CV_SEL='[data-testid="conversation-view"],[data-testid="subagent-tab-conversation"],[data-testid="side-question-tab-conversation"]';

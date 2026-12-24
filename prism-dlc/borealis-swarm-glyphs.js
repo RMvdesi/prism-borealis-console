@@ -357,7 +357,7 @@ if(ampScale<=0.004)return{activeD:trackD,trackD};
 const n=Math.max(14,Math.min(32,Math.round(span/8))),dx=span/n,ys=new Array(n+1);
 for(let i=0;i<=n;i+=1){
 const u=i/n,env=2.65*smoothstep(0,0.10,u)*Math.exp(-2.15*u)*ampScale;
-const ph=(u*(w/32)*(1-0.16*u)-tSec*1.15)*TWO_PI;
+const ph=(u*(w/54)*(1-0.16*u)-tSec*0.36)*TWO_PI;
 ys[i]=3.5+env*Math.sin(ph);
 }
 let d=`M${x0},${ys[0].toFixed(2)}`;

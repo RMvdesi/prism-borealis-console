@@ -261,6 +261,9 @@ test('finale: zen decaying wavy enter 460ms, exit 480ms flatten+fade to 0fps, mi
   const { win, ctx } = makeRuntime(doc, clock);
   vm.runInContext(readDlc('borealis-swarm-glyphs.js'), ctx, { filename: 'borealis-swarm-glyphs.js' });
 
+  const sgSrc = readDlc('borealis-swarm-glyphs.js');
+  assert.ok(sgSrc.includes('u*(w/54)*(1-0.16*u)-tSec*0.36'), 'zenWavyPath must lock B-tier pace (lambda=54px, 0.36Hz)');
+
   const sm = win.__agPrismBorealisModules.stepMorph;
   const rail = new MiniEl('div', {}, 'v4-wavy-rail');
   rail.clientWidth = 260;

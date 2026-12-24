@@ -512,11 +512,14 @@ test('v2 motion: 6-shape 920ms lively solid glyphs and same-row wavy rail clamp/
   sm.destroy();
 });
 
-test('v2 motion: conversation-fx 8 sculpture kinds, unique defs ids, approval fill=none, active->done same-node reuse', () => {
+test('v2 motion: conversation-fx 13 solid monochrome <mask> sculpts, unique agsc-*-m ids, 0 legacy clip/sc-b, active->done same-node reuse', () => {
   const cfJs = readDlc('borealis-conversation-fx.js');
   const moCss = readDlc('borealis-styles-motion.css');
   assert.equal(/createThinkingTheater|runRaf/.test(cfJs), false, 'conversation-fx.js must drop legacy theater rAF');
-  for (const tok of ['.ag-br-sculpt-svg', '.sc-a', '.sc-b', '.sc-ix-fill', '.sc-fg', 'data-step-action', 'data-step-phase']) {
+  assert.equal(/TOOL_ICONS/.test(cfJs), false, 'conversation-fx.js must drop legacy TOOL_ICONS reference');
+  assert.equal(/clipPath|\.sc-b\b|\.sc-ix(?:-fill)?\b|\.sc-fg\b/.test(cfJs), false, 'conversation-fx.js must drop dual-layer clipPath/sc-b/sc-ix/sc-fg');
+  assert.equal(/clipPath|\.sc-b\b|\.sc-ix(?:-fill)?\b|\.sc-fg\b/.test(moCss), false, 'motion.css must drop dual-layer clipPath/sc-b/sc-ix/sc-fg');
+  for (const tok of ['.ag-br-sculpt-svg', '.sc-a', '.sc-m', '.sc-d', '.sc-p', 'data-step-action', 'data-step-phase']) {
     assert.ok(moCss.includes(tok), `motion.css must define ${tok}`);
   }
 
@@ -578,22 +581,29 @@ test('v2 motion: conversation-fx 8 sculpture kinds, unique defs ids, approval fi
     assert.equal(svg.getAttribute('viewBox'), '0 0 64 64');
     assert.equal(svg.getAttribute('data-sculpt'), 'ceramic');
     seenKinds.add(svg.getAttribute('data-sculpt-kind'));
-    for (const defEl of [...svg.querySelectorAll('clipPath'), ...svg.querySelectorAll('mask')]) {
+    assert.equal(svg.querySelectorAll('clipPath').length, 0, `${svg.getAttribute('data-sculpt-kind')} must not emit clipPath`);
+    assert.equal(svg.querySelectorAll('.sc-b,.sc-ix-fill,.sc-fg').length, 0, `${svg.getAttribute('data-sculpt-kind')} must not emit legacy dual-layer nodes`);
+    assert.ok(svg.querySelector('.sc-a'), `${svg.getAttribute('data-sculpt-kind')} must render solid .sc-a silhouette`);
+    for (const defEl of svg.querySelectorAll('mask')) {
       const id = defEl.getAttribute('id');
-      assert.ok(id && /^agsc-\d+-(c|m)$/.test(id), `unexpected defs id ${id}`);
-      assert.equal(seenIds.has(id), false, `duplicate defs id ${id}`);
+      assert.ok(id && /^agsc-\d+-m$/.test(id), `unexpected mask id ${id}`);
+      assert.equal(seenIds.has(id), false, `duplicate mask id ${id}`);
       seenIds.add(id);
     }
   }
   for (const k of ['read', 'search', 'edit', 'exec', 'browser', 'board_post', 'board_read', 'timer', 'plan', 'agent', 'waiting', 'error', 'approval-confirmed']) {
     assert.ok(seenKinds.has(k), `missing sculpture kind ${k}`);
   }
-  const planCheck = rowsByKind.get('plan').querySelector('.sc-fg').querySelector('path');
-  assert.equal(planCheck.getAttribute('fill'), 'none', 'plan checkmark path must set fill="none"');
+  assert.ok(rowsByKind.get('plan').querySelector('mask'), 'plan clipboard must cut out details via <mask>');
+  assert.ok(rowsByKind.get('timer').querySelector('mask').querySelector('.sc-m'), 'timer must animate long hand .sc-m inside <mask>');
+  assert.ok(rowsByKind.get('edit').querySelector('.sc-p'), 'edit pencil must include companion stroke .sc-p');
+  assert.ok(rowsByKind.get('agent').querySelector('.sc-p'), 'agent sparkle must include companion star .sc-p');
+  assert.equal(rowsByKind.get('board_read').querySelector('mask').querySelectorAll('.sc-d').length, 3, 'board_read must cut 3 waving dots inside <mask>');
 
-  const checkPath = seal.querySelector('.ag-br-sculpt-svg').querySelector('.sc-fg').querySelector('path');
-  assert.ok(checkPath);
-  assert.equal(checkPath.getAttribute('fill'), 'none');
+  const sealMask = seal.querySelector('.ag-br-sculpt-svg').querySelector('mask');
+  assert.ok(sealMask, 'approval seal must cut out checkmark via <mask>');
+  const sealCut = sealMask.querySelector('path');
+  assert.ok(sealCut && sealCut.getAttribute('fill') === 'none', 'approval seal mask checkmark path must set fill="none"');
   assert.equal(matChev.getAttribute('data-ag-br-orig-icon-hidden'), null, 'Material Symbols 960 chevron must not be hidden');
   assert.notEqual(matChev.style.display, 'none', 'Material Symbols 960 chevron must stay visible');
 
