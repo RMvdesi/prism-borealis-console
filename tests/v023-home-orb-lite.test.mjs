@@ -79,6 +79,11 @@ class MiniEl {
     this._ctxState = null;
   }
   get firstChild() { return this.children[0] || null; }
+  get previousElementSibling() {
+    if (!this.parentNode) return null;
+    const i = this.parentNode.children.indexOf(this);
+    return i > 0 ? this.parentNode.children[i - 1] : null;
+  }
   get isConnected() {
     let cur = this;
     while (cur) { if (cur._isDocRoot) return true; cur = cur.parentNode; }
@@ -148,10 +153,12 @@ class MiniEl {
     return String(sel || '').split(',').map((s) => s.trim()).filter(Boolean).some((s) => {
       if (s.startsWith('#')) return this.id === s.slice(1);
       let rest = s;
-      for (const m of rest.matchAll(/\[([^\]=]+)(?:="([^"]*)")?\]/g)) {
+      for (const m of rest.matchAll(/\[([^\]=^$*]+)([*^$]?=)?(?:"([^"]*)")?\]/g)) {
         const v = this.getAttribute(m[1]);
-        if (m[2] === undefined) { if (v === null) return false; }
-        else if (v !== m[2]) return false;
+        if (m[3] === undefined) { if (v === null) return false; }
+        else if (m[2] === '^=') { if (v === null || !v.startsWith(m[3])) return false; }
+        else if (m[2] === '*=') { if (v === null || !v.includes(m[3])) return false; }
+        else if (v !== m[3]) return false;
         rest = rest.replace(m[0], '');
       }
       for (const m of rest.matchAll(/\.([A-Za-z0-9_-]+)/g)) {
@@ -764,4 +771,77 @@ test('home-stage AB() prefix regression: home-ready, focusin/focusout focused at
 
   assert.equal(runScenario('on'), true, 'data-ag-br-battery="on" must trigger 8s eco VRAM reclaim');
   assert.equal(runScenario('off'), false, 'data-ag-br-battery="off" must wait 60s before VRAM reclaim');
+});
+
+test('[TH-007] holiday hat & snow overlay never hijacked as Home ws-bar, and sit above .surface-composer z-index', () => {
+  const buildAndRun = (withRealWsBar) => {
+    const env = makeEnv();
+    const home = env.doc.createElement('div');
+    home.className = 'agy-home';
+    const outer = env.doc.createElement('div');
+    const inner = env.doc.createElement('div');
+    const realBar = env.doc.createElement('div');
+    if (withRealWsBar) {
+      const wsBtn = env.doc.createElement('button');
+      wsBtn.setAttribute('data-testid', 'workspace-selector-trigger');
+      realBar.appendChild(wsBtn);
+      inner.appendChild(realBar);
+    }
+    const ib = env.doc.createElement('div');
+    ib.setAttribute('data-testid', 'agent-input-box');
+    const hatWrap = env.doc.createElement('div');
+    const hatBtn = env.doc.createElement('button');
+    hatBtn.setAttribute('data-testid', 'holiday-hat-button');
+    const hatCardWrap = env.doc.createElement('div');
+    hatCardWrap.setAttribute('data-testid', 'holiday-hat-card-wrapper');
+    const hatCel = env.doc.createElement('button');
+    hatCel.setAttribute('data-testid', 'holiday-hat-celebrate-button');
+    hatCardWrap.appendChild(hatCel);
+    hatWrap.appendChild(hatBtn);
+    hatWrap.appendChild(hatCardWrap);
+    const sc = env.doc.createElement('div');
+    sc.className = 'surface-composer';
+    const snow = env.doc.createElement('div');
+    snow.setAttribute('data-testid', 'holiday-snow-overlay');
+    const snowDismiss = env.doc.createElement('button');
+    snow.appendChild(snowDismiss);
+    const card = env.doc.createElement('div');
+    card.className = 'surface-composer-card';
+    const ed = env.doc.createElement('div');
+    ed.setAttribute('contenteditable', 'true');
+    card.appendChild(ed);
+    sc.appendChild(snow);
+    sc.appendChild(card);
+    ib.appendChild(hatWrap);
+    ib.appendChild(sc);
+    inner.appendChild(ib);
+    outer.appendChild(inner);
+    home.appendChild(outer);
+    env.body.appendChild(home);
+
+    vm.runInContext(readDlc('borealis-home-popovers.js'), env.ctx, { filename: 'borealis-home-popovers.js' });
+    vm.runInContext(readDlc('borealis-home-theater.js'), env.ctx, { filename: 'borealis-home-theater.js' });
+    const ui = {};
+    env.win.__agPrismBorealisModules.homeTheater.tagHomeAuxDom(env.doc, home, ui, 252);
+    return { ui, realBar, hatWrap, snow };
+  };
+
+  const withBar = buildAndRun(true);
+  assert.equal(withBar.hatWrap.getAttribute('data-ag-br-home-ws-bar'), null);
+  assert.equal(withBar.snow.getAttribute('data-ag-br-home-ws-bar'), null);
+  assert.equal(withBar.realBar.getAttribute('data-ag-br-home-ws-bar'), '1');
+  assert.equal(withBar.ui.wsBar, withBar.realBar);
+
+  const withoutBar = buildAndRun(false);
+  assert.equal(withoutBar.hatWrap.getAttribute('data-ag-br-home-ws-bar'), null);
+  assert.equal(withoutBar.snow.getAttribute('data-ag-br-home-ws-bar'), null);
+  assert.equal(withoutBar.ui.wsBar, null);
+
+  const livingCss = readDlc('borealis-styles-living.css');
+  const compMatch = livingCss.match(/\[data-testid="conversation-view"\]\s+\.surface-composer\{[^}]*z-index:(\d+)/);
+  const hatMatch = livingCss.match(/button\[data-testid="holiday-hat-button"\],\[data-testid="holiday-hat-party-burst"\]\)\{z-index:(\d+)\}/);
+  assert.ok(compMatch && hatMatch, 'living.css must define z-index for .surface-composer and holiday-hat-button/party-burst');
+  assert.ok(Number(hatMatch[1]) > Number(compMatch[1]), 'holiday hat z-index must exceed .surface-composer z-index');
+  assert.equal(livingCss.includes(':has('), false);
+  assert.equal(/[^\x00-\x7f]/.test(livingCss), false, 'living.css must remain pure ASCII');
 });

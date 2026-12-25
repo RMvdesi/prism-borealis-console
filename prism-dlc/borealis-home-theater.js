@@ -290,12 +290,13 @@ return{el:btn,sync,stopRaf,syncPresetDefault(di,inst){if(!an&&!pin&&typeof di===
 }
 const WS_TRIG_SEL='[data-testid*="project-selector"],[data-testid*="workspace-selector"],[data-testid*="branch-selector"]';
 const WS_ITEM_SEL='button,[role="combobox"],select,[data-testid*="project-selector"],[data-testid*="workspace"],[data-testid*="branch"]';
+const HOL_SEL='[data-testid^="holiday-"],[data-testid^="banked-reset"]';
 const RAIL_KEEP_SEL=Ts('app-logo-menu-trigger','app-icon-new-conversation-button','sidebar-toggle','toggle-sidebar-button');
 const RAIL_HIDE_SEL=`[data-ag-br-nav-btn="1"],${Ts('nav-back-button','nav-forward-button','sidebar-search-button','conversation-filter-button')}`;
 const RIGHT_GUARD_SEL=`${Ts('toggle-aux-sidebar','ag-prism-dock-trigger','titlebar-more-actions','toggle-overview-panel','toggle-maximize-pane','side-question-toolbar-button')},#ag-prism-theme-toggle,${Ts('conversation-list-sidebar','new-conversation-button')},${T('settings-button')},${T('open-settings-button')},${T('borealis-settings-trigger')}`;
 const TOP_CHROME_SEL=`${Ts('title-menu-bar','pane-titlebar-toolbar')},.agy-titlebar,div.shrink-0[style*="height: 46px"],${T('sidebar-split')} > div:first-child`;
 const RAIL_HIDE_LBL=/^(?:后退|前进|返回|back|forward|search|搜索|查找|筛选)/i,B_SEL='button,a,[role="button"]',A_GR='data-ag-br-home-greeting-wrap',A_WS='data-ag-br-home-ws-bar',A_RT='data-ag-br-home-rail-top',A_SH='data-ag-br-home-composer-shell',A_HD='data-ag-br-home-hide';
-const setIf=(el,a,v='1')=>{if(el&&ga(el,a)!==v)sa(el,a,v);},isBtnHide=(b)=>b.matches?.(RAIL_HIDE_SEL)||RAIL_HIDE_LBL.test(`${ga(b,'aria-label')} ${ga(b,'title')}`.trim()),isWS=(n)=>n.matches?.(WS_ITEM_SEL)||qs(n,WS_ITEM_SEL);
+const setIf=(el,a,v='1')=>{if(el&&ga(el,a)!==v)sa(el,a,v);},isBtnHide=(b)=>b.matches?.(RAIL_HIDE_SEL)||RAIL_HIDE_LBL.test(`${ga(b,'aria-label')} ${ga(b,'title')}`.trim()),isHol=(n)=>Boolean(n?.matches?.(HOL_SEL)||qs(n,HOL_SEL)),isWS=(n)=>!isHol(n)&&(n.matches?.(WS_ITEM_SEL)||qs(n,WS_ITEM_SEL));
 function syncRailWidth(doc,ui,rw){const h=doc?.documentElement;if(!h||!ui)return;const col=ga(h,'data-ag-borealis-sidebar-collapsed')==='1'||ga(h,'data-ag-cs-sidebar-collapsed')==='1',nw=rw>=40?Math.round(rw):(col?56:0);if(ui.railTop){if(ui.railW!==nw){sp(ui.railTop,'--ag-br-home-rail-w',`${nw}px`);ui.railW=nw;}if(nw>=40)setIf(ui.railTop,A_RT);else ra(ui.railTop,A_RT);}}
 function syncAttrSet(prev,nextSet,attr){for(const n of prev||[])if(!nextSet.has(n))ra(n,attr);for(const n of nextSet)setIf(n,attr);return Array.from(nextSet);}
 function clearHomeAuxDom(ui){if(!ui)return;ra(ui.greetWrap,A_GR);ra(ui.wsBar,A_WS);ra(ui.railTop,A_RT);const rs=ui.railTop?.style;if(ui.railW!=null&&isFn(rs?.removeProperty))rs.removeProperty('--ag-br-home-rail-w');for(const n of ui.shells||[])ra(n,A_SH);for(const n of ui.homeHidden||[])ra(n,A_HD);ui.shells=[];ui.homeHidden=[];ui.railTop=null;ui.railW=null;}
