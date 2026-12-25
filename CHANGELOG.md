@@ -1,5 +1,55 @@
 # Changelog
 
+## [v0.2.3] - 2026-12-25
+
+### English Summary
+
+**Craft & Workspace Motion**
+- **Unified 4-Petal Thinking Morph & Decaying Wave Rail**: Upgraded the thinking indicator to a lively 6-shape solid 4-petal morph paired with a calm decaying wavy rail (`240–300px`), dual-track worked-for transitions, and a soft `0.65s` completion anneal.
+- **10 Crisp Ceramic Action Glyphs & Micro-Icons**: Refined workspace tool-action icons to `15px` monochrome solid-mask silhouettes matched to `--df-ink`, added document/skill micro-icons, and tightened bundle size through lossless engine slimming.
+- **Swiss Minimalist Consecutive-Action Whitespace**: Gently collapsed repeated icons across consecutive identical tool steps after anneal (revealing immediately on hover, focus, or expand) and dimmed quiet background steps (`board_post`, `board_read`, `timer`) to reduce visual noise.
+- **Accurate Live Swarm Badges**: Unwrapped nested step payloads and matched exact Swarm runtime state so active/standby badges and counts stay reliable in workspace views.
+- **Dual-State Cloud & Remote Project Icons**: Added ceramic dual-state micro-cloud, remote-control, and SSH project icons across sidebar headers and collapsed rail monograms.
+
+**Home Companion Orb & Preferences**
+- **2-Mode Home Orb (`Velvet 3D` / `Pure Fluid`)**: Introduced a lightweight 2D pure-fluid slow-morph mode (`0 WebGL2`, `0 ctx.filter`, frame-throttled) alongside the default `Velvet 3D` orb, wired with synchronized bilingual controls in both Quick Settings and the Theme Dock (automatically mapping any legacy mode value to `Pure Fluid`).
+- **Home Composer Readiness Guard**: Restored the `data-ag-br-home-ready` attribute prefix helper so the Home composer always renders visibly across both modes and battery-saver reclaim cycles cleanly.
+- **Cross-Restart Preference Persistence (`#24`)**: Connected official host preference persistence (`__agPrismThemePackSetPref`) with merged theme preferences and graceful fallback on older Obsidian Prism versions, ensuring Home orb skin, orb mode, and studio preset survive restarts in both dual-mode and standalone editions (plus aligned 8-key validation across the standalone runner).
+
+**Compatibility, Stability & Community Fixes**
+- **Antigravity 2.43.x Compatibility & Holiday Decorations**: Preserved clean code-block line selection and scroll-bottom behavior; excluded holiday hat, snow overlay, and banked-reset elements from Home workspace-bar misclassification and lifted holiday hat and confetti stacking above `.surface-composer` in conversations.
+- **Built-in Browser-Hole Opacity (`#25` / PR `#26`)**: Scoped transparency strictly to browser-hole ancestors with 4-ID Home specificity so overview panels, overlays, and left panes remain opaque while split browsers stay open cleanly.
+- **Base UI Menu Exit & Tooltip Ghost-Flash Fix (`#22` / PR `#23`, thanks to `@ChenYueC`)**: Prevented pop-style lazy reclamation from aborting Base UI exit transitions or flashing closed menus when hovering tooltips.
+- **Streaming Scroll-Bottom Halo Plate (`#21`)**: Restored a steady scroll-bottom disc wrapped in a matte dual organic halo plate during active streaming.
+- **Full-Site Polish & Lifecycle Hardening**: Refined model-picker stacking, scrollbar edge alignment and resting opacity, settings sidebar selectors, nested pulse-bar width/clipping guards, Home topbar (`46px`) contrast and steady luminance, queued-turn spacing, `stepMorph` observer cleanup on destroy, and exit-retry state resets.
+- **Sidebar Approval Keyword Safety (`#27`)**: Verified that the current codebase already replaces broad `[aria-label]`/`[title]` keyword matching with strict icon/state checks that protect clickable conversation links.
+- **Community Acknowledgements**: Special thanks to **`@ChenYueC`** for **`PR #23`** (original Git `Author` preserved), **`PR #26`**, and detailed diagnostics across `#21`, `#22`, `#24`, and `#25`.
+
+---
+
+### 中文更新摘要
+
+**工作台动效与图标雕琢**
+- **统一四瓣花思考变形与禅意波浪轨**：思考指示器升级为灵动的 6 形实心四瓣花循环变形，搭配 `240–300px` 柔和衰减波浪轨、双轨完成过渡与 `0.65s` 退火沉静收尾。
+- **10 枚素烧单色动作图标与文档/技能微标**：动作图标收紧为 `15px` 单色剪影并对齐 `--df-ink` 柔和墨阶，补齐文档与技能步骤微图标；同步完成无损引擎瘦身以降低加载体积。
+- **连续同动作瑞士极简留白与降噪**：连续相同的工具步骤在退火完成后自动淡隐重复图标（悬停、聚焦或展开时立即显现），并对安静背景步骤（`board_post`、`board_read`、`timer`）柔和降饱和，显著减轻长对话视觉噪音。
+- **精准恢复 Swarm 状态徽章**：兼容解包外层步骤结构并对齐精确运行态判断，使工作台 Swarm 徽章与计数保持准确同步。
+- **云端与远程项目素烧双态小云朵**：为云端、远程控制与 SSH 项目标题及窄轨缩略图标补齐素烧双态微图标。
+
+**首页伴生球与跨重启记忆**
+- **首页伴生球二档切换（「丝绒 3D」/「纯色流体」）**：在默认「丝绒 3D」之外新增零 WebGL2、零滤镜开销的 2D「纯色流体」轻盈缓动档位，快捷设置与主题 Dock 双端双向同步且支持中英双语标签（旧版残留档位自动平滑归入「纯色流体」）。
+- **首页输入框显隐守卫修复**：修复首页准备完成属性前缀拼接，确保双档位下首页输入框始终正常可见，省电模式离场回收正常生效。
+- **跨重启偏好记忆修复（`#24`）**：接入宿主官方偏好保存接口（`__agPrismThemePackSetPref`）并合并读取当前主题偏好，同时在旧版 Obsidian Prism 上自动平滑降级；首页球体皮肤、形态档位与工作室预设重启后不再重置，独立运行端同步对齐 8 项配置校验。
+
+**兼容性、稳定性与社区修复**
+- **Antigravity 2.43.x 兼容与节日装饰保护**：保障代码块选字与回底交互顺畅；将圣诞帽、雪花覆层与额度重置卡片排除出首页项目栏识别，并在会话页抬升圣诞帽与彩花层级至输入框 `.surface-composer` 之上，避免帽檐被遮挡或被误改样式。
+- **内置浏览器挖空浮层防透明（`#25` / PR `#26`）**：将透明规则严格限定于浏览器挖空祖先并提升首页规则优先级，保证概览面板、浮层与左侧栏维持实体底色，同时分屏浏览器切换保持畅通。
+- **关闭菜单后悬停 Tooltip 闪现修复（`#22` / PR `#23`，感谢 `@ChenYueC`）**：避免弹出层样式表按需回收打断 Base UI 退场动画，消除已关闭菜单在悬停其他按钮时原地闪现的问题。
+- **流式执行「回到底部」陶瓷双环光晕（`#21`）**：重塑稳态回底圆盘，流式输出期间外层呈现柔和的双层雾面光晕底盘。
+- **全站细节打磨与生命周期加固**：优化模型选择器层级、滚动条贴边对齐与静息透明度、设置侧栏选择器、嵌套遥测条宽度防裁切、首页 `46px` 顶栏对比度与稳态亮度、排队消息留白，以及销毁时清理观察器与退场重试状态复位。
+- **侧边栏含审批关键词会话保护（`#27`）**：经核对当前源码已移除早期宽泛的 `[aria-label]`/`[title]` 关键词隐藏逻辑，改用严格状态节点校验并跳过可点击会话链接。
+- **社区致谢**：诚挚感谢 **`@ChenYueC`** 贡献 **`PR #23`**（已保留原 Git `Author` 署名）、**`PR #26`**，以及在 `#21`、`#22`、`#24`、`#25` 中的细致定位与反馈。
+
 ## [v0.2.2] - 2026-12-23
 
 ### English Summary

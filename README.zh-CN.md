@@ -8,7 +8,7 @@
 
 ![Borealis 双极陶瓷首页与活体 M3E 变形时钟预览](./assets/renders/hero-borealis-home.png)
 
-> **全网唯一跨平台整包（`v0.2.0`）**：在 Releases 下载唯一整包 `borealis-v0.2.0.zip`，既可 **脱离 Obsidian Prism 独立运行于原版 Google Antigravity**（零外部依赖），也可作为 Ed25519 V2 签名主题包在 **[Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) `v1.1.0+`** 内一键启用。
+> **全网唯一跨平台整包（`v0.2.3`）**：在 Releases 下载唯一整包 `borealis-v0.2.3.zip`，既可 **脱离 Obsidian Prism 独立运行于原版 Google Antigravity**（零外部依赖），也可作为 Ed25519 V2 签名主题包在 **[Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) `v1.1.0+`** 内一键启用。
 
 </div>
 
@@ -16,10 +16,10 @@
 
 ## 安装与自动更新
 
-Borealis（`theme-borealis` `v0.2.2`）以 **唯一跨平台整包** 形式分发，同时内置独立运行壳与经签名的 [`prism-dlc/`](./prism-dlc/) 载荷：
+Borealis（`theme-borealis` `v0.2.3`）以 **唯一跨平台整包** 形式分发，同时内置独立运行壳与经签名的 [`prism-dlc/`](./prism-dlc/) 载荷：
 
 ### 方式一 · 独立运行（无需安装 Obsidian Prism）
-1. 从 GitHub Releases 下载 `borealis-v0.2.0.zip` 并解压到本地目录。
+1. 从 GitHub Releases 下载 `borealis-v0.2.3.zip` 并解压到本地目录。
 2. 运行解压目录内的跨平台安装脚本：
    - **Windows**：`tools\install.cmd`（或 `node tools/install.mjs --install`）
    - **macOS / Linux**：`sh tools/install.sh`（或 `node tools/install.mjs --install`）
