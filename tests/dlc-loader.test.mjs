@@ -60,11 +60,11 @@ function signTestManifest(filesObj, version = '1.0.0') {
   return { manifest, pubRaw };
 }
 
-test('real prism-dlc passes Ed25519 V2 verification with 45/45 SHA-256 intact', () => {
+test('real prism-dlc passes Ed25519 V2 verification with 46/46 SHA-256 intact', () => {
   const res = verifyDlcDirectory(REAL_DLC_DIR);
   assert.equal(res.ok, true, `expected ok=true, got reason=${res.reason}`);
   assert.equal(res.version, EXPECTED_DLC_VERSION);
-  assert.equal(res.filesMap.size, 45);
+  assert.equal(res.filesMap.size, 46);
   assert.equal(res.manifest.integrity.sigVersion, 2);
 });
 
@@ -92,7 +92,7 @@ test('buildStandalonePayload orders shim -> engines -> scripts and has stable co
   assert.equal(p1.codeHash, p2.codeHash, 'codeHash must depend on signed code + shim, not runtime config');
   const iShim = p1.jsBundle.indexOf('__SHIM_ORDER_MARKER__');
   const iEng = p1.jsBundle.indexOf('__agPrismBorealisOrbEngine');
-  const iClient = p1.jsBundle.indexOf('__agPrismThemePack = api');
+  const iClient = p1.jsBundle.search(/__agPrismThemePack\s*=\s*api/);
   assert.ok(iShim >= 0 && iEng > iShim && iClient > iEng, 'expected strict shim -> engines -> scripts ordering');
 });
 

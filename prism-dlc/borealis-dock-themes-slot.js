@@ -2,8 +2,9 @@
 'use strict';
 if(!root)return;
 const mods=(root.__agPrismBorealisModules=root.__agPrismBorealisModules||{});
-const NS='http://www.w3.org/2000/svg',OWN='data-ag-prism-theme-pack-owned',SID='ag-br-dock-slot-css',AKEY='ag-br-ceramic-audio',MKEY='ag-br-last-motion',AB='data-ag-borealis-',CS='data-ag-cs-',TD='data-testid',BP='borealis-dock-';
+const NS='http://www.w3.org/2000/svg',OWN='data-ag-prism-theme-pack-owned',SID='ag-br-dock-slot-css',AKEY='ag-br-ceramic-audio',MKEY='ag-br-last-motion',OKEY='borealis:v4:orb-mode',AB='data-ag-borealis-',CS='data-ag-cs-',TD='data-testid',BP='borealis-dock-';
 const MTIERS=[['ultra',9,12],['subtle',10,13],['off',11,14]];
+const OMODES=[['velvet3d',26,29],['liquid2d',27,30],['static',28,31]];
 const PRS=[['terracotta','陶土暖阳','Terracotta'],['porcelain','清透净瓷','Porcelain'],['lilac_mint','丁香薄荷','Lilac Mint'],['deep_night','深海夜','Deep Night']];
 const PSET=new Set(PRS.map((p)=>p[0])),PITCH=[0.94,1.06,1.18,1.30],PK='sh cv sf wl hv bu sa sai ac ai i1 i2 i3 o1 o3'.split(' ');
 const PALS=[
@@ -75,17 +76,20 @@ const isZh=(d,h,c)=>{const v=[ga(h,'data-lang'),c?.lang,c?.config?.language,ga(d
 const getPr=(d,c)=>{const v=ok(()=>(fn(c?.getPreset)?c.getPreset():c?.config?.borealisHomePreset));if(PSET.has(v))return v;const a=ga(d?.documentElement,AB+'preset');return PSET.has(a)?a:'terracotta';};
 const getDk=(d,h,c)=>{if(fn(c?.isDark)){const v=ok(()=>c.isDark());if(typeof v==='boolean')return v;}for(const v of[ga(h,'data-theme'),ga(d?.documentElement,AB+'polarity'),ga(d?.documentElement,CS+'theme')])if(v==='light'||v==='dark')return v==='dark';return c?.config?.themeOverride!=='light';};
 const normM=(v)=>(v==='off'||v==='reduced'?'off':v==='subtle'?'subtle':v==='standard'?'standard':v==='ultra'||v==='full'?'ultra':'');
+const normO=(v)=>(v==='velvet3d'||v==='liquid2d'||v==='static'?v:'');
 const remM=(m)=>{if(m==='ultra'||m==='standard'||m==='subtle'){root.__agBrLastMotion=m;ok(()=>root.localStorage?.setItem?.(MKEY,m));}};
 const getMot=(d,h,c)=>{const r=d?.documentElement;if(ga(r,CS+'perf-mode')==='performance'||c?.config?.performanceMode==='performance')return'off';return normM(ga(r,AB+'motion'))||normM(ga(r,CS+'motion'))||normM(ga(h,'data-motion'))||normM(c?.config?.motionLevel)||'ultra';};
+const getOrb=(d,c)=>normO(ga(d?.documentElement,AB+'orb-mode'))||normO(c?.config?.currentThemePrefs?.orbMode)||normO(c?.config?.themePrefs?.borealis?.orbMode)||normO(ok(()=>root.localStorage?.getItem?.(OKEY)))||'velvet3d';
 const getAud=(d)=>(fn(root.__agBrAudio?.isEnabled)?Boolean(ok(()=>root.__agBrAudio.isEnabled())):((a)=>(a==='on'||a==='off'?a==='on':ok(()=>root.localStorage?.getItem?.(AKEY))==='on'))(ga(d?.documentElement,'data-ag-br-audio')));
 const emitEv=(name,detail)=>fn(root.dispatchEvent)&&ok(()=>{const E=root.CustomEvent||root.Event;if(fn(E))root.dispatchEvent(new E(name,{detail}));});
 const emitAud=(on)=>emitEv('ag-br:audio-change',{enabled:Boolean(on)});
 const emitMot=(m,prev)=>emitEv('ag-br:motion-change',{motionLevel:m,prevLevel:prev});
+const emitOrb=(m)=>emitEv('ag-br:orb-mode-change',{orbMode:m});
 const saveCfg=(c,e)=>(fn(c?.patchConfig)?(ok(()=>c.patchConfig(e)),true):fn(root.__agPrismSetting)?(ok(()=>root.__agPrismSetting(JSON.stringify({action:'patch-batch',entries:e}))),true):false);
 const savePref=(c,p)=>(fn(mods.patchBorealisPrefs)?mods.patchBorealisPrefs(p):saveCfg(c,{...(typeof p?.soundEnabled==='boolean'?{soundEnabled:p.soundEnabled}:{}),themePrefs:{borealis:p}}));
 const reveal=(o,f)=>{if(fn(root.__agBrAnchorReveal))ok(()=>root.__agBrAnchorReveal(o,f));else f();};
-const ZH='Borealis 实时画室与试听台|Borealis 实时画室|深色|浅色|切换到浅色极性|切换到深色极性|轻触极光球试听|画室色调|氛围动效|全开|精简|静默|全开完整流体与微生命动效|精简聚焦核心反馈，暂停点阵与底流体|0ms 全站静默省电|标准|陶瓷轻音|已试听·仍关|已试听|已开启|已静音|点击关闭陶瓷轻音|点击开启陶瓷轻音|试听|试听一声瓷器轻响'.split('|');
-const EN='Borealis live studio and audio console|Borealis Studio|Dark|Light|Switch to light polarity|Switch to dark polarity|Tap mini aurora orb|Studio|Atmosphere|Full|Subtle|Silent|Full ambient life and fluid motion|Subtle focus mode, pauses ambient dot-grid & fluid|0ms silent power saver|Standard|Ceramic|Sampled·Off|Chime!|On|Off|Mute ceramic sound|Enable ceramic sound|Try|Audition ceramic chime'.split('|');
+const ZH='Borealis 实时画室与试听台|Borealis 实时画室|深色|浅色|切换到浅色极性|切换到深色极性|轻触极光球试听|画室色调|氛围动效|全开|精简|静默|全开完整流体与微生命动效|精简聚焦核心反馈，暂停点阵与底流体|0ms 全站静默省电|标准|陶瓷轻音|已试听·仍关|已试听|已开启|已静音|点击关闭陶瓷轻音|点击开启陶瓷轻音|试听|试听一声瓷器轻响|首页极光球|丝绒 3D|轻盈纯色|极简静止|丝绒 3D（WebGL2 满血）|轻盈纯色（2D 活体融球·超低占用）|极简静止（0 帧极省电）'.split('|');
+const EN='Borealis live studio and audio console|Borealis Studio|Dark|Light|Switch to light polarity|Switch to dark polarity|Tap mini aurora orb|Studio|Atmosphere|Full|Subtle|Silent|Full ambient life and fluid motion|Subtle focus mode, pauses ambient dot-grid & fluid|0ms silent power saver|Standard|Ceramic|Sampled·Off|Chime!|On|Off|Mute ceramic sound|Enable ceramic sound|Try|Audition ceramic chime|Home Orb|Velvet 3D|Living 2D|Static|Velvet 3D (Full WebGL2)|Living 2D (2D metaball · low power)|Static (0fps ultra-low power)'.split('|');
 
 function mount(slotEl,ctx={}){
   if(!slotEl||typeof slotEl!=='object')return false;
@@ -95,7 +99,7 @@ function mount(slotEl,ctx={}){
 
   let dead=false,aCtx=null,aHp=null,pIdx=0,audN=0,hT=0,rT=0,bT=0,hMode='';
   const tm=new Set(),ls=[],obs=[],H=doc.documentElement,t0=boxOf(slotEl,ctx);
-  let sBox=t0.box,sEl=bindSt(sBox,doc),sHost=t0.host,curPr=getPr(doc,ctx),curDk=getDk(doc,sHost,ctx),curMot=getMot(doc,sHost,ctx),curAud=getAud(doc);
+  let sBox=t0.box,sEl=bindSt(sBox,doc),sHost=t0.host,curPr=getPr(doc,ctx),curDk=getDk(doc,sHost,ctx),curMot=getMot(doc,sHost,ctx),curOrb=getOrb(doc,ctx),curAud=getAud(doc);
   if(curMot!=='off')remM(curMot);
 
   const sch=(f,ms)=>{if(!fn(root.setTimeout))return 0;const id=root.setTimeout(()=>{tm.delete(id);if(!dead)f();},ms);ok(()=>id?.unref?.());tm.add(id);return id;};
@@ -154,9 +158,20 @@ function mount(slotEl,ctx={}){
     const b=bt('d-mb fl m0 t2 d-an',`motion-${tier}`,{'data-motion-tier':tier});
     b.addEventListener('click',()=>onMot(tier));motBtns.set(tier,b);app(motSeg,b);
   }
+  const orbLbl=sp('d-sl'),orbVal=sp('d-sv'),orbSeg=el('div','d-ms3',null,{role:'radiogroup',[TD]:BP+'orb-mode-seg'}),orbBtns=new Map();
+  const onOrb=(m)=>{
+    const nx=normO(m);if(dead||!nx)return;sfx('tap');curOrb=nx;let res;
+    if(fn(br()?.setOrbMode))res=ok(()=>br().setOrbMode(nx));
+    if(!res&&ga(H,AB+'orb-mode')!==nx){sa(H,AB+'orb-mode',nx);ok(()=>root.localStorage?.setItem?.(OKEY,nx));savePref(ctx,{orbMode:nx});emitOrb(nx);}
+    render();beat();
+  };
+  for(const[m]of OMODES){
+    const b=bt('d-mb fl m0 t2 d-an',`orb-mode-${m}`,{'data-orb-mode':m});
+    b.addEventListener('click',()=>onOrb(m));orbBtns.set(m,b);app(orbSeg,b);
+  }
   const audIc=el('span','d-ic fl fn',null,hid),audT=sp('d-tt'),audS=sp('d-sb1'),audBtn=bt('d-ac fl m0 t2 d-an','audio-toggle',null,audIc,sp('d-tx fc m0',audT,audS));
   const tstL=sp('d-al'),tstBtn=bt('d-at fc fn t2 d-an','audio-audition',{'data-audition-count':'0'},svg(doc,11,1.8,[['path',{d:'M6.4 4.8L15.4 10L6.4 15.2Z',...F}]]),tstL);
-  app(rootEl,stageEl,studioEl,dv('d-ct t1 d-an',dv('d-mr fc',dv('d-sh fl',motLbl,motVal),motSeg),dv('d-ag m0',audBtn,tstBtn)));
+  app(rootEl,stageEl,studioEl,dv('d-ct t1 d-an',dv('d-mr fc',dv('d-sh fl',motLbl,motVal),motSeg),dv('d-mr fc',dv('d-sh fl',orbLbl,orbVal),orbSeg),dv('d-ag m0',audBtn,tstBtn)));
 
   const beat=()=>{if(curMot==='off')return;bT=clr(bT);sa(miniEl,'data-beat','1');bT=sch(()=>ra(miniEl,'data-beat'),190);};
   const pop=(b)=>{rT=clr(rT);sa(b,'data-ring','1');sa(orbBtn,'data-ring','1');rT=sch(()=>{ra(b,'data-ring');ra(orbBtn,'data-ring');},340);};
@@ -164,12 +179,14 @@ function mount(slotEl,ctx={}){
   const render=()=>{
     if(dead)return;const zh=isZh(doc,sHost,ctx),T=zh?ZH:EN,ar=PRS.find((p)=>p[0]===curPr)||PRS[0];
     const actTier=curMot==='off'?'off':curMot==='subtle'?'subtle':'ultra';
-    sa(rootEl,'data-preset',curPr);sa(rootEl,'data-polarity',curDk?'dark':'light');sa(rootEl,'data-motion',curMot);sa(rootEl,'data-audio',curAud?'on':'off');
+    sa(rootEl,'data-preset',curPr);sa(rootEl,'data-polarity',curDk?'dark':'light');sa(rootEl,'data-motion',curMot);sa(rootEl,'data-orb-mode',curOrb);sa(rootEl,'data-audio',curAud?'on':'off');
     sa(rootEl,'aria-label',T[0]);ttl.textContent=T[1];setK(polIc,polSvg(doc,curDk));polTx.textContent=curDk?T[2]:T[3];
     tip(polBtn,curDk?T[4]:T[5]);tip(orbBtn,T[6]);sLbl.textContent=T[7];sa(swGrid,'aria-label',T[7]);sVal.textContent=zh?ar[1]:ar[2];
     for(const[pid,r]of swBtns){const lb=zh?r.zn:r.en;r.lb.textContent=lb;prs(r.bt,pid===curPr);tip(r.bt,lb);}
     motLbl.textContent=T[8];sa(motSeg,'aria-label',T[8]);motVal.textContent=curMot==='standard'?T[15]:curMot==='subtle'?T[10]:curMot==='off'?T[11]:T[9];
     for(const[tier,li,ti]of MTIERS){const b=motBtns.get(tier);if(!b)continue;b.textContent=T[li];prs(b,tier===actTier);tip(b,T[ti]);}
+    orbLbl.textContent=T[25];sa(orbSeg,'aria-label',T[25]);orbVal.textContent=curOrb==='liquid2d'?T[27]:curOrb==='static'?T[28]:T[26];
+    for(const[m,li,ti]of OMODES){const b=orbBtns.get(m);if(!b)continue;b.textContent=T[li];prs(b,m===curOrb);tip(b,T[ti]);}
     prs(audBtn,curAud);setK(audIc,spkSvg(doc,curAud));audT.textContent=T[16];audS.textContent=hMode==='m'?T[17]:hMode==='l'?T[18]:(curAud?T[19]:T[20]);tip(audBtn,curAud?T[21]:T[22]);
     tstL.textContent=T[23];tip(tstBtn,T[24]);sa(tstBtn,'data-audition-count',audN);
   };
@@ -199,11 +216,12 @@ function mount(slotEl,ctx={}){
   on(tstBtn,'click',()=>onAud(tstBtn));on(orbBtn,'click',()=>onAud(orbBtn));
 
   const shAt=['data-theme','data-lang','data-motion'];
-  const sync=()=>{if(dead)return;const ap=ga(H,AB+'preset'),hp=ga(sHost,'data-theme')||ga(H,AB+'polarity')||ga(H,CS+'theme');if(PSET.has(ap))curPr=ap;if(hp==='light'||hp==='dark')curDk=hp==='dark';curMot=getMot(doc,sHost,ctx);if(curMot!=='off')remM(curMot);curAud=getAud(doc);render();};
+  const sync=()=>{if(dead)return;const ap=ga(H,AB+'preset'),hp=ga(sHost,'data-theme')||ga(H,AB+'polarity')||ga(H,CS+'theme');if(PSET.has(ap))curPr=ap;if(hp==='light'||hp==='dark')curDk=hp==='dark';curMot=getMot(doc,sHost,ctx);if(curMot!=='off')remM(curMot);curOrb=getOrb(doc,ctx);curAud=getAud(doc);render();};
   const watch=(n,at)=>{if(n&&fn(root.MutationObserver)){const o=new root.MutationObserver(sync);ok(()=>o.observe(n,{attributes:true,attributeFilter:at}));obs.push(o);}};
-  watch(H,[AB+'preset',AB+'polarity',CS+'theme',AB+'motion',CS+'motion',CS+'perf-mode','data-ag-br-audio',CS+'lang']);
+  watch(H,[AB+'preset',AB+'polarity',CS+'theme',AB+'motion',CS+'motion',CS+'perf-mode',AB+'orb-mode','data-ag-br-audio',CS+'lang']);
   if(sHost&&sHost!==H)watch(sHost,shAt);
   on(root,'ag-br:audio-change',()=>{if(!dead){curAud=getAud(doc);render();}});
+  on(root,'ag-br:orb-mode-change',(ev)=>{if(dead)return;const nm=normO(ev?.detail?.orbMode)||getOrb(doc,ctx);curOrb=nm;render();});
   on(root,'ag-br:motion-change',(ev)=>{if(dead)return;const nm=normM(ev?.detail?.motionLevel)||getMot(doc,sHost,ctx);curMot=nm;if(nm!=='off')remM(nm);render();});
   on(root,'ag-prism-theme-switch',sync);
 
@@ -226,7 +244,7 @@ function mount(slotEl,ctx={}){
       const st=findSt(slotEl);if(st&&st!==sEl)ok(()=>st.remove?.());
       sBox=sEl=null;mnt.delete(slotEl);act.delete(slotEl);
     },
-    getState:()=>({preset:curPr,dark:curDk,motionLevel:curMot,silentPower:curMot==='off',audioEnabled:curAud,auditionCount:audN,styleInjected:Boolean(sEl&&sEl.isConnected!==false)}),
+    getState:()=>({preset:curPr,dark:curDk,motionLevel:curMot,orbMode:curOrb,silentPower:curMot==='off',audioEnabled:curAud,auditionCount:audN,styleInjected:Boolean(sEl&&sEl.isConnected!==false)}),
   });
   act.add(slotEl);return true;
 }
