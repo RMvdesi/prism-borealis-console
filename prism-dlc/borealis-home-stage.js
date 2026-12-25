@@ -10,7 +10,7 @@ const P_IDS=hh.PRESET_IDS||['terracotta','lilac_mint','porcelain','deep_night'],
 const{T,qs,sa,ga,ra,rect,addAll,hasHole,isMOff,bindTpSurge,rAF,cAF}=u,mk=(t,c,a,txt)=>u.mkNode(doc,t,c,a,txt),mkC=(c,a)=>mk('canvas',c,a),vw=()=>Number(root.innerWidth)||1280,nM=()=>Date.now(),mr=Math.round;
 const DA='data-ag-',BR=(s)=>DA+'borealis-'+s,CS=(s)=>DA+'cs-'+s,AB=(s)=>DA+'br-'+s,B='ag-br-',HB=B+'home-',BH='borealis-home-',DV='data-visible',DD='data-drawer',CF='data-composer-focused';
 const IB_SEL=T('agent-input-box'),CV_SEL=T('conversation-view'),TB_SEL=`${T('sidebar-toggle')},${T('toggle-sidebar-button')}`,NAV_SEL=`${T('sidebar-split')}>div:first-child,${T('conversation-row-sidebar')},.ag-prism-part-conv-row,.ag-pp-cw,a[href*="/c/"],${T('nav-back-button')},${T('nav-forward-button')}`,ACT_A=BR('home-active'),PR_A=BR('preset'),OM_A=BR('orb-mode'),OM_EV='ag-br:orb-mode-change',PAS={passive:Y};
-const nSk=(v)=>/^(classic|aurora|mint_sky|amber_gold)$/.test(v)?v:'',oL=()=>mods.homeOrbLite,vOm=(v)=>v==='liquid2d'||v==='static'||v===V3?v:'',nOm=(v)=>oL()?.normalizeOrbMode?oL().normalizeOrbMode(v):(vOm(v)||V3);
+const nSk=(v)=>/^(classic|aurora|mint_sky|amber_gold)$/.test(v)?v:'',oL=()=>mods.homeOrbLite,vOm=(v)=>v==='static'||v==='liquid2d'?'static':(v===V3?V3:''),nOm=(v)=>oL()?.normalizeOrbMode?oL().normalizeOrbMode(v):(vOm(v)||V3);
 const hE=doc?.documentElement,iP=ga(hE,BR('polarity'))==='dark'?'dark':'light',hP=ga(hE,PR_A),ui={},st={id:P_SP[hP]?hP:(iP==='dark'?'deep_night':'terracotta'),p:iP};
 let ef=null,eo=null,ep=null,epop=null,epi=null,ecl=null,egl=null,eth=null,eas=null,eit=null,eis=null,ejl=null,egz=null,elv=null;
 const s0=nSk(iSk)||nSk(tPf?.orbSkin)||nSk(tPf?.borealis?.orbSkin)||nSk(ht.readSavedSkin?.()),om0=vOm(iOM)||vOm(tPf?.orbMode)||vOm(tPf?.borealis?.orbMode)||vOm(ga(hE,OM_A))||vOm(oL()?.readSavedOrbMode?.());
@@ -106,7 +106,7 @@ const sGrp=mk('div',HB+'dock-group'),oE=root[BPR+'OrbEngine'],sk=oE?.SKINS||{},s
 for(const sid of oE?.SKIN_IDS||['classic','aurora','mint_sky','amber_gold']){
 const ss=sk[sid],btn=mkB(B+'swatch-btn is-pearl',{'data-skin':sid,'aria-label':`Orb skin ${ss?.en||sid}`,title:ss?.name||sid});
 btn.style.background=ss?.swatch||swM[sid]||'#c25e28';bM(btn,4);
-onClk(btn,()=>{pTy(S_PITCH[sid]||1);skI=sid;hasSk=Y;wSk(sid);onSS?.(sid);setSk(sid,isOff(),1,!isOff());sWh();if(susp)p1(eo);const o=gOC();pulse(o.cx,o.cy,.78);sSb(`极光球已换装「${ss?.name||sid}」${oM==='static'?'纯色流体配色':oM==='liquid2d'?'纯色融球配色':'丝绒皮肤'}`);sDk();});
+onClk(btn,()=>{pTy(S_PITCH[sid]||1);skI=sid;hasSk=Y;wSk(sid);onSS?.(sid);setSk(sid,isOff(),1,!isOff());sWh();if(susp)p1(eo);const o=gOC();pulse(o.cx,o.cy,.78);sSb(`极光球已换装「${ss?.name||sid}」${oM==='static'?'纯色流体配色':'丝绒皮肤'}`);sDk();});
 sBtns.push(btn);sGrp.appendChild(btn);
 }
 addAll(ctls,[pGrp,mk('span',B+'group-sep'),sGrp]);
@@ -366,8 +366,8 @@ if(h&&ga(h,OM_A)!==nx)sa(h,OM_A,nx);
 if(op?.persist!==F){if(oL()?.writeSavedOrbMode)oL().writeSavedOrbMode(nx);else ok(()=>root.localStorage?.setItem?.('borealis:v4:orb-mode',nx));onOM?.(nx);}
 if(!op?.fromEvent&&op?.broadcast!==F)dis(OM_EV,{orbMode:nx});
 if(nx===prev)return oM;
-if(iLv()&&!vSu){if(prev!==V3&&nx!==V3&&eo?.setMode){eo.setMode(nx);if(susp)p1(eo);sDk(Y);}else{mOb(cS(),Y);if(nx===V3){wOb(gen);if(!vReq.pile)warmV(0);}}}
-else if(eo){if((prev===V3)!==(nx===V3)){dE(eo);eo=null;oRdy=F;}else eo.setMode?.(nx);}
+if(iLv()&&!vSu){mOb(cS(),Y);if(nx===V3){wOb(gen);if(!vReq.pile)warmV(0);}}
+else if(eo){dE(eo);eo=null;oRdy=F;}
 if(nx===V3&&!vReq.pile&&!iLv())aA(()=>warmV(0),450);
 return oM;
 }
@@ -384,7 +384,7 @@ playReturnBloom(){if(dead||susp||red)return;navOut=F;egz?.setLocked?.(F);sSb(dSu
 openStatsPopover:(k)=>epop?.open?.(k),
 getDebugState(){
 const os=eo?.getSnapshot?.()||null,sp=cS(),th=eth?.getStats?.()||{beatCount:0,lastLabel:null},cs=ecl?.getState?.()||{shape:'Cookie7Sided',analog:F},gd=(x)=>x?.getDrawCount?.()??0,gs=(x)=>x?.getState?.()||null,su=(x)=>!!x?.isSuspended?.();
-return{mounted:iLv(),cached:cch,homeVisible:!!(ui.hh&&!vSu),vramFreed:!eo&&!ep&&!ef,presetId:eP(),studioEnv:sp?.studioId||null,polarity:sp?.polarity||st.p,orbMode:oM,suspended:susp,vtSuspended:vtS,reducedMotion:red,backdropEngine:ef?'fluid-1d-verbatim':'none',backdropDraws:gd(ef),wingCharCount:epi?.getCount?.()??0,activeStatsPopover:popA(),clockShape:cs.shape,clockAnalog:cs.analog,intro:gs(eit)||{done:Y,active:F,durationMs:800},inspireCount:eis?.getCount?.()??0,inspireVisible:!!eis?.isVisible?.(),inspirePage:eis?.getPage?.()??0,glance:gs(egl),gazeSource:egz?.getActiveSource?.()||null,railJelly:ejl?.getStats?.()||null,idleTheater:th,living:gs(elv),whipTintRgb:whipRgb,homeSurge:surg()?.getDebugState?.()||null,orb:eo?{engine:oM===V3?'v7-verbatim':(oM==='liquid2d'?'lite-liquid-2d':'lite-static-2d'),mode:oM,webgl2:oM===V3,ready:!!eo.isReady?.(),skinId:eo.getSkin?.()||skI,glError:os?os.glError:0,drawCount:gd(eo),suspended:su(eo),velvetAssetsRequested:{...vReq},snapshot:os}:null,props:ep?{engine:'r21-three-verbatim',webgl2:Y,glError:ep.getGlError?.()??0,drawCount:gd(ep),suspended:su(ep),sculptures:ep.getSnapshots?.()||[]}:null};
+return{mounted:iLv(),cached:cch,homeVisible:!!(ui.hh&&!vSu),vramFreed:!eo&&!ep&&!ef,presetId:eP(),studioEnv:sp?.studioId||null,polarity:sp?.polarity||st.p,orbMode:oM,suspended:susp,vtSuspended:vtS,reducedMotion:red,backdropEngine:ef?'fluid-1d-verbatim':'none',backdropDraws:gd(ef),wingCharCount:epi?.getCount?.()??0,activeStatsPopover:popA(),clockShape:cs.shape,clockAnalog:cs.analog,intro:gs(eit)||{done:Y,active:F,durationMs:800},inspireCount:eis?.getCount?.()??0,inspireVisible:!!eis?.isVisible?.(),inspirePage:eis?.getPage?.()??0,glance:gs(egl),gazeSource:egz?.getActiveSource?.()||null,railJelly:ejl?.getStats?.()||null,idleTheater:th,living:gs(elv),whipTintRgb:whipRgb,homeSurge:surg()?.getDebugState?.()||null,orb:eo?{engine:oM===V3?'v7-verbatim':'lite-pure-fluid',mode:oM,webgl2:oM===V3,ready:!!eo.isReady?.(),skinId:eo.getSkin?.()||skI,glError:os?os.glError:0,drawCount:gd(eo),suspended:su(eo),velvetAssetsRequested:{...vReq},snapshot:os}:null,props:ep?{engine:'r21-three-verbatim',webgl2:Y,glError:ep.getGlError?.()??0,drawCount:gd(ep),suspended:su(ep),sculptures:ep.getSnapshots?.()||[]}:null};
 },
 destroy(){if(dead)return;dead=Y;vtS=F;cPk();vtT=clrAs(vtT);for(const[t,ev,fn]of vtL)ok(()=>t?.removeEventListener?.(ev,fn,F));vtL=[];unm();surg()?.destroy?.();ok(()=>{delete root[BPR+'HomeSurge'];delete root[BPR+'LastHomeActiveAt'];delete root[BPR+'LastHomeSendAt'];delete root.__agBrTriggerHomeSend;});},
 };

@@ -40,7 +40,7 @@ const MOTION_SET = new Set(ALLOWED_MOTIONS);
 const PERF_SET = new Set(['quality', 'balanced', 'performance', 'eco']);
 const FPS_SET = new Set(['60', '120', '180', 'native']);
 const ORB_SKIN_SET = new Set(['classic', 'aurora', 'mint_sky', 'amber_gold']);
-const ORB_MODE_SET = new Set(['velvet3d', 'liquid2d', 'static']);
+const ORB_MODE_SET = new Set(['velvet3d', 'static']);
 const CLOCK_SHAPE_SET = new Set(['Cookie7Sided', 'Clover4Leaf', 'Square']);
 const HOME_CLOCK_MODE_SET = new Set(['digital', 'analog']);
 const MASTHEAD_CLOCK_MODE_SET = new Set(['analog', 'stacked']);
@@ -54,8 +54,10 @@ export function sanitizeBorealisPrefs(raw) {
   if (typeof raw.orbSkin === 'string' && ORB_SKIN_SET.has(raw.orbSkin.trim())) {
     out.orbSkin = raw.orbSkin.trim();
   }
-  if (Object.hasOwn(raw, 'orbMode') && typeof raw.orbMode === 'string' && ORB_MODE_SET.has(raw.orbMode.trim())) {
-    out.orbMode = raw.orbMode.trim();
+  if (Object.hasOwn(raw, 'orbMode') && typeof raw.orbMode === 'string') {
+    const m = raw.orbMode.trim();
+    if (m === 'liquid2d') out.orbMode = 'static';
+    else if (ORB_MODE_SET.has(m)) out.orbMode = m;
   }
   if (typeof raw.homeClockShape === 'string' && CLOCK_SHAPE_SET.has(raw.homeClockShape.trim())) {
     out.homeClockShape = raw.homeClockShape.trim();

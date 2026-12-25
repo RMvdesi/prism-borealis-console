@@ -4,7 +4,7 @@ if(!root)return;
 const mods=(root.__agPrismBorealisModules=root.__agPrismBorealisModules||{});
 const NS='http://www.w3.org/2000/svg',OWN='data-ag-prism-theme-pack-owned',SID='ag-br-dock-slot-css',AKEY='ag-br-ceramic-audio',MKEY='ag-br-last-motion',OKEY='borealis:v4:orb-mode',AB='data-ag-borealis-',CS='data-ag-cs-',TD='data-testid',BP='borealis-dock-';
 const MTIERS=[['ultra',9,12],['subtle',10,13],['off',11,14]];
-const OMODES=[['velvet3d',26,29],['liquid2d',27,30],['static',28,31]];
+const OMODES=[['velvet3d',26,28],['static',27,29]];
 const PRS=[['terracotta','陶土暖阳','Terracotta'],['porcelain','清透净瓷','Porcelain'],['lilac_mint','丁香薄荷','Lilac Mint'],['deep_night','深海夜','Deep Night']];
 const PSET=new Set(PRS.map((p)=>p[0])),PITCH=[0.94,1.06,1.18,1.30],PK='sh cv sf wl hv bu sa sai ac ai i1 i2 i3 o1 o3'.split(' ');
 const PALS=[
@@ -47,7 +47,7 @@ const SLOT_CSS=exp('@keyframes ag-br-dts-in{from{$O0;$Ttranslate3d(0,4px,0)}to{$
   +'$Dsw{$P7px 3px 6px;$R12px;$Ci2);align-items:center;$G5px}$Dsw:hover{$Ci1)}$Dsw[data-active="1"]{$Bsa);$Csai);$R14px;$S$Ve1)}$Dsw:active{$Tscale(.94);$R9px}'
   +'$Ddt{position:relative;$W22px;$H22px;background:linear-gradient(135deg,$Va) 50%,$Vb) 50%);$S0 1px 3px #00000024;$Xtransform .24s $Vsp)}$Ddt::after{content:"";position:absolute;inset:0;margin:auto;$W6px;$H6px;$R50%;background:#fff;$S0 1px 2px #0004;$O0;$Tscale(.4);$Xopacity .16s $Vef),transform .24s $Vsp)}$Dsw:hover $Ddt{$Tscale(1.08)}$Dsw[data-active="1"] $Ddt::after{$O1;$Tscale(1)}'
   +'$Dlb{$F520 10.5px/1.15 inherit;max-width:100%}$Dsw[data-active="1"] $Dlb{font-weight:620}'
-  +'$Dms3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));$G3px;$P3px;$R12px}$Dmb{$H28px;$P0 6px;$R9px;background:0 0;$Ci2);$F550 11px/1 inherit;justify-content:center;$G4px}$Dmb:hover{$Ci1)}$Dmb$A{$R999px;font-weight:620;$S$Vos)}$Dmb:active{$Tscale(.95);$R8px}'
+  +'$Dms3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));$G3px;$P3px;$R12px}$Dms2{grid-template-columns:repeat(2,minmax(0,1fr))}$Dmb{$H28px;$P0 6px;$R9px;background:0 0;$Ci2);$F550 11px/1 inherit;justify-content:center;$G4px}$Dmb:hover{$Ci1)}$Dmb$A{$R999px;font-weight:620;$S$Vos)}$Dmb:active{$Tscale(.95);$R8px}'
   +'$Dag{display:flex;align-items:stretch;$G2px;$H38px}$Dac{flex:1 1 auto;$P0 8px 0 10px;$R12px 5px 5px 12px;$G7px;$Ci1);text-align:left}$Dac$A{$R999px 5px 5px 999px}$Dac:active{$Tscale(.96);$R10px 5px 5px 10px}'
   +'$Dat{$W44px;$P0;$R5px 12px 12px 5px;$Ci2);align-items:center;justify-content:center;$G1px}&[data-audio="on"] $Dat{$R5px 999px 999px 5px}$Dat:hover{$Ci1)}&[data-audio="on"] $Dat:hover{$O.92}$Dat:active{$Tscale(.92);$R10px}'
   +'$Dpl:active,$Dsw:active,$Dmb:active,$Dac:active,$Dat:active{transition-duration:75ms}'
@@ -76,7 +76,7 @@ const isZh=(d,h,c)=>{const v=[ga(h,'data-lang'),c?.lang,c?.config?.language,ga(d
 const getPr=(d,c)=>{const v=ok(()=>(fn(c?.getPreset)?c.getPreset():c?.config?.borealisHomePreset));if(PSET.has(v))return v;const a=ga(d?.documentElement,AB+'preset');return PSET.has(a)?a:'terracotta';};
 const getDk=(d,h,c)=>{if(fn(c?.isDark)){const v=ok(()=>c.isDark());if(typeof v==='boolean')return v;}for(const v of[ga(h,'data-theme'),ga(d?.documentElement,AB+'polarity'),ga(d?.documentElement,CS+'theme')])if(v==='light'||v==='dark')return v==='dark';return c?.config?.themeOverride!=='light';};
 const normM=(v)=>(v==='off'||v==='reduced'?'off':v==='subtle'?'subtle':v==='standard'?'standard':v==='ultra'||v==='full'?'ultra':'');
-const normO=(v)=>(v==='velvet3d'||v==='liquid2d'||v==='static'?v:'');
+const normO=(v)=>(v==='velvet3d'?'velvet3d':(v==='static'||v==='liquid2d'?'static':''));
 const remM=(m)=>{if(m==='ultra'||m==='standard'||m==='subtle'){root.__agBrLastMotion=m;ok(()=>root.localStorage?.setItem?.(MKEY,m));}};
 const getMot=(d,h,c)=>{const r=d?.documentElement;if(ga(r,CS+'perf-mode')==='performance'||c?.config?.performanceMode==='performance')return'off';return normM(ga(r,AB+'motion'))||normM(ga(r,CS+'motion'))||normM(ga(h,'data-motion'))||normM(c?.config?.motionLevel)||'ultra';};
 const getOrb=(d,c)=>normO(ga(d?.documentElement,AB+'orb-mode'))||normO(c?.config?.currentThemePrefs?.orbMode)||normO(c?.config?.themePrefs?.borealis?.orbMode)||normO(ok(()=>root.localStorage?.getItem?.(OKEY)))||'velvet3d';
@@ -88,8 +88,8 @@ const emitOrb=(m)=>emitEv('ag-br:orb-mode-change',{orbMode:m});
 const saveCfg=(c,e)=>(fn(c?.patchConfig)?(ok(()=>c.patchConfig(e)),true):fn(root.__agPrismSetting)?(ok(()=>root.__agPrismSetting(JSON.stringify({action:'patch-batch',entries:e}))),true):false);
 const savePref=(c,p)=>(fn(mods.patchBorealisPrefs)?mods.patchBorealisPrefs(p):saveCfg(c,{...(typeof p?.soundEnabled==='boolean'?{soundEnabled:p.soundEnabled}:{}),themePrefs:{borealis:p}}));
 const reveal=(o,f)=>{if(fn(root.__agBrAnchorReveal))ok(()=>root.__agBrAnchorReveal(o,f));else f();};
-const ZH='Borealis 实时画室与试听台|Borealis 实时画室|深色|浅色|切换到浅色极性|切换到深色极性|轻触极光球试听|画室色调|氛围动效|全开|精简|静默|全开完整流体与微生命动效|精简聚焦核心反馈，暂停点阵与底流体|0ms 全站静默省电|标准|陶瓷轻音|已试听·仍关|已试听|已开启|已静音|点击关闭陶瓷轻音|点击开启陶瓷轻音|试听|试听一声瓷器轻响|首页极光球|丝绒 3D|轻盈纯色|纯色流体|丝绒 3D（WebGL2 满血）|轻盈纯色（2D 纸瓷纯色流带球·超低占用）|纯色流体（无眼单色慢呼吸·极低占用）'.split('|');
-const EN='Borealis live studio and audio console|Borealis Studio|Dark|Light|Switch to light polarity|Switch to dark polarity|Tap mini aurora orb|Studio|Atmosphere|Full|Subtle|Silent|Full ambient life and fluid motion|Subtle focus mode, pauses ambient dot-grid & fluid|0ms silent power saver|Standard|Ceramic|Sampled·Off|Chime!|On|Off|Mute ceramic sound|Enable ceramic sound|Try|Audition ceramic chime|Home Orb|Velvet 3D|Living 2D|Pure Fluid|Velvet 3D (Full WebGL2)|Living 2D (2D layered ceramic orb · ultra-light)|Pure Fluid (eyeless gentle morph · ultra-light)'.split('|');
+const ZH='Borealis 实时画室与试听台|Borealis 实时画室|深色|浅色|切换到浅色极性|切换到深色极性|轻触极光球试听|画室色调|氛围动效|全开|精简|静默|全开完整流体与微生命动效|精简聚焦核心反馈，暂停点阵与底流体|0ms 全站静默省电|标准|陶瓷轻音|已试听·仍关|已试听|已开启|已静音|点击关闭陶瓷轻音|点击开启陶瓷轻音|试听|试听一声瓷器轻响|首页极光球|丝绒 3D|纯色流体|丝绒 3D（WebGL2 满血）|纯色流体（无眼单色慢呼吸·极低占用）'.split('|');
+const EN='Borealis live studio and audio console|Borealis Studio|Dark|Light|Switch to light polarity|Switch to dark polarity|Tap mini aurora orb|Studio|Atmosphere|Full|Subtle|Silent|Full ambient life and fluid motion|Subtle focus mode, pauses ambient dot-grid & fluid|0ms silent power saver|Standard|Ceramic|Sampled·Off|Chime!|On|Off|Mute ceramic sound|Enable ceramic sound|Try|Audition ceramic chime|Home Orb|Velvet 3D|Pure Fluid|Velvet 3D (Full WebGL2)|Pure Fluid (eyeless gentle morph · ultra-light)'.split('|');
 
 function mount(slotEl,ctx={}){
   if(!slotEl||typeof slotEl!=='object')return false;
@@ -158,7 +158,7 @@ function mount(slotEl,ctx={}){
     const b=bt('d-mb fl m0 t2 d-an',`motion-${tier}`,{'data-motion-tier':tier});
     b.addEventListener('click',()=>onMot(tier));motBtns.set(tier,b);app(motSeg,b);
   }
-  const orbLbl=sp('d-sl'),orbVal=sp('d-sv'),orbSeg=el('div','d-ms3',null,{role:'radiogroup',[TD]:BP+'orb-mode-seg'}),orbBtns=new Map();
+  const orbLbl=sp('d-sl'),orbVal=sp('d-sv'),orbSeg=el('div','d-ms3 d-ms2',null,{role:'radiogroup',[TD]:BP+'orb-mode-seg'}),orbBtns=new Map();
   const onOrb=(m)=>{
     const nx=normO(m);if(dead||!nx)return;sfx('tap');curOrb=nx;let res;
     if(fn(br()?.setOrbMode))res=ok(()=>br().setOrbMode(nx));
@@ -185,7 +185,7 @@ function mount(slotEl,ctx={}){
     for(const[pid,r]of swBtns){const lb=zh?r.zn:r.en;r.lb.textContent=lb;prs(r.bt,pid===curPr);tip(r.bt,lb);}
     motLbl.textContent=T[8];sa(motSeg,'aria-label',T[8]);motVal.textContent=curMot==='standard'?T[15]:curMot==='subtle'?T[10]:curMot==='off'?T[11]:T[9];
     for(const[tier,li,ti]of MTIERS){const b=motBtns.get(tier);if(!b)continue;b.textContent=T[li];prs(b,tier===actTier);tip(b,T[ti]);}
-    orbLbl.textContent=T[25];sa(orbSeg,'aria-label',T[25]);orbVal.textContent=curOrb==='liquid2d'?T[27]:curOrb==='static'?T[28]:T[26];
+    orbLbl.textContent=T[25];sa(orbSeg,'aria-label',T[25]);orbVal.textContent=curOrb==='static'?T[27]:T[26];
     for(const[m,li,ti]of OMODES){const b=orbBtns.get(m);if(!b)continue;b.textContent=T[li];prs(b,m===curOrb);tip(b,T[ti]);}
     prs(audBtn,curAud);setK(audIc,spkSvg(doc,curAud));audT.textContent=T[16];audS.textContent=hMode==='m'?T[17]:hMode==='l'?T[18]:(curAud?T[19]:T[20]);tip(audBtn,curAud?T[21]:T[22]);
     tstL.textContent=T[23];tip(tstBtn,T[24]);sa(tstBtn,'data-audition-count',audN);

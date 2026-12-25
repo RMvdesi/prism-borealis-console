@@ -364,21 +364,23 @@ function makeEnv(opts = {}) {
   };
 }
 
-test('orb-lite: liquid2d and static use 0 WebGL2, 0 ctx.filter, support 4x4 palettes, 4 interactions, 0fps guards, and destroy', () => {
+test('orb-lite: pure-fluid 2-mode uses 0 WebGL2, 0 ctx.filter, 4x4 palettes, >=42ms throttle, 0fps guards, and destroy', () => {
   const src = readDlc('borealis-home-orb-lite.js');
   assert.equal(/innerHTML/.test(src), false, 'borealis-home-orb-lite.js must have 0 innerHTML');
   assert.equal(/\.filter\s*=/.test(src), false, 'borealis-home-orb-lite.js must not assign ctx.filter');
   assert.equal(/webgl/i.test(src), false, 'borealis-home-orb-lite.js must not touch WebGL');
-  assert.ok(Buffer.byteLength(src, 'utf8') <= 13800, 'borealis-home-orb-lite.js stays compact');
+  assert.ok(Buffer.byteLength(src, 'utf8') <= 6800, `borealis-home-orb-lite.js must stay lean (${Buffer.byteLength(src, 'utf8')} B)`);
 
   const env = makeEnv();
   vm.runInContext(src, env.ctx, { filename: 'borealis-home-orb-lite.js' });
   const mod = env.win.__agPrismBorealisModules.homeOrbLite;
-  assert.deepEqual([...mod.ORB_MODES], ['velvet3d', 'liquid2d', 'static']);
-  assert.equal(mod.normalizeOrbMode('liquid2d'), 'liquid2d');
+  assert.deepEqual([...mod.ORB_MODES], ['velvet3d', 'static']);
+  assert.equal(mod.normalizeOrbMode('static'), 'static');
+  assert.equal(mod.normalizeOrbMode('liquid2d'), 'static');
+  assert.equal(mod.normalizeOrbMode('velvet3d'), 'velvet3d');
   assert.equal(mod.normalizeOrbMode('bad'), 'velvet3d');
 
-  // liquid2d mode
+  // Legacy 'liquid2d' smoothly mounts as 'static' (Pure Fluid)
   const canvas = env.doc.createElement('canvas');
   env.body.appendChild(canvas);
   let readyApi = null;
@@ -387,10 +389,11 @@ test('orb-lite: liquid2d and static use 0 WebGL2, 0 ctx.filter, support 4x4 pale
     onReady: (api) => { readyApi = api; },
   });
   assert.equal(readyApi, host);
+  assert.equal(host.getMode(), 'static');
   assert.equal(env.webglCalls.length, 0);
   assert.equal(env.ctx2dStates.every((s) => s.filterSets === 0), true);
   assert.equal(host.getSnapshot().glError, 0);
-  assert.equal(host.getSnapshot().mode, 'liquid2d');
+  assert.equal(host.getSnapshot().mode, 'static');
 
   // 4x4 studio x skin combinations
   for (const [st, pol] of [['terracotta', 'light'], ['lilac', 'light'], ['mint', 'light'], ['midnight', 'dark']]) {
@@ -401,49 +404,30 @@ test('orb-lite: liquid2d and static use 0 WebGL2, 0 ctx.filter, support 4x4 pale
     }
   }
 
-  // 4 interactions: gaze, click expression cycle, typing beat + wake, whip
+  // Click gentle ripple + API compatibility stubs
+  canvas.dispatchEvent(new MiniEvent('pointerdown', { target: canvas }));
   host.setExternalLookTarget(0.8, -0.4);
-  const exprs = new Set();
-  for (let i = 0; i < 4; i += 1) {
-    canvas.dispatchEvent(new MiniEvent('pointerdown', { target: canvas }));
-    exprs.add(host.getSnapshot().expression);
-  }
-  assert.ok(exprs.size >= 2, `click must cycle playful expressions, got ${[...exprs]}`);
   host.setAiMode('wake');
   host.triggerTypingBeat();
-  assert.equal(host.getSnapshot().aiMode, 'wake');
-  host.triggerWhip({ dir: 1 });
-  env.stepRaf(20);
-  assert.ok(host.getDrawCount() > 1);
+  host.triggerWhip('poke_snap');
+  host.triggerPropBump();
+  host.glanceAt(100, 120, 400);
+  host.resetOrientation();
+  host.playAction('look_sideback_peek');
+  assert.ok(env.rafs.size > 0, 'Pure Fluid should breathe gently when unfrozen');
 
-  // 0fps guards: win-blur, doc.hidden, suspended, reduced, perf=performance|eco
-  for (const [setup, reset] of [
-    [() => env.html.setAttribute('data-ag-cs-win-blur', '1'), () => env.html.removeAttribute('data-ag-cs-win-blur')],
-    [() => { env.doc.hidden = true; }, () => { env.doc.hidden = false; }],
-    [() => host.setSuspended(true), () => host.setSuspended(false)],
-    [() => host.setReducedMotion(true), () => host.setReducedMotion(false)],
-    [() => env.html.setAttribute('data-ag-cs-perf-mode', 'performance'), () => env.html.removeAttribute('data-ag-cs-perf-mode')],
-    [() => env.html.setAttribute('data-ag-cs-perf-mode', 'eco'), () => env.html.removeAttribute('data-ag-cs-perf-mode')],
-  ]) {
-    setup();
-    env.stepRaf(32);
-    assert.equal(env.rafs.size, 0, 'lite orb must stop rAF under 0fps guard');
-    reset();
-  }
-
-  // static mode (Pure Fluid): eyeless gentle morph throttled to >=42ms, 0fps under freeze guards
-  host.setMode('static');
-  assert.equal(host.getMode(), 'static');
-  assert.ok(env.rafs.size > 0, 'static Pure Fluid should breathe gently when unfrozen');
+  // Throttled >=42ms cadence
   const dr0 = host.getDrawCount();
   env.stepRaf(16);
   const dr1 = host.getDrawCount();
   env.stepRaf(16);
   env.stepRaf(16);
-  assert.equal(host.getDrawCount(), dr1, 'static Pure Fluid must skip sub-42ms frames');
+  assert.equal(host.getDrawCount(), dr1, 'Pure Fluid must skip sub-42ms frames');
   env.stepRaf(16);
-  assert.equal(host.getDrawCount(), dr1 + 1, 'static Pure Fluid must paint once >=42ms elapsed');
-  assert.ok(dr1 >= dr0, 'static Pure Fluid advances drawCount on throttled cadence');
+  assert.equal(host.getDrawCount(), dr1 + 1, 'Pure Fluid must paint once >=42ms elapsed');
+  assert.ok(dr1 >= dr0);
+
+  // 0fps freeze guards: win-blur, doc.hidden, suspended, reduced, perf=performance|eco
   for (const [setup, reset] of [
     [() => env.html.setAttribute('data-ag-cs-win-blur', '1'), () => env.html.removeAttribute('data-ag-cs-win-blur')],
     [() => { env.doc.hidden = true; }, () => { env.doc.hidden = false; }],
@@ -454,7 +438,7 @@ test('orb-lite: liquid2d and static use 0 WebGL2, 0 ctx.filter, support 4x4 pale
   ]) {
     setup();
     env.stepRaf(48);
-    assert.equal(env.rafs.size, 0, 'static Pure Fluid must stop rAF under 0fps guard');
+    assert.equal(env.rafs.size, 0, 'Pure Fluid must stop rAF under 0fps guard');
     reset();
   }
   assert.equal(env.webglCalls.length, 0);
@@ -476,7 +460,7 @@ test('orb-lite: liquid2d and static use 0 WebGL2, 0 ctx.filter, support 4x4 pale
   assert.equal(env.rafs.size, 0);
 });
 
-test('home-stage: non-velvet3d skips warmV 2K velvet preload and 0 WebGL2; setOrbMode hot-switches and listens to events', () => {
+test('home-stage: 2-mode normalizes legacy liquid2d->static, skips warmV 2K preload and 0 WebGL2, hot-switches', () => {
   const env = makeEnv({
     webglStub: { getParameter: () => '', isContextLost: () => false },
   });
@@ -517,21 +501,14 @@ test('home-stage: non-velvet3d skips warmV 2K velvet preload and 0 WebGL2; setOr
   env.flushTimers(2000);
   env.stepRaf(20);
 
-  assert.equal(env.html.getAttribute('data-ag-borealis-orb-mode'), 'liquid2d');
-  assert.equal(env.velvetCalls.length, 0, 'liquid2d must skip velvet_micro_2k preload');
-  assert.equal(env.webglCalls.length, 0, 'liquid2d must not create WebGL2 context');
+  assert.equal(env.html.getAttribute('data-ag-borealis-orb-mode'), 'static');
+  assert.equal(env.velvetCalls.length, 0, 'Pure Fluid must skip velvet_micro_2k preload');
+  assert.equal(env.webglCalls.length, 0, 'Pure Fluid must not create WebGL2 context');
   assert.equal(v7Calls.length, 0);
   const dbg1 = stage.getDebugState();
-  assert.equal(dbg1.orbMode, 'liquid2d');
-  assert.equal(dbg1.orb.engine, 'lite-liquid-2d');
+  assert.equal(dbg1.orbMode, 'static');
+  assert.equal(dbg1.orb.engine, 'lite-pure-fluid');
   assert.equal(dbg1.orb.webgl2, false);
-
-  // Hot-switch liquid2d -> static
-  assert.equal(stage.setOrbMode('static'), 'static');
-  assert.equal(env.html.getAttribute('data-ag-borealis-orb-mode'), 'static');
-  assert.equal(stage.getDebugState().orb.engine, 'lite-static-2d');
-  assert.equal(stage.getDebugState().orb.webgl2, false);
-  assert.equal(persisted[0], 'static');
 
   // External ag-br:orb-mode-change switches static -> velvet3d (loads v7 once)
   env.win.dispatchEvent(new MiniEvent('ag-br:orb-mode-change', { detail: { orbMode: 'velvet3d' } }));
@@ -540,13 +517,15 @@ test('home-stage: non-velvet3d skips warmV 2K velvet preload and 0 WebGL2; setOr
   assert.equal(stage.getDebugState().orb.webgl2, true);
   assert.equal(v7Calls.length, 1);
 
-  // Switching back to liquid2d releases v7 without loop
-  assert.equal(stage.setOrbMode('liquid2d', { persist: false }), 'liquid2d');
-  assert.equal(stage.getDebugState().orb.engine, 'lite-liquid-2d');
+  // Legacy 'liquid2d' via setOrbMode normalizes cleanly to 'static' and releases v7
+  assert.equal(stage.setOrbMode('liquid2d'), 'static');
+  assert.equal(env.html.getAttribute('data-ag-borealis-orb-mode'), 'static');
+  assert.equal(stage.getDebugState().orb.engine, 'lite-pure-fluid');
+  assert.equal(persisted[0], 'static');
   stage.destroy();
 });
 
-test('quick-settings and dock-themes-slot: bidirectional orbMode sync, zh/en labels, pure ASCII CSS, 0 :has(', () => {
+test('quick-settings and dock-themes-slot: 2-mode bidirectional sync, legacy liquid2d->static, zh/en labels, pure ASCII CSS, 0 :has(', () => {
   const qsSrc = readDlc('borealis-quick-settings.js');
   const dkSrc = readDlc('borealis-dock-themes-slot.js');
   assert.equal(/innerHTML/.test(qsSrc), false);
@@ -558,7 +537,7 @@ test('quick-settings and dock-themes-slot: bidirectional orbMode sync, zh/en lab
   env.html.setAttribute('data-ag-theme-id', 'borealis');
   env.html.setAttribute('data-ag-borealis-polarity', 'dark');
   env.html.setAttribute('data-ag-borealis-preset', 'deep_night');
-  env.html.setAttribute('data-ag-borealis-orb-mode', 'velvet3d');
+  env.html.setAttribute('data-ag-borealis-orb-mode', 'liquid2d');
   const trig = env.doc.createElement('button');
   trig.setAttribute('data-testid', 'settings-button');
   env.body.appendChild(trig);
@@ -575,22 +554,28 @@ test('quick-settings and dock-themes-slot: bidirectional orbMode sync, zh/en lab
     getPolarity: () => 'dark',
     persistSettingBatch: () => true,
   });
-  qs.sync('dark', { borealisHomePreset: 'deep_night', themePrefs: { borealis: { orbMode: 'velvet3d' } } });
+  qs.sync('dark', { borealisHomePreset: 'deep_night', themePrefs: { borealis: { orbMode: 'liquid2d' } } });
   env.doc.dispatchEvent(new MiniEvent('click', { target: trig }));
   const slotApi = env.win.__agPrismThemeDockSlots.borealis;
   slotApi.mount(slot, {
-    config: { borealisHomePreset: 'deep_night', themePrefs: { borealis: { orbMode: 'velvet3d' } } },
+    config: { borealisHomePreset: 'deep_night', themePrefs: { borealis: { orbMode: 'liquid2d' } } },
     savePref: (p) => savedPrefs.push(p),
   });
 
-  // Dock clicks liquid2d -> QS reflects liquid2d
-  const dockLiq = slot.querySelector('[data-testid="borealis-dock-orb-mode-liquid2d"]');
-  assert.ok(dockLiq);
-  dockLiq.dispatchEvent(new MiniEvent('click', { target: dockLiq }));
-  assert.equal(slotApi.getDebugState().slots[0].orbMode, 'liquid2d');
-  assert.equal(env.html.getAttribute('data-ag-borealis-orb-mode'), 'liquid2d');
-  assert.equal(qs.getDebugState().orbMode, 'liquid2d');
-  assert.ok(savedPrefs.some((p) => p?.orbMode === 'liquid2d'));
+  // Legacy 'liquid2d' highlights 'static' (Pure Fluid) in both panels, no liquid2d button exists
+  assert.equal(slot.querySelector('[data-testid="borealis-dock-orb-mode-liquid2d"]'), null);
+  assert.equal(env.doc.querySelector('[data-testid="borealis-qs-orb-mode-liquid2d"]'), null);
+  assert.equal(slotApi.getDebugState().slots[0].orbMode, 'static');
+  assert.equal(qs.getDebugState().orbMode, 'static');
+
+  // Dock clicks velvet3d -> QS reflects velvet3d
+  const dockV3 = slot.querySelector('[data-testid="borealis-dock-orb-mode-velvet3d"]');
+  assert.ok(dockV3);
+  dockV3.dispatchEvent(new MiniEvent('click', { target: dockV3 }));
+  assert.equal(slotApi.getDebugState().slots[0].orbMode, 'velvet3d');
+  assert.equal(env.html.getAttribute('data-ag-borealis-orb-mode'), 'velvet3d');
+  assert.equal(qs.getDebugState().orbMode, 'velvet3d');
+  assert.ok(savedPrefs.some((p) => p?.orbMode === 'velvet3d'));
 
   // QuickSettings clicks static -> Dock reflects static
   const qsStatic = env.doc.querySelector('[data-testid="borealis-qs-orb-mode-static"]');
@@ -600,14 +585,19 @@ test('quick-settings and dock-themes-slot: bidirectional orbMode sync, zh/en lab
   assert.equal(slotApi.getDebugState().slots[0].orbMode, 'static');
   assert.equal(env.html.getAttribute('data-ag-borealis-orb-mode'), 'static');
 
-  // Verify bilingual Chinese/English labels present (3rd tier: Pure Fluid / 纯色流体, underlying value stays 'static')
+  // Verify 2-mode bilingual labels only (no Living 2D / 轻盈纯色 / 极简静止 / 素烧瓷珠配色)
   const stageSrc = readDlc('borealis-home-stage.js');
-  assert.ok(qsSrc.includes('\u4e1d\u7ed2 3D') && qsSrc.includes('\u8f7b\u76c8\u7eaf\u8272') && qsSrc.includes('\u7eaf\u8272\u6d41\u4f53'));
-  assert.ok(qsSrc.includes('Velvet 3D') && qsSrc.includes('Living 2D') && qsSrc.includes('Pure Fluid'));
-  assert.ok(dkSrc.includes('\u4e1d\u7ed2 3D') && dkSrc.includes('\u8f7b\u76c8\u7eaf\u8272') && dkSrc.includes('\u7eaf\u8272\u6d41\u4f53'));
-  assert.ok(dkSrc.includes('Velvet 3D') && dkSrc.includes('Living 2D') && dkSrc.includes('Pure Fluid'));
+  assert.ok(qsSrc.includes('\u4e1d\u7ed2 3D') && qsSrc.includes('\u7eaf\u8272\u6d41\u4f53'));
+  assert.ok(qsSrc.includes('Velvet 3D') && qsSrc.includes('Pure Fluid'));
+  assert.ok(dkSrc.includes('\u4e1d\u7ed2 3D') && dkSrc.includes('\u7eaf\u8272\u6d41\u4f53'));
+  assert.ok(dkSrc.includes('Velvet 3D') && dkSrc.includes('Pure Fluid'));
+  assert.equal(qsSrc.includes('\u8f7b\u76c8\u7eaf\u8272'), false);
+  assert.equal(qsSrc.includes('Living 2D'), false);
+  assert.equal(dkSrc.includes('\u8f7b\u76c8\u7eaf\u8272'), false);
+  assert.equal(dkSrc.includes('Living 2D'), false);
   assert.ok(stageSrc.includes('\u7eaf\u8272\u6d41\u4f53\u914d\u8272'), 'home-stage skin subtitle must use 纯色流体配色');
   assert.equal(stageSrc.includes('\u7d20\u70e7\u74f7\u73e0\u914d\u8272'), false);
+  assert.equal(stageSrc.includes('\u7eaf\u8272\u878d\u7403\u914d\u8272'), false);
   assert.equal(qsSrc.includes('\u6781\u7b80\u9759\u6b62'), false);
   assert.equal(dkSrc.includes('\u6781\u7b80\u9759\u6b62'), false);
 
@@ -615,20 +605,21 @@ test('quick-settings and dock-themes-slot: bidirectional orbMode sync, zh/en lab
   slotApi.unmount(slot);
 });
 
-test('client and standalone: 8-key orbMode whitelist persistence, hydration, API exposure, and proto-pollution defense', () => {
+test('client and standalone: 2-mode orbMode whitelist, legacy liquid2d->static, hydration, API exposure, and proto-pollution defense', () => {
   // config-store.mjs
   assert.deepEqual(sanitizeBorealisPrefs({ orbMode: 'velvet3d' }), { orbMode: 'velvet3d' });
-  assert.deepEqual(sanitizeBorealisPrefs({ orbMode: 'liquid2d' }), { orbMode: 'liquid2d' });
+  assert.deepEqual(sanitizeBorealisPrefs({ orbMode: 'liquid2d' }), { orbMode: 'static' });
   assert.deepEqual(sanitizeBorealisPrefs({ orbMode: 'static' }), { orbMode: 'static' });
   assert.deepEqual(sanitizeBorealisPrefs({ orbMode: 'invalid' }), {});
   assert.deepEqual(sanitizeBorealisPrefs(Object.create({ orbMode: 'liquid2d' })), {});
+  assert.deepEqual(sanitizeBorealisPrefs(Object.create({ orbMode: 'static' })), {});
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'br-orb-cfg-'));
   try {
     const cfgPath = path.join(tmpDir, 'config.json');
     patchStandaloneConfig({ themePrefs: { borealis: { orbMode: 'liquid2d', orbSkin: 'aurora' } } }, cfgPath);
-    assert.equal(readStandaloneConfig(cfgPath).themePrefs.borealis.orbMode, 'liquid2d');
+    assert.equal(readStandaloneConfig(cfgPath).themePrefs.borealis.orbMode, 'static');
     patchStandaloneConfig({ themePrefs: { borealis: { orbMode: 'bogus' } } }, cfgPath);
-    assert.equal(readStandaloneConfig(cfgPath).themePrefs.borealis.orbMode, 'liquid2d');
+    assert.equal(readStandaloneConfig(cfgPath).themePrefs.borealis.orbMode, 'static');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -644,7 +635,7 @@ test('client and standalone: 8-key orbMode whitelist persistence, hydration, API
       createHomeStageController: (_doc, opts) => {
         stageOpts = opts;
         return {
-          setOrbMode: (m, o) => { hCalls.push([m, Boolean(o?.persist)]); return true; },
+          setOrbMode: (m, o) => { hCalls.push([m, Boolean(o?.persist)]); return m; },
           setPolarity() {}, setPreset() {}, syncVisibility() {}, destroy() {},
         };
       },
@@ -652,19 +643,19 @@ test('client and standalone: 8-key orbMode whitelist persistence, hydration, API
   };
   vm.runInContext(readDlc('borealis-client.js'), env.ctx, { filename: 'borealis-client.js' });
   env.win.__agPrismBorealis.sync({ cssText: 'a{}', themePrefs: { borealis: { orbMode: 'liquid2d' } } });
-  assert.equal(env.ls.get('borealis:v4:orb-mode'), 'liquid2d');
-  assert.equal(env.html.getAttribute('data-ag-borealis-orb-mode'), 'liquid2d');
-  assert.equal(stageOpts.initialOrbMode, 'liquid2d');
-  assert.equal(hCalls[0][0], 'liquid2d');
+  assert.equal(env.ls.get('borealis:v4:orb-mode'), 'static');
+  assert.equal(env.html.getAttribute('data-ag-borealis-orb-mode'), 'static');
+  assert.equal(stageOpts.initialOrbMode, 'static');
+  assert.equal(hCalls[0][0], 'static');
   assert.equal(hCalls[0][1], false);
-  stageOpts.onOrbModeSelected('static');
-  assert.equal(prefCalls[0][1].orbMode, 'static');
-  assert.equal(env.win.__agPrismBorealis.setOrbMode('static', { persist: true }), true);
+  stageOpts.onOrbModeSelected('velvet3d');
+  assert.equal(prefCalls[0][1].orbMode, 'velvet3d');
+  assert.equal(env.win.__agPrismBorealis.setOrbMode('liquid2d', { persist: true }), 'static');
   assert.equal(hCalls[1][0], 'static');
   assert.equal(hCalls[1][1], true);
   env.win.__agPrismBorealis.sync({ cssText: 'a{}', themePrefs: { borealis: { orbMode: 'evil' } } });
-  assert.equal(env.html.getAttribute('data-ag-borealis-orb-mode'), 'liquid2d');
-  assert.equal(env.ls.get('borealis:v4:orb-mode'), 'liquid2d');
+  assert.equal(env.html.getAttribute('data-ag-borealis-orb-mode'), 'static');
+  assert.equal(env.ls.get('borealis:v4:orb-mode'), 'static');
 
   // standalone-shim.js
   const sEnv = makeEnv();
@@ -673,13 +664,15 @@ test('client and standalone: 8-key orbMode whitelist persistence, hydration, API
     updateStatus: { currentVersion: '0.2.2' },
   };
   vm.runInContext(readDlc('../standalone/standalone-shim.js'), sEnv.ctx, { filename: 'standalone-shim.js' });
-  assert.equal(sEnv.win.__agBorealisStandalone.getState().config.themePrefs.borealis.orbMode, 'liquid2d');
-  assert.equal(sEnv.html.getAttribute('data-ag-borealis-orb-mode'), 'liquid2d');
+  assert.equal(sEnv.win.__agBorealisStandalone.getState().config.themePrefs.borealis.orbMode, 'static');
+  assert.equal(sEnv.html.getAttribute('data-ag-borealis-orb-mode'), 'static');
   sEnv.win.__agBorealisStandalone.syncConfig({ themePrefs: { borealis: { orbMode: 'bad' } } });
-  assert.equal(sEnv.win.__agBorealisStandalone.getState().config.themePrefs.borealis.orbMode, 'liquid2d');
+  assert.equal(sEnv.win.__agBorealisStandalone.getState().config.themePrefs.borealis.orbMode, 'static');
   sEnv.win.__agBorealisStandalone.syncConfig({ themePrefs: { borealis: Object.create({ orbMode: 'velvet3d' }) } });
-  assert.equal(sEnv.win.__agBorealisStandalone.getState().config.themePrefs.borealis.orbMode, 'liquid2d');
-  sEnv.win.__agBorealisStandalone.syncConfig({ themePrefs: { borealis: { orbMode: 'static' } } });
+  assert.equal(sEnv.win.__agBorealisStandalone.getState().config.themePrefs.borealis.orbMode, 'static');
+  sEnv.win.__agBorealisStandalone.syncConfig({ themePrefs: { borealis: { orbMode: 'velvet3d' } } });
+  assert.equal(sEnv.html.getAttribute('data-ag-borealis-orb-mode'), 'velvet3d');
+  sEnv.win.__agBorealisStandalone.syncConfig({ themePrefs: { borealis: { orbMode: 'liquid2d' } } });
   assert.equal(sEnv.html.getAttribute('data-ag-borealis-orb-mode'), 'static');
   sEnv.win.__agBorealisStandalone.destroy();
 });

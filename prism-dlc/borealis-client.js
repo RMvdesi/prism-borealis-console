@@ -1,6 +1,6 @@
 (function(root){'use strict';if(!root)return;
 const PRESETS=new Set(['terracotta','porcelain','lilac_mint','deep_night']),P_POL=Object.freeze({terracotta:'light',porcelain:'light',lilac_mint:'light',deep_night:'dark'});
-const MOTIONS=new Set(['off','subtle','standard','ultra']),PERFS=new Set(['quality','balanced','performance','eco']),FPS_SET=new Set(['60','120','180','native']),OM_RE=/^(velvet3d|liquid2d|static)$/;
+const MOTIONS=new Set(['off','subtle','standard','ultra']),PERFS=new Set(['quality','balanced','performance','eco']),FPS_SET=new Set(['60','120','180','native']),OM_RE=/^(velvet3d|static)$/,nOm=o=>{const v=isO(o)&&Object.hasOwn(o,'orbMode')&&isS(o.orbMode)?o.orbMode.trim():'';return v==='liquid2d'?'static':OM_RE.test(v)?v:'';};
 const TF_FONT="'Google Sans Code', 'JetBrains Mono', 'Cascadia Code', Consolas, 'Microsoft YaHei UI', monospace";
 const TF_LH=1.32,TF_PUB=['__agTerminal','terminal','__xterm','_xterm','xterm'],DT=s=>`[data-testid="${s}"]`;
 const BR=s=>'data-ag-borealis-'+s,CS=s=>'data-ag-cs-'+s,AT_POL=BR('polarity'),AT_PRE=BR('preset'),AT_MOT=BR('motion'),AT_HM=BR('home-active'),AT_OM=BR('orb-mode'),AT_VW='data-ag-br-view',AT_VF='data-ag-br-vt-freeze',AT_FPS='data-ag-br-fps',AT_BAT='data-ag-br-battery',AT_TH=CS('theme'),AT_OV=CS('theme-override'),AT_BL=CS('win-blur'),AT_CM=CS('motion'),AT_PM=CS('perf-mode'),AT_CFPS=CS('fps'),AT_TFPS=CS('target-fps'),AT_CBAT=CS('battery'),CSS_ID='ag-prism-theme-pack-css',OWN='data-ag-prism-theme-pack-owned';
@@ -17,7 +17,7 @@ const tfOrig=new WeakMap(),tfApplied=new WeakMap(),tfSet=new Set(),tfNudging=new
 let aOrb=null,mPk=null,qSet=null,sMh=null,wFx=null,hStg=null;
 let pCmp=null,bRt=null,iconKit=null,iSt=null,aHr=null,cAtt=null,cFx=null,cAud=null,aStg=null,cEl=null,dbgRun=null,lastRun=false;
 let vtF=false,vtST=0,vtSynT=0,pVtS=null;
-const isS=v=>typeof v==='string',isF=v=>typeof v==='function',isO=v=>!!(v&&typeof v==='object'),ga=(e,k)=>e?.getAttribute?.(k),sa=(e,k,v)=>ga(e,k)!==String(v)&&e?.setAttribute?.(k,String(v)),ra=(e,k)=>e?.removeAttribute?.(k),de=d=>d?.documentElement;
+const isS=v=>typeof v==='string',isF=v=>typeof v==='function',isN=v=>typeof v==='number',isO=v=>!!(v&&typeof v==='object'),ga=(e,k)=>e?.getAttribute?.(k),sa=(e,k,v)=>ga(e,k)!==String(v)&&e?.setAttribute?.(k,String(v)),ra=(e,k)=>e?.removeAttribute?.(k),de=d=>d?.documentElement;
 const clOf=(e,s)=>e?.closest?.(s),mtOf=(e,s)=>e?.matches?.(s),qsOf=(e,s)=>e?.querySelector?.(s),qa=(e,s)=>e?.querySelectorAll?.(s)||[],now=()=>Date.now(),ct=t=>t&&root.clearTimeout?.(t),sT=(f,m)=>root.setTimeout?.(f,m),hSt=()=>isF(root.setTimeout),caf=id=>id&&isF(root.cancelAnimationFrame)&&root.cancelAnimationFrame(id),gM=()=>root.__agPrismBorealisModules,gBr=()=>root.__agPrismBorealisAssetBridge;
 const isGuard=()=>vtF||bRt?.isDragResizing?.();
 const emitEv=(doc,n,d)=>{if(!isF(root.CustomEvent))return;const o=d!==undefined?{detail:d}:undefined;for(const t of[root,doc])try{t?.dispatchEvent?.(new root.CustomEvent(n,o));}catch{}};
@@ -57,7 +57,7 @@ if(ih&&ga(h,AT_VW)==='workspace'){sa(h,AT_VW,'home');if(!isGuard())wFx?.syncRout
 bRt?.syncSheets?.(d,ih,sh===true?{set:true}:null);
 try{for(const el of qa(d,HM_HOST_SEL)){if(ih)sa(el,'data-ag-br-home','1');else ra(el,'data-ag-br-home');}}catch{}
 };
-const fixHV=(d)=>{if(ga(de(d),AT_VW)==='workspace'&&isHV(qsOf(d,'.agy-home')))sRC(d,true);qPS(d);};
+const fixHV=d=>{if(ga(de(d),AT_VW)==='workspace'&&isHV(qsOf(d,'.agy-home')))sRC(d,true);qPS(d);};
 const aCs=(doc,st,css)=>{if(!isS(css))return;lastCss=css;if(bRt?.applySheets)bRt.applySheets(doc,st,css);else if(st.textContent!==css)st.textContent=css;};
 const LIVE_RUN_SEL=`[data-ag-br-thinking-live="1"],[data-ag-cs-thought-streaming="1"],[data-op-thought-state="streaming"],[data-ag-cs-spark-streaming="1"],${DT('input-cancel-button')},[data-streaming="true"],[data-ag-br-status="running"]`;
 const isLiveRun=doc=>!!(aOrb?.hasActive?.()||qsOf(doc,LIVE_RUN_SEL)||gM()?.userProfile?.getSwarmLiveStats?.(doc)?.hasRunning);
@@ -86,10 +86,10 @@ try{return isF(applyFn)?applyFn():undefined;}catch{}finally{if(sv)try{doc.startV
 if(dead||!h||vtF||isDocSusp(doc)||!isF(doc.startViewTransition))return runApply();
 const vw=Math.max(1,+root.innerWidth||1280),vh=Math.max(1,+root.innerHeight||800);let x=vw*.5,y=vh*.5;
 try{
-if(origin&&typeof origin.clientX==='number'&&typeof origin.clientY==='number'&&(origin.clientX||origin.clientY)){x=origin.clientX;y=origin.clientY;}
+if(origin&&isN(origin.clientX)&&isN(origin.clientY)&&(origin.clientX||origin.clientY)){x=origin.clientX;y=origin.clientY;}
 else{const el=origin?.currentTarget||origin?.target||(isF(origin?.getBoundingClientRect)?origin:null);
 if(isF(el?.getBoundingClientRect)){const r=el.getBoundingClientRect();if(r&&(r.width>0||r.height>0)){x=r.left+r.width*0.5;y=r.top+r.height*0.5;}}
-else if(origin&&typeof origin.x==='number'&&typeof origin.y==='number'){x=origin.x;y=origin.y;}}
+else if(origin&&isN(origin.x)&&isN(origin.y)){x=origin.x;y=origin.y;}}
 }catch{}
 const maxR=Math.ceil(Math.hypot(Math.max(x,vw-x),Math.max(y,vh-y)));
 vtF=true;setVtFrz(doc,true);emitEv(doc,'ag-br:vt-pause');
@@ -173,26 +173,26 @@ function zoneOf(el,doc){if(!el||el.nodeType!==1)return 0;if(el===de(doc))return 
 function sSc(doc,mask=Z_ALL,sc=null){if(dead)return;pMask|=mask||Z_ALL;if(mask===Z_ALL||!sc){pFull=true;pSc.clear();}else if(!pFull)for(const s of Array.isArray(sc)?sc:[sc]){if(pSc.has(s))continue;if(pSc.size>=12){pFull=true;pSc.clear();break;}pSc.add(s);}qPS(doc);}
 function qPS(doc){if(dead||!pMask||isGuard())return;const rD=()=>pMask&(Z_PL|Z_HOME)?0:Math.max(0,aUnt-now()),arm=w=>{rTimerAt=now()+w;rTimer=sT(run,w);},run=()=>{rTimer=rTimerAt=0;if(dead||isGuard())return;const rem=rD();if(rem>0&&hSt()){arm(Math.min(260,rem+16));return;}const m=pMask,sr=pFull?null:[...pSc];pMask=0;pFull=false;pSc.clear();if(m)scan(doc,m,sr?.length?sr:null);};if(!hSt()){run();return;}const rem=rD(),urg=pMask&(Z_PL|Z_HOME),w=bRt?.isStreamBurst?.()&&!(urg||pMask&Z_ST)?160:rem>0?Math.min(260,rem+16):rTimer&&urg&&rTimerAt-now()>16?0:80;if(rTimer){if(now()+w+16>=rTimerAt)return;ct(rTimer);rTimer=0;}arm(w);}
 const readPr=()=>{try{const sv=root.localStorage?.getItem?.(PR_KEY);if(PRESETS.has(sv))return sv;}catch{}return'';};
-const savePr=(p)=>{if(!PRESETS.has(p))return;try{root.localStorage?.setItem?.(PR_KEY,p);}catch{}};
-const patchSet=(e)=>{if(!isF(root.__agPrismSetting))return false;try{root.__agPrismSetting(JSON.stringify({action:'patch-batch',entries:e}));return true;}catch{return false;}};
-const PF_TB=[['orbSkin','borealis:v4:skin',/^(classic|aurora|mint_sky|amber_gold)$/],['orbMode','borealis:v4:orb-mode',OM_RE],['homeClockShape','borealis:v4:home-clock-shape',/^(Cookie7Sided|Clover4Leaf|Square)$/],['homeClockMode','borealis:v4:home-clock-mode',/^(digital|analog)$/],['mastheadClockMode','ag_br_masthead_clock_mode_v1',/^(analog|stacked)$/],['readingScale','borealis:v4:reading-scale',/^(90|100|110|120)$/]];
+const savePr=p=>{if(!PRESETS.has(p))return;try{root.localStorage?.setItem?.(PR_KEY,p);}catch{}};
+const patchSet=e=>{if(!isF(root.__agPrismSetting))return false;try{root.__agPrismSetting(JSON.stringify({action:'patch-batch',entries:e}));return true;}catch{return false;}};
+const PF_TB=[['orbSkin','borealis:v4:skin',/^(classic|aurora|mint_sky|amber_gold)$/],['homeClockShape','borealis:v4:home-clock-shape',/^(Cookie7Sided|Clover4Leaf|Square)$/],['homeClockMode','borealis:v4:home-clock-mode',/^(digital|analog)$/],['mastheadClockMode','ag_br_masthead_clock_mode_v1',/^(analog|stacked)$/],['readingScale','borealis:v4:reading-scale',/^(90|100|110|120)$/]];
 const isB=v=>typeof v==='boolean',rdBp=c=>{const a=isO(c?.themePrefs?.borealis)?c.themePrefs.borealis:null,b=isO(c?.currentThemePrefs)?c.currentThemePrefs:null;return a&&b?{...a,...b}:b||a;};
 const wLs=(k,v)=>{try{root.localStorage?.setItem?.(k,String(v));}catch{}};
 const pBP=p=>{if(!isO(p))return false;const sp=root.__agPrismThemePackSetPref;if(isF(sp))try{sp('borealis',p);return true;}catch{}return patchSet({...(isB(p.soundEnabled)?{soundEnabled:p.soundEnabled}:{}),themePrefs:{borealis:p}});};
 const pfKey=c=>{try{return JSON.stringify([isB(c?.soundEnabled)?c.soundEnabled:null,rdBp(c)]);}catch{return'';}};
-function hyPf(d,c){const bp=rdBp(c),h=de(d);if(bp){for(const[k,lk,re]of PF_TB){const v=bp[k];if((isS(v)||typeof v==='number')&&re.test(String(v))){wLs(lk,v);if(k==='orbMode')sa(h,AT_OM,v);}}const lm=nmT(lc(bp.lastMotion));if(lm==='subtle'||lm==='standard'||lm==='ultra'){root.__agBrLastMotion=lm;wLs('ag-br-last-motion',lm);}}const s=isB(bp?.soundEnabled)?bp.soundEnabled:isB(c?.soundEnabled)?c.soundEnabled:null;if(s!==null){wLs('ag-br-ceramic-audio',s?'on':'off');sa(h,'data-ag-br-audio',s?'on':'off');}return bp;}
+function hyPf(d,c){const bp=rdBp(c),h=de(d);if(bp){for(const[k,lk,re]of PF_TB){const v=bp[k];if((isS(v)||isN(v))&&re.test(String(v)))wLs(lk,v);}const om=nOm(bp);if(om){wLs('borealis:v4:orb-mode',om);sa(h,AT_OM,om);}const lm=nmT(lc(bp.lastMotion));if(lm==='subtle'||lm==='standard'||lm==='ultra'){root.__agBrLastMotion=lm;wLs('ag-br-last-motion',lm);}}const s=isB(bp?.soundEnabled)?bp.soundEnabled:isB(c?.soundEnabled)?c.soundEnabled:null;if(s!==null){wLs('ag-br-ceramic-audio',s?'on':'off');sa(h,'data-ag-br-audio',s?'on':'off');}return bp;}
 function loadFont(){
 if(dead||fDone||fLoad)return;
 const br=gBr(),FC=root.FontFace,fs=root.document?.fonts;
 if(!isF(br?.loadAssetObjectUrl)||!isF(FC)||!fs?.add)return;
 fLoad=true;
-Promise.resolve(br.loadAssetObjectUrl('google-sans-flex-latin-full-normal.woff2','borealis')).then((u)=>(!u||dead?null:new FC('Google Sans Flex',`url("${u}")`,{weight:'100 1000',style:'normal',display:'swap'}).load().then((ld)=>{if(!dead){fs.add(ld);fFace=ld;fDone=true;}}))).catch(()=>{}).finally(()=>{fLoad=false;});
+Promise.resolve(br.loadAssetObjectUrl('google-sans-flex-latin-full-normal.woff2','borealis')).then(u=>!u||dead?null:new FC('Google Sans Flex',`url("${u}")`,{weight:'100 1000',style:'normal',display:'swap'}).load().then(ld=>{if(!dead){fs.add(ld);fFace=ld;fDone=true;}})).catch(()=>{}).finally(()=>{fLoad=false;});
 }
 function sPD(doc,np,tp,sp){preset=np;pl=tp;if(isO(c0))c0={...c0,borealisHomePreset:np,...(sp?{themeOverride:tp}:{})};const h=de(doc);sa(h,AT_PRE,np);if(sp)sa(h,AT_POL,tp);sHS(tp,np);qSet?.sync?.(tp,c0);mPk?.refreshPolarity?.(tp);}
 function sPH(doc,tp){if(dead)return;for(const c of[pCmp,aHr,cFx])c?.sync?.(tp,susp);for(const c of[iSt,sMh])c?.sync?.(tp,dSp);iconKit?.sync?.(tp);aOrb?.syncDom?.();sLv(doc);}
 function cPV(doc,np,tp,sp,df){if(dead)return;sPD(doc,np,tp,sp);if(df){pVtS=()=>sPH(doc,pl);ct(vtSynT);if(hSt())vtSynT=sT(()=>{vtSynT=0;if(!dead&&pVtS){const fn=pVtS;pVtS=null;fn();}},1200);return;}pVtS=null;ct(vtSynT);vtSynT=0;sPH(doc,tp);}
-function aPr(doc,np,m=null){if(dead||!PRESETS.has(np))return false;savePr(np);const sp=m?.syncPolarity===true,tp=sp?(P_POL[np]||pl):pl;ct(pTm);pTm=0;pPr=null;if(sp){pLk={pol:tp,preset:np,until:now()+1400};sUn=now()+700;patchSet({borealisHomePreset:np,themeOverride:tp});if(isF(root.__agPrismToggleTheme)){if(isF(doc?.startViewTransition)){pPr={np,tp};if(hSt())pTm=sT(()=>{pTm=0;if(!dead&&pPr){const q=pPr;pPr=null;cPV(doc,q.np,q.tp,true);}},60);try{root.__agPrismToggleTheme(tp,m?.originX,m?.originY);}catch{}return true;}cPV(doc,np,tp,true);try{root.__agPrismToggleTheme(tp,m?.originX,m?.originY);}catch{}return true;}}cPV(doc,np,tp,sp);if(!sp)patchSet({borealisHomePreset:np});return true;}
-const uTF=(cfg)=>{const v=lc(cfg?.terminalFont||'default');return!v||v==='default';};
+function aPr(doc,np,m=null){if(dead||!PRESETS.has(np))return false;savePr(np);const sp=m?.syncPolarity===true,tp=sp?(P_POL[np]||pl):pl,tt=root.__agPrismToggleTheme;ct(pTm);pTm=0;pPr=null;if(sp){pLk={pol:tp,preset:np,until:now()+1400};sUn=now()+700;patchSet({borealisHomePreset:np,themeOverride:tp});if(isF(tt)){if(isF(doc?.startViewTransition)){pPr={np,tp};if(hSt())pTm=sT(()=>{pTm=0;if(!dead&&pPr){const q=pPr;pPr=null;cPV(doc,q.np,q.tp,true);}},60);try{tt(tp,m?.originX,m?.originY);}catch{}return true;}cPV(doc,np,tp,true);try{tt(tp,m?.originX,m?.originY);}catch{}return true;}}cPV(doc,np,tp,sp);if(!sp)patchSet({borealisHomePreset:np});return true;}
+const uTF=cfg=>{const v=lc(cfg?.terminalFont||'default');return!v||v==='default';};
 const iXO=(o,xEl)=>isO(o)&&(()=>{try{return!!(o.options&&isF(o.resize)&&isF(o.refresh)&&o.element&&(!xEl||o.element===xEl));}catch{return false;}})();
 const fXE=x=>{const p=o=>iXO(o,x)?o:isO(o)&&iXO(o.current,x)?o.current:null;for(let c=x,u=0;c&&u<5;u++,c=c.parentElement)for(const k of TF_PUB){let v;try{v=p(c[k]);}catch{continue;}if(v)return v;}for(let el=x,u=0;el&&u<4;u++,el=el.parentElement){let f=null;try{const k=Object.keys(el).find(n=>n.startsWith('__reactFiber$')||n.startsWith('__reactInternalInstance$'));if(k)f=el[k];}catch{}for(let d=0;f&&d<12;d++,f=f.return){try{let v=p(f.stateNode)||p(f.ref)||p(f.memoizedProps?.terminal)||p(f.memoizedProps?.xterm);if(v)return v;for(let h=f.memoizedState,s=0;h&&s<12;s++,h=h.next)if((v=p(h.memoizedState)))return v;}catch{break;}}}return null;};
 const sTN=(e,r)=>{if(!e||e.done)return;e.done=true;tfNudges.delete(e);try{caf(e.id);}catch{}if(e.tid)ct(e.tid);if(e.host){if(r&&e.mod)try{if(e.host.style?.width==='calc(100% - 1px)')e.host.style.width=e.pw;}catch{}tfNudging.delete(e.host);}};
@@ -213,9 +213,9 @@ aHr=mkC(aHr,m.createAccountHeroController,doc,{getPolarity:gp,isSuspended:isS});
 wFx=mkC(wFx,m.createWorkspaceFxController,{isSuspended:isS,onHomeReturn:()=>hStg?.playReturnBloom?.()});
 cAtt=mkC(cAtt,m.createComposerAttachmentsController,doc,{isSuspended:isS});
 cFx=mkC(cFx,m.createConversationFxController,doc,{isSuspended:isS});
-aOrb=mkC(aOrb,m.createActionOrbController,{isReducedMotion:()=>mOff,isSuspended:()=>susp,getPreset:()=>preset,getPolarity:gp,triggerSendRipple:(b)=>wFx?.triggerSendRipple?.(b)});
+aOrb=mkC(aOrb,m.createActionOrbController,{isReducedMotion:()=>mOff,isSuspended:()=>susp,getPreset:()=>preset,getPolarity:gp,triggerSendRipple:b=>wFx?.triggerSendRipple?.(b)});
 mPk=mkC(mPk,m.createModelPickerController);
-hStg=mkC(hStg,m.homeStage?.createHomeStageController,doc,{onPresetSelected:(np,mt)=>aPr(doc,np,mt),onSkinSelected:sk=>pBP({orbSkin:sk}),onOrbModeSelected:om=>pBP({orbMode:om}),initialSkin:c0?.themePrefs?.borealis?.orbSkin,initialOrbMode:c0?.themePrefs?.borealis?.orbMode,themePrefs:c0?.themePrefs});
+hStg=mkC(hStg,m.homeStage?.createHomeStageController,doc,{onPresetSelected:(np,mt)=>aPr(doc,np,mt),onSkinSelected:sk=>pBP({orbSkin:sk}),onOrbModeSelected:om=>pBP({orbMode:om}),initialSkin:c0?.themePrefs?.borealis?.orbSkin,initialOrbMode:nOm(rdBp(c0)),themePrefs:c0?.themePrefs});
 qSet=mkC(qSet,m.createQuickSettingsController,doc,{persistSettingBatch:patchSet,toggleTheme:(p,x,y)=>{sUn=Date.now()+360;if(isF(root.__agPrismToggleTheme))try{root.__agPrismToggleTheme(p,x,y);}catch{}},getPolarity:gp});
 sMh=mkC(sMh,m.createSessionMastheadController,doc,{isSuspended:isDocRed,getPolarity:gp,onSwarmCountChange:syncSw});
 cAud=mkC(cAud,m.createCeramicAudioController,{isSuspended:()=>susp,isReducedMotion:()=>mOff||iMAO(doc),config:c0});
@@ -225,7 +225,7 @@ cEl=mkC(cEl,m.celebrateFx?.create,lctx);
 root.__agBrLiving={
 getAmbientState:()=>aStg?.getState?.()||null,getCelebrateState:()=>cEl?.getState?.()||null,
 triggerMoment:(k,el)=>cEl?.triggerMoment?.(k,el)??false,
-setDebugRunning:(v)=>{dbgRun=v==null?null:Boolean(v);return sLR(doc,true);},
+setDebugRunning:v=>{dbgRun=v==null?null:!!v;return sLR(doc,true);},
 };
 if(obs.size===0&&isF(root.MutationObserver)){
 const hit=(n,s)=>mtOf(n,s)||qsOf(n,s),isIgn=n=>!n||n.nodeType!==1||mtOf(n,IGN_SEL),isMenuN=n=>!!(n&&!hit(n,S_ST)&&hit(n,S_MENU)),pageZone=n=>mtOf(n,'.agy-home')?Z_HOME|Z_CV|Z_CP|Z_SB:mtOf(n,CV_ROOT)?Z_CV|Z_CP|Z_OV:0;
@@ -246,14 +246,14 @@ if(!isF(root.queueMicrotask))return;
 homeQueued=true;
 root.queueMicrotask(()=>{homeQueued=false;if(!dead){hStg?.syncVisibility?.();sRC(doc);}});
 };
-const lHN=(nodes)=>{
+const lHN=nodes=>{
 if(!hStg||(ga(de(doc),AT_HM)!=='1'&&!hStg.isHomeVisible?.()))return false;
 for(let j=0;j<nodes.length;j++){const rn=nodes[j];if(!isIgn(rn)&&hit(rn,'.agy-home')){try{hStg.syncVisibility?.();}catch{}if(!qsOf(doc,'.agy-home'))sRC(doc,false);return true;}}
 return false;
 };
-const o=new root.MutationObserver((muts)=>{
+const o=new root.MutationObserver(muts=>{
 let mk=0,scNull=false,rD0=false,tD0=false;const scs=new Set();
-const addSc=(n)=>{if(scNull)return;const r=clOf(n,SC_SEL)||null;if(scs.has(r))return;if(!r||scs.size>=12){scNull=true;scs.clear();return;}scs.add(r);};
+const addSc=n=>{if(scNull)return;const r=clOf(n,SC_SEL)||null;if(scs.has(r))return;if(!r||scs.size>=12){scNull=true;scs.clear();return;}scs.add(r);};
 for(let i=0;i<muts.length;i++){
 const mt=muts[i],t=mt.target,adds=mt.addedNodes,rems=mt.removedNodes;
 if(!t||t.nodeType!==1||clOf(t,IGN_SEL))continue;
@@ -368,7 +368,7 @@ obs.add(o);
 }catch{}
 }
 if(lsns.length===0){
-const onP=()=>setPause(doc),onVtP=()=>{if(dead||vtF)return;vtF=true;ct(vtST);vtST=sT(()=>resumeVt(doc),2200);},onVtR=()=>resumeVt(doc),onSw=(ev)=>{
+const onP=()=>setPause(doc),onVtP=()=>{if(dead||vtF)return;vtF=true;ct(vtST);vtST=sT(()=>resumeVt(doc),2200);},onVtR=()=>resumeVt(doc),onSw=ev=>{
 if(dead)return;
 const rt0=ev?.detail?.resolvedTheme||ev?.detail?.theme,np=rt0==='light'||rt0==='dark'?rt0:getPol(doc,c0),df=!!(vtF||ev?.detail?.deferHeavy||ga(de(doc),AT_VF)==='1');
 pLk={pol:np,preset:'',until:now()+1400};
@@ -403,14 +403,14 @@ mOff=tier==='off'||iMAO(doc);
 const bp=hyPf(doc,cfg);
 c0={...cfg,borealisHomePreset:pr,motionLevel:tier,targetFps:fps,batterySaver:bat,...(bp?{themePrefs:{...(isO(cfg.themePrefs)?cfg.themePrefs:{}),borealis:bp}}:{})};
 if(!st){st=doc.createElement('style');st.id=CSS_ID;sa(st,OWN,'1');(doc.head||h).appendChild(st);}
-if(!bRt&&isF(gM()?.createBusRouter))bRt=gM().createBusRouter(doc,{onRouteTransitionStart:(ms)=>{aUnt=Math.max(aUnt,now()+ms);}});
+if(!bRt&&isF(gM()?.createBusRouter))bRt=gM().createBusRouter(doc,{onRouteTransitionStart:ms=>{aUnt=Math.max(aUnt,now()+ms);}});
 aCs(doc,st,cfg.cssText??root.__agPrismBorealisCss);
 pl=initPol;
 if(!fM&&mT!==prevTier)eME(doc,mT);
 root.__agBrAnchorReveal=aRv;
 loadFont();iSb(doc);bRt?.tagHotHost?.(doc);
 cAud?.sync?.(c0);
-sRC(doc);sHS(pl,pr,{isInit:fM,preserveSkin:true,orbSkin:bp?.orbSkin});if(bp?.orbMode&&OM_RE.test(String(bp.orbMode)))hStg?.setOrbMode?.(bp.orbMode,{persist:false});
+sRC(doc);sHS(pl,pr,{isInit:fM,preserveSkin:true,orbSkin:bp?.orbSkin});const om=nOm(bp);if(om)hStg?.setOrbMode?.(om,{persist:false});
 if(vtF&&!fM)sSc(doc);else scan(doc);
 status='mounted';
 return{ok:true,status,preset:pr,polarity:pl,motionLevel:mT,targetFps:tFps,batterySaver:bSav};
@@ -445,7 +445,7 @@ const api={
 init:sync,sync,syncConfig:sync,getStatus:()=>({status:dead?'destroyed':status}),getDebugState,
 setHomePreset:(p,m=null)=>aPr(root.document,p,m||{syncPolarity:false}),
 setOrbSkin:(id,o)=>hStg?.setOrbSkin?.(id,o)||false,
-setOrbMode:(m,o)=>hStg?.setOrbMode?.(m,o)||false,
+setOrbMode:(m,o)=>hStg?.setOrbMode?.(nOm({orbMode:m})||m,o)||false,
 pokeHomeOrb:()=>hStg?.pokeOrb?.(),
 triggerHomeOrbAction:n=>hStg?.triggerOrbAction?.(n)||false,
 triggerHomePropSpin:i=>hStg?.triggerPropSpin?.(i)||null,
