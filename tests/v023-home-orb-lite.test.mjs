@@ -652,3 +652,92 @@ test('client and standalone: 8-key orbMode whitelist persistence, hydration, API
   assert.equal(sEnv.html.getAttribute('data-ag-borealis-orb-mode'), 'static');
   sEnv.win.__agBorealisStandalone.destroy();
 });
+
+test('home-stage AB() prefix regression: home-ready, focusin/focusout focused attr, battery eco reclaim, zero trailing-hyphen attrs', () => {
+  const assertNoDirtyAttrs = (rootEl, phase) => {
+    const walk = (node) => {
+      for (const k of node.attributes.keys()) {
+        assert.equal(/^data-ag-[a-z-]*-$/.test(k), false, `dirty trailing-hyphen attr "${k}" found on <${node.tagName}> at ${phase}`);
+      }
+      for (const ch of node.children) walk(ch);
+    };
+    walk(rootEl);
+  };
+
+  const runScenario = (batteryVal) => {
+    const env = makeEnv({
+      webglStub: { getParameter: () => '', isContextLost: () => false },
+    });
+    env.html.setAttribute('data-ag-theme-id', 'borealis');
+    env.html.setAttribute('data-ag-borealis-polarity', 'dark');
+    env.html.setAttribute('data-ag-borealis-preset', 'deep_night');
+    env.html.setAttribute('data-ag-borealis-motion', 'ultra');
+    env.html.setAttribute('data-ag-cs-perf-mode', 'quality');
+    env.html.setAttribute('data-ag-br-battery', batteryVal);
+    env.html.setAttribute('data-ag-cs-battery', 'off');
+    env.doc.hidden = false;
+
+    const home = env.doc.createElement('div');
+    home.className = 'agy-home';
+    const outer = env.doc.createElement('div');
+    const inner = env.doc.createElement('div');
+    const ib = env.doc.createElement('div');
+    ib.setAttribute('data-testid', 'agent-input-box');
+    const sc = env.doc.createElement('div');
+    sc.className = 'surface-composer';
+    const card = env.doc.createElement('div');
+    card.className = 'surface-composer-card';
+    const ed = env.doc.createElement('div');
+    ed.setAttribute('contenteditable', 'true');
+    card.appendChild(ed);
+    sc.appendChild(card);
+    ib.appendChild(sc);
+    inner.appendChild(ib);
+    outer.appendChild(inner);
+    home.appendChild(outer);
+    env.body.appendChild(home);
+
+    vm.runInContext(readDlc('borealis-home-popovers.js'), env.ctx, { filename: 'borealis-home-popovers.js' });
+    vm.runInContext(readDlc('borealis-home-theater.js'), env.ctx, { filename: 'borealis-home-theater.js' });
+    vm.runInContext(readDlc('borealis-home-living.js'), env.ctx, { filename: 'borealis-home-living.js' });
+    vm.runInContext(readDlc('borealis-home-orb-lite.js'), env.ctx, { filename: 'borealis-home-orb-lite.js' });
+    vm.runInContext(readDlc('borealis-home-stage.js'), env.ctx, { filename: 'borealis-home-stage.js' });
+
+    const stage = env.win.__agPrismBorealisModules.homeStage.createHomeStageController(env.doc, { initialOrbMode: 'liquid2d' });
+    stage.syncVisibility();
+    env.flushTimers(2000);
+    env.stepRaf(20);
+
+    // 1. home-ready must be set on .agy-home (fixes invisible composer regression)
+    assert.equal(home.getAttribute('data-ag-br-home-ready'), '1', `battery=${batteryVal}: missing data-ag-br-home-ready`);
+    assertNoDirtyAttrs(env.html, `mount/${batteryVal}`);
+
+    // 2. focusin sets data-ag-br-focused="1" and focusout clears it without touching home-ready
+    home.dispatchEvent(new MiniEvent('focusin', { target: ed }));
+    assert.equal(ib.getAttribute('data-ag-br-focused'), '1');
+    assert.equal(ib.getAttribute('data-ag-borealis-focused'), '1');
+    assert.equal(card.getAttribute('data-ag-br-focused'), '1');
+    assert.equal(sc.getAttribute('data-ag-br-focused'), '1');
+    assert.equal(home.getAttribute('data-ag-br-home-ready'), '1');
+    assertNoDirtyAttrs(env.html, `focusin/${batteryVal}`);
+
+    home.dispatchEvent(new MiniEvent('focusout', { target: ed, relatedTarget: null }));
+    assert.equal(ib.getAttribute('data-ag-br-focused'), null);
+    assert.equal(ib.getAttribute('data-ag-borealis-focused'), null);
+    assert.equal(card.getAttribute('data-ag-br-focused'), null);
+    assert.equal(sc.getAttribute('data-ag-br-focused'), null);
+    assert.equal(home.getAttribute('data-ag-br-home-ready'), '1');
+    assertNoDirtyAttrs(env.html, `focusout/${batteryVal}`);
+
+    // 3. Leaving Home checks isBat() via sVF eco reclaim (8s vs 60s)
+    home.remove();
+    stage.syncVisibility();
+    env.flushTimers(8500);
+    const freedAt8s = stage.getDebugState().vramFreed;
+    stage.destroy();
+    return freedAt8s;
+  };
+
+  assert.equal(runScenario('on'), true, 'data-ag-br-battery="on" must trigger 8s eco VRAM reclaim');
+  assert.equal(runScenario('off'), false, 'data-ag-br-battery="off" must wait 60s before VRAM reclaim');
+});

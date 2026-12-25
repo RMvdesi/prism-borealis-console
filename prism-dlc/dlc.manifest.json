@@ -112,7 +112,7 @@
       "borealis-home-living.js": "cbceeb8bf0c1812ff2c9acefdee215598bf43326b18f6c8d7ad84ff4af4a967c",
       "borealis-home-orb-lite.js": "d58b0d9b60c767e3bdd1b3caa8f7ea3eead93ffccff185f6355b6cb6169e3531",
       "borealis-home-popovers.js": "9e659495dddf7017bc072af0e84433de8041ed364f5cd444a6ccf2bb0adece86",
-      "borealis-home-stage.js": "f0735871d59ba9946281a721276cd3092d4803829ba175cba3b823e0229f7d20",
+      "borealis-home-stage.js": "29c8edf610531e4b44c24c8954aa0a2cea874f69967c80ff17d265ed0f2b3433",
       "borealis-home-theater.js": "ec9914774b954fa0e4fc91b9a0bce1c90d4536ec6316a92866c9ad747fc8178e",
       "borealis-icon-kit.js": "c3c3c224c888fe26e65ef02e47c45979d1af0542af9ece901dbdfc97c8541880",
       "borealis-icons-status.js": "deb5c1cfba3c3e3b5ecc478d07c9437987fe9d343e5848c04112564fcc4d15ac",
@@ -143,6 +143,6 @@
     },
     "sigAlg": "ed25519",
     "sigVersion": 2,
-    "signature": "qsh21euXk5btVmbUxffpoTPNyv7leSnycYusEKu6YsvK1t9H8nadBASRxTXxFc3amdy1ycnBXOQKNIb4nXXEBw=="
+    "signature": "rCL9cQvqv55wzNhNzUQVxQFslzhYQKbbQ2lzAz/gvikWeLg5xYXGTdeevbOMXnw4XUKVGllowMcVKF0o8+7VCA=="
   }
 }
