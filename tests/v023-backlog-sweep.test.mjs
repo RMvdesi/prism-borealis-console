@@ -229,7 +229,7 @@ function makeMiniDoc() {
   return doc;
 }
 
-test('[TH-004]: workspace.css restores code selection while keeping line numbers unselectable', () => {
+test('code block selection: workspace.css restores code selection while keeping line numbers unselectable', () => {
   const wsCss = readDlc('borealis-styles-workspace.css');
   assert.equal(wsCss.includes(',[data-line-number]'), false, 'workspace.css must not match [data-line-number] with user-select:none');
   assert.ok(
@@ -262,7 +262,7 @@ test('Home 46px selector narrowing and islands contrast tokens stay guarded', ()
   assert.ok(islCss.includes('[data-testid$="-shortcut-badge"]{background:var(--b-ac)!important;color:var(--b-pf)!important}'), 'ask-question shortcut badge must use var(--b-pf)!important');
 });
 
-test('A1 [TH-001]: icon-kit dual-state cloud/remote/ssh clouds toggle cleanly and PR #519/#529 rules hold', () => {
+test('remote project icons: icon-kit dual-state cloud/remote/ssh clouds toggle cleanly and PR #519/#529 rules hold', () => {
   const ikJs = readDlc('borealis-icon-kit.js');
   for (const key of ['cloud-proj', 'remote-proj', 'ssh-proj']) {
     assert.ok(ikJs.includes(`'${key}'`) && ikJs.includes(`"${key}"`), `icon-kit must define ${key}`);
@@ -476,7 +476,7 @@ test('A4: workspace.css compacts 4 viewport types and masthead healFloor skips o
   ctrl.destroy();
 });
 
-test('[TH-005] / #24: themePrefs.borealis 7-key whitelist, deep merge, soundEnabled sync, cold-start skin guard, and loader forwarding', () => {
+test('themePrefs persistence / #24: themePrefs.borealis 7-key whitelist, deep merge, soundEnabled sync, cold-start skin guard, and loader forwarding', () => {
   const sanitized = sanitizeBorealisPrefs({
     orbSkin: 'mint_sky',
     homeClockShape: 'Clover4Leaf',
@@ -811,7 +811,7 @@ test('hotfix regression: borealis-client runs scoped qPS, setHomePreset, and ste
   assert.ok(destroySlice.includes('exitRetry.pop = 0;'), 'bus-router destroy() must reset exitRetry.pop = 0');
 });
 
-test('[TH-005] dual-track: official __agPrismThemePackSetPref RPC + currentThemePrefs merge vs standalone patch-batch fallback', () => {
+test('themePrefs persistence dual-track: official __agPrismThemePackSetPref RPC + currentThemePrefs merge vs standalone patch-batch fallback', () => {
   const clientJs = readDlc('borealis-client.js');
   const qsJs = readDlc('borealis-quick-settings.js');
   const dockJs = readDlc('borealis-dock-themes-slot.js');
@@ -910,7 +910,7 @@ test('[TH-005] dual-track: official __agPrismThemePackSetPref RPC + currentTheme
     return res;
   };
 
-  // Official Prism [TH-005] RPC track: currentThemePrefs overrides conflicts while merging sibling keys
+  // Official Prism RPC track: currentThemePrefs overrides conflicts while merging sibling keys
   const prism = runTrack(true);
   assert.equal(prism.ls['borealis:v4:skin'], 'mint_sky', 'currentThemePrefs must take precedence on orbSkin');
   assert.equal(prism.ls['ag_br_masthead_clock_mode_v1'], 'stacked', 'sibling key from themePrefs.borealis must stay merged');

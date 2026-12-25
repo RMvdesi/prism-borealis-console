@@ -773,7 +773,7 @@ test('home-stage AB() prefix regression: home-ready, focusin/focusout focused at
   assert.equal(runScenario('off'), false, 'data-ag-br-battery="off" must wait 60s before VRAM reclaim');
 });
 
-test('[TH-007] holiday hat & snow overlay never hijacked as Home ws-bar, and sit above .surface-composer z-index', () => {
+test('holiday decorations compatibility: holiday hat & snow overlay never hijacked as Home ws-bar, and sit above .surface-composer z-index', () => {
   const buildAndRun = (withRealWsBar) => {
     const env = makeEnv();
     const home = env.doc.createElement('div');
