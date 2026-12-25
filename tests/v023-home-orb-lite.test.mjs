@@ -431,23 +431,49 @@ test('orb-lite: liquid2d and static use 0 WebGL2, 0 ctx.filter, support 4x4 pale
     reset();
   }
 
-  // static mode: zero standing rAF
+  // static mode (Pure Fluid): eyeless gentle morph throttled to >=42ms, 0fps under freeze guards
   host.setMode('static');
   assert.equal(host.getMode(), 'static');
+  assert.ok(env.rafs.size > 0, 'static Pure Fluid should breathe gently when unfrozen');
+  const dr0 = host.getDrawCount();
   env.stepRaf(16);
-  assert.equal(env.rafs.size, 0, 'static mode must run 0fps with no standing rAF');
+  const dr1 = host.getDrawCount();
+  env.stepRaf(16);
+  env.stepRaf(16);
+  assert.equal(host.getDrawCount(), dr1, 'static Pure Fluid must skip sub-42ms frames');
+  env.stepRaf(16);
+  assert.equal(host.getDrawCount(), dr1 + 1, 'static Pure Fluid must paint once >=42ms elapsed');
+  assert.ok(dr1 >= dr0, 'static Pure Fluid advances drawCount on throttled cadence');
+  for (const [setup, reset] of [
+    [() => env.html.setAttribute('data-ag-cs-win-blur', '1'), () => env.html.removeAttribute('data-ag-cs-win-blur')],
+    [() => { env.doc.hidden = true; }, () => { env.doc.hidden = false; }],
+    [() => host.setSuspended(true), () => host.setSuspended(false)],
+    [() => host.setReducedMotion(true), () => host.setReducedMotion(false)],
+    [() => env.html.setAttribute('data-ag-cs-perf-mode', 'performance'), () => env.html.removeAttribute('data-ag-cs-perf-mode')],
+    [() => env.html.setAttribute('data-ag-cs-perf-mode', 'eco'), () => env.html.removeAttribute('data-ag-cs-perf-mode')],
+  ]) {
+    setup();
+    env.stepRaf(48);
+    assert.equal(env.rafs.size, 0, 'static Pure Fluid must stop rAF under 0fps guard');
+    reset();
+  }
   assert.equal(env.webglCalls.length, 0);
   host.destroy();
   assert.equal(env.rafs.size, 0);
 
-  // Fresh static mount draws once and stays at 0 rAF
+  // Fresh static mount draws once, schedules throttled breathing rAF, freezes to 0fps under win-blur, and cleans up on destroy
   const c2 = env.doc.createElement('canvas');
   env.body.appendChild(c2);
   const stHost = mod.createLiteOrbHost({ orbCanvas: c2, mode: 'static', studioId: 'midnight', polarity: 'dark', skinId: 'aurora' });
   assert.equal(stHost.getSnapshot().drawCount, 1);
-  assert.equal(env.rafs.size, 0);
+  assert.equal(env.rafs.size, 1);
   assert.equal(env.webglCalls.length, 0);
+  env.html.setAttribute('data-ag-cs-win-blur', '1');
+  env.stepRaf(48);
+  assert.equal(env.rafs.size, 0);
+  env.html.removeAttribute('data-ag-cs-win-blur');
   stHost.destroy();
+  assert.equal(env.rafs.size, 0);
 });
 
 test('home-stage: non-velvet3d skips warmV 2K velvet preload and 0 WebGL2; setOrbMode hot-switches and listens to events', () => {
@@ -574,11 +600,16 @@ test('quick-settings and dock-themes-slot: bidirectional orbMode sync, zh/en lab
   assert.equal(slotApi.getDebugState().slots[0].orbMode, 'static');
   assert.equal(env.html.getAttribute('data-ag-borealis-orb-mode'), 'static');
 
-  // Verify bilingual Chinese/English labels present
-  assert.ok(qsSrc.includes('\u4e1d\u7ed2 3D') && qsSrc.includes('\u8f7b\u76c8\u7eaf\u8272') && qsSrc.includes('\u6781\u7b80\u9759\u6b62'));
-  assert.ok(qsSrc.includes('Velvet 3D') && qsSrc.includes('Living 2D') && qsSrc.includes('Static'));
-  assert.ok(dkSrc.includes('\u4e1d\u7ed2 3D') && dkSrc.includes('\u8f7b\u76c8\u7eaf\u8272') && dkSrc.includes('\u6781\u7b80\u9759\u6b62'));
-  assert.ok(dkSrc.includes('Velvet 3D') && dkSrc.includes('Living 2D') && dkSrc.includes('Static'));
+  // Verify bilingual Chinese/English labels present (3rd tier: Pure Fluid / 纯色流体, underlying value stays 'static')
+  const stageSrc = readDlc('borealis-home-stage.js');
+  assert.ok(qsSrc.includes('\u4e1d\u7ed2 3D') && qsSrc.includes('\u8f7b\u76c8\u7eaf\u8272') && qsSrc.includes('\u7eaf\u8272\u6d41\u4f53'));
+  assert.ok(qsSrc.includes('Velvet 3D') && qsSrc.includes('Living 2D') && qsSrc.includes('Pure Fluid'));
+  assert.ok(dkSrc.includes('\u4e1d\u7ed2 3D') && dkSrc.includes('\u8f7b\u76c8\u7eaf\u8272') && dkSrc.includes('\u7eaf\u8272\u6d41\u4f53'));
+  assert.ok(dkSrc.includes('Velvet 3D') && dkSrc.includes('Living 2D') && dkSrc.includes('Pure Fluid'));
+  assert.ok(stageSrc.includes('\u7eaf\u8272\u6d41\u4f53\u914d\u8272'), 'home-stage skin subtitle must use 纯色流体配色');
+  assert.equal(stageSrc.includes('\u7d20\u70e7\u74f7\u73e0\u914d\u8272'), false);
+  assert.equal(qsSrc.includes('\u6781\u7b80\u9759\u6b62'), false);
+  assert.equal(dkSrc.includes('\u6781\u7b80\u9759\u6b62'), false);
 
   qs.destroy();
   slotApi.unmount(slot);

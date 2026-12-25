@@ -12,7 +12,7 @@ const ACCOUNT_LABEL_RE = /\baccount\b|账户|帳戶|账号|帳號|アカウン�
 const SCALES = [90, 100, 110, 120];
 const PRESETS = [['terracotta', '陶土暖阳', 'Terracotta'], ['porcelain', '清透净瓷', 'Porcelain'], ['lilac_mint', '丁香薄荷', 'Lilac Mint'], ['deep_night', '深海夜', 'Deep Night']];
 const PRESET_SET = new Set(PRESETS.map((x) => x[0]));
-const ORB_MODES=[['velvet3d','丝绒 3D','Velvet 3D'],['liquid2d','轻盈纯色','Living 2D'],['static','极简静止','Static']];
+const ORB_MODES=[['velvet3d','丝绒 3D','Velvet 3D','丝绒 3D（WebGL2 满血）','Velvet 3D (Full WebGL2)'],['liquid2d','轻盈纯色','Living 2D','轻盈纯色（2D 纸瓷纯色流带球·超低占用）','Living 2D (2D layered ceramic orb · ultra-light)'],['static','纯色流体','Pure Fluid','纯色流体（无眼单色慢呼吸·极低占用）','Pure Fluid (eyeless gentle morph · ultra-light)']];
 const normOrb=(v)=>(v==='velvet3d'||v==='liquid2d'||v==='static'?v:'');
 const TILE_PAIRS = [['themeDark', 'compact'], ['silentPower', 'audio']];
 const QM={Q:'.ag-br-qs-',I:'!important',R:'border-radius:',B:'background:',C:'color:',X:'transition:',T:'transform:',O:'opacity:',V:'var(--',F:'display:flex;align-items:center',E:'display:inline-flex;align-items:center',M:'transition-duration:.001ms!important;animation-duration:.001ms!important;animation-iteration-count:1!important',W:'width:',H:'height:',P:'padding:',S:'font-size:',L:'line-height:',D:'display:flex;flex-direction:column;',A:'position:absolute;',K:'pointer-events:none',G:'font-weight:',U:'outline:',Y:'box-shadow:',Z:'overflow:hidden',J:'.qs-',N:'data-ag-'};
@@ -253,7 +253,7 @@ swRefs.set(pid, [sb, zn, en]); app(palSws, sb);
 }
 app(palRow, app(el('div', p('palette-hd')), palLbl, palName), palSws);
 const orbRow=el('div',p('orb-row'));orbLbl=el('span','qs-sl','');orbSeg=el('div',p('orb-seg'),null,{role:'radiogroup','data-testid':b('orb-mode-seg')});orbRefs.clear();
-for(const[m,zn,en]of ORB_MODES){const ob=el('button',p('orb-btn'),tx(zn,en),{type:'button','data-orb-mode':m,'data-testid':b(`orb-mode-${m}`),'data-active':'0','aria-pressed':'false'});on(ob,'click',()=>setOrbMode(m));orbRefs.set(m,[ob,zn,en]);app(orbSeg,ob);}
+for(const[m,zn,en,zt,et]of ORB_MODES){const ob=el('button',p('orb-btn'),tx(zn,en),{type:'button','data-orb-mode':m,'data-testid':b(`orb-mode-${m}`),'data-active':'0','aria-pressed':'false'});on(ob,'click',()=>setOrbMode(m));orbRefs.set(m,[ob,zn,en,zt,et]);app(orbSeg,ob);}
 app(orbRow,orbLbl,orbSeg);
 const grid = el('div', 'qs-gr'); tileRefs.clear();
 for (const pair of TILE_PAIRS) {
@@ -297,7 +297,7 @@ const prRec = PRESETS.find((x) => x[0] === pr);
 txSet(palName, prRec ? tx(prRec[1], prRec[2]) : pr);
 for(const[pid,[sb,zn,en]]of swRefs){const lb=tx(zn,en);prs(sb,pid===pr);sa(sb,'aria-label',lb);sa(sb,'title',lb);}
 const curOrb=readOrb(),orbTitle=tx('首页极光球','Home Orb');txSet(orbLbl,orbTitle);sa(orbSeg,'aria-label',orbTitle);
-for(const[m,[ob,zn,en]]of orbRefs){const lb=tx(zn,en);txSet(ob,lb);prs(ob,m===curOrb);sa(ob,'title',lb);sa(ob,'aria-label',lb);}
+for(const[m,[ob,zn,en,zt,et]]of orbRefs){const tp=tx(zt,et);txSet(ob,tx(zn,en));prs(ob,m===curOrb);sa(ob,'title',tp);sa(ob,'aria-label',tp);}
 const mLbl = zh ? ({ ultra: '全开', standard: '标准', subtle: '精简' }[flags.motionLevel] || '全开') : ({ ultra: 'Full', standard: 'Std', subtle: 'Subtle' }[flags.motionLevel] || 'Full');
 const dict = zh ? { themeDark: ['外观极性', '暗色模式', '亮色模式'], compact: ['紧凑排布', '紧凑', '舒展'], silentPower: ['静默省电', '已开启', mLbl], audio: ['陶瓷轻音', '已开启', '已静音'] } : { themeDark: ['Appearance', 'Dark', 'Light'], compact: ['Density', 'Compact', 'Roomy'], silentPower: ['Silent power', 'On', mLbl], audio: ['Sound', 'Ceramic', 'Muted'] };
 for (const [k, ref] of tileRefs) {

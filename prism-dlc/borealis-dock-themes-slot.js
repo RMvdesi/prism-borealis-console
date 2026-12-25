@@ -30,7 +30,7 @@ const SLOT_CSS=exp('@keyframes ag-br-dts-in{from{$O0;$Ttranslate3d(0,4px,0)}to{$
   +'.fl{display:flex;align-items:center}.fc{display:flex;flex-direction:column}.fn{flex:none}.m0{min-width:0}.rp{$R999px}.t1{$X$Vt1)}.t2{$X$Vt2)}'
   +'$Dst,$Dsu,$Dct{$Bsf);$S$Vis)}$Dst{$R18px 18px 6px 6px;$P10px}$Dsu{$R6px;$P9px 10px}$Dct{$R6px 6px 18px 18px;$P8px 10px 9px;display:flex;flex-direction:column;$G7px}'
   +'$Dhd,$Dsh,$Dds,$Dmt,$Dcp{justify-content:space-between}$Dhd,$Dsh{$G8px;$P0 2px}$Dhd{margin-bottom:8px}$Dsh{margin-bottom:6px}'
-  +'$Dtl,$Dlb,$Dtt,$Dsb1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  +'$Dtl,$Dlb,$Dtt,$Dsb1,$Dmb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
   +'$Dpl,$Dsw,$Dms3,$Dac,$Dat{$Bwl)}$Dsw:hover,$Dmb:hover,$Dac:hover,$Dat:hover{$Bhv)}$Dmb$A,$Dac$A,&[data-audio="on"] $Dat{$Bsa);$Csai)}'
   +'$Dbr{$G6px}$Dld{$W7px;$H7px;$Bac);animation:ag-br-dts-p 2.8s ease-in-out infinite}$Dtl{$F620 11.5px/1.2 inherit;$Ci1)}'
   +'$Dpl{$H22px;$P0 8px;$Ci2);$F550 10.5px/1 inherit;$G4px}$Dpl:hover{$Bsa);$Csai)}$Dpl:active{$Tscale(.94);$R8px}'
@@ -88,8 +88,8 @@ const emitOrb=(m)=>emitEv('ag-br:orb-mode-change',{orbMode:m});
 const saveCfg=(c,e)=>(fn(c?.patchConfig)?(ok(()=>c.patchConfig(e)),true):fn(root.__agPrismSetting)?(ok(()=>root.__agPrismSetting(JSON.stringify({action:'patch-batch',entries:e}))),true):false);
 const savePref=(c,p)=>(fn(mods.patchBorealisPrefs)?mods.patchBorealisPrefs(p):saveCfg(c,{...(typeof p?.soundEnabled==='boolean'?{soundEnabled:p.soundEnabled}:{}),themePrefs:{borealis:p}}));
 const reveal=(o,f)=>{if(fn(root.__agBrAnchorReveal))ok(()=>root.__agBrAnchorReveal(o,f));else f();};
-const ZH='Borealis 实时画室与试听台|Borealis 实时画室|深色|浅色|切换到浅色极性|切换到深色极性|轻触极光球试听|画室色调|氛围动效|全开|精简|静默|全开完整流体与微生命动效|精简聚焦核心反馈，暂停点阵与底流体|0ms 全站静默省电|标准|陶瓷轻音|已试听·仍关|已试听|已开启|已静音|点击关闭陶瓷轻音|点击开启陶瓷轻音|试听|试听一声瓷器轻响|首页极光球|丝绒 3D|轻盈纯色|极简静止|丝绒 3D（WebGL2 满血）|轻盈纯色（2D 活体融球·超低占用）|极简静止（0 帧极省电）'.split('|');
-const EN='Borealis live studio and audio console|Borealis Studio|Dark|Light|Switch to light polarity|Switch to dark polarity|Tap mini aurora orb|Studio|Atmosphere|Full|Subtle|Silent|Full ambient life and fluid motion|Subtle focus mode, pauses ambient dot-grid & fluid|0ms silent power saver|Standard|Ceramic|Sampled·Off|Chime!|On|Off|Mute ceramic sound|Enable ceramic sound|Try|Audition ceramic chime|Home Orb|Velvet 3D|Living 2D|Static|Velvet 3D (Full WebGL2)|Living 2D (2D metaball · low power)|Static (0fps ultra-low power)'.split('|');
+const ZH='Borealis 实时画室与试听台|Borealis 实时画室|深色|浅色|切换到浅色极性|切换到深色极性|轻触极光球试听|画室色调|氛围动效|全开|精简|静默|全开完整流体与微生命动效|精简聚焦核心反馈，暂停点阵与底流体|0ms 全站静默省电|标准|陶瓷轻音|已试听·仍关|已试听|已开启|已静音|点击关闭陶瓷轻音|点击开启陶瓷轻音|试听|试听一声瓷器轻响|首页极光球|丝绒 3D|轻盈纯色|纯色流体|丝绒 3D（WebGL2 满血）|轻盈纯色（2D 纸瓷纯色流带球·超低占用）|纯色流体（无眼单色慢呼吸·极低占用）'.split('|');
+const EN='Borealis live studio and audio console|Borealis Studio|Dark|Light|Switch to light polarity|Switch to dark polarity|Tap mini aurora orb|Studio|Atmosphere|Full|Subtle|Silent|Full ambient life and fluid motion|Subtle focus mode, pauses ambient dot-grid & fluid|0ms silent power saver|Standard|Ceramic|Sampled·Off|Chime!|On|Off|Mute ceramic sound|Enable ceramic sound|Try|Audition ceramic chime|Home Orb|Velvet 3D|Living 2D|Pure Fluid|Velvet 3D (Full WebGL2)|Living 2D (2D layered ceramic orb · ultra-light)|Pure Fluid (eyeless gentle morph · ultra-light)'.split('|');
 
 function mount(slotEl,ctx={}){
   if(!slotEl||typeof slotEl!=='object')return false;

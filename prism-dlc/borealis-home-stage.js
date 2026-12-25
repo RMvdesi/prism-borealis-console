@@ -106,7 +106,7 @@ const sGrp=mk('div',HB+'dock-group'),oE=root[BPR+'OrbEngine'],sk=oE?.SKINS||{},s
 for(const sid of oE?.SKIN_IDS||['classic','aurora','mint_sky','amber_gold']){
 const ss=sk[sid],btn=mkB(B+'swatch-btn is-pearl',{'data-skin':sid,'aria-label':`Orb skin ${ss?.en||sid}`,title:ss?.name||sid});
 btn.style.background=ss?.swatch||swM[sid]||'#c25e28';bM(btn,4);
-onClk(btn,()=>{pTy(S_PITCH[sid]||1);skI=sid;hasSk=Y;wSk(sid);onSS?.(sid);setSk(sid,isOff(),1,!isOff());sWh();if(susp)p1(eo);const o=gOC();pulse(o.cx,o.cy,.78);sSb(`极光球已换装「${ss?.name||sid}」${oM==='static'?'素烧瓷珠配色':oM==='liquid2d'?'纯色融球配色':'丝绒皮肤'}`);sDk();});
+onClk(btn,()=>{pTy(S_PITCH[sid]||1);skI=sid;hasSk=Y;wSk(sid);onSS?.(sid);setSk(sid,isOff(),1,!isOff());sWh();if(susp)p1(eo);const o=gOC();pulse(o.cx,o.cy,.78);sSb(`极光球已换装「${ss?.name||sid}」${oM==='static'?'纯色流体配色':oM==='liquid2d'?'纯色融球配色':'丝绒皮肤'}`);sDk();});
 sBtns.push(btn);sGrp.appendChild(btn);
 }
 addAll(ctls,[pGrp,mk('span',B+'group-sep'),sGrp]);
