@@ -56,7 +56,7 @@ const isSuspFn=iF(opts?.isSuspended)?opts.isSuspended:()=>FL;
 let dF=FL,pol='dark',sus=FL,col=FL,rInit=FL,lHome=FL,lD=TR,pD=TR,eng=N,wid=1,rSig='',pKey='',pCss='';
 let rBox=N,mP=N,mL=N,lRow=N,mRaf=0,pRaf=0,hRaf=0,tipT=0,tR=0,sU=0,pW=-1,lcK='',lcSb=N,lcTm=N;
 let tE=N,tX=N,tA=N,tipM='',tV=N,hE=N,oT=N,hObs=N,tObs=N,lRo=N,lObs=N,oL=N;
-let wExp=TR,mC=0,kA=FL,fC=0,uSt=N,sS0=N,lSb=N,lSp=N,lS2=N,lTs=N,lSm=N,lOp=N,lKd=N;
+let wExp=TR,mC=0,kA=FL,fC=0,uSt=N,sS0=N,lSb=N,lSp=N,lS2=N,lTs=N,lSm=N,lOp=N,lKd=N,nDr=FL;
 const Tms={},mCar=new Map(),mAv=new Map(),slots=new Map(),oM=new Map(),pI=new Set(),rS=new Set(),mR=new Set(),mT=new Set(),rId=new WeakMap(),sTd=new WeakMap(),lsns=[],brOf=n=>n?.getBoundingClientRect?.()||N,raf=fn=>(iF(root.requestAnimationFrame)?root.requestAnimationFrame(fn):0),caf=id=>id&&root.cancelAnimationFrame?.(id),pn=n=>n?.parentNode||N,kitOf=()=>root.__agPrismBorealisKitEngine||N,de=()=>doc?.documentElement,evD=()=>{lD=TR;if(!iDR())sSy(48);};
 const gL=()=>qs(doc,LIST_SEL),gTb=()=>{for(const b of qsa(doc,TOGGLE_SEL))if(!cl(b,AUX_EXCL))return b;return N;},gSb=()=>qs(doc,SB_ROOT)||doc;
 const vw=()=>Number(root.innerWidth||de()?.clientWidth||0),isB=v=>typeof v==='boolean',getSt=()=>{const s=mods.userProfile?.getCachedStore?.(doc);return iF(s?.getState)?s:N;};
@@ -350,12 +350,16 @@ const addL=(t,ev,fn,c)=>{if(t?.addEventListener){t.addEventListener(ev,fn,c);lsn
 const flM=()=>{const c=getSb(getSt()),ex=isB(c?.isOpen)?c.isOpen&&!g1(de(),CS_COL):!col;if(ex){wExp=FL;mC=nowMs();}else{wExp=TR;mC=0;}};
 addL(doc,'pointerover',e=>{
 if(nowMs()<sU||iDR())return;
+if(e.buttons>0||nDr){if(tA)hideTip();return;}
 const s=cl(e.target,SLOT_S);if(s){if(s!==tA)showTip(s,'status');return;}
 if(col){const b=cl(e.target,R_TIP_S);if(b&&b!==tA)showTip(b,'rail');}
 else if(cl(e.target,`${ROW_SB},${ROW_PP}`))setT('hc2',()=>{if(qs(doc,HC_SEL))sSt(gL());},340,1);
 },TR);
 addL(doc,'pointerout',e=>{if(tA&&(!e.relatedTarget||!tA.contains?.(e.relatedTarget))&&(e.target===tA||tA.contains?.(e.target)))hideTip();},TR);
-addL(doc,'pointerdown',()=>{if(tA)hideTip();},TR);
+addL(doc,'pointerdown',()=>{nDr=FL;if(tA)hideTip();},TR);
+addL(doc,'dragstart',()=>{nDr=TR;if(tA)hideTip();},TR);
+addL(doc,'dragend',()=>{nDr=FL;},TR);
+addL(doc,'drop',()=>{nDr=FL;},TR);
 addL(doc,'click',e=>{const tb=cl(e.target,TOGGLE_SEL);if(tb&&!cl(tb,AUX_EXCL)&&!iMx(e))flM();const h=cl(e.target,CLK_SYNC);if(h){if(!cl(h,`${PROJ_HDR},.${PP}proj-btn`))lD=TR;pD=TR;sSy(18);}if(cl(e.target,Ts('conversation-view','interaction-takeover-card','inline-permission-card','computer-permissions-card','ask-question-entry')))for(const r of slots.values())if(r.state===AP||r.state===Q){lD=TR;setT('ac1',()=>{lD=TR;sSy(0);},350,1);setT('ac2',()=>{lD=TR;sSy(0);},1200,1);break;}},TR);
 addL(root,'ag-br:drag-end',()=>{pD=TR;sPR();},FL);
 addL(root,'ag-prism:conv-state-change',evD,FL);
@@ -365,7 +369,7 @@ const k=S(e.key),br=k==='['&&!e.ctrlKey&&!e.metaKey&&!e.altKey,mb=(e.ctrlKey||e.
 if(!br&&!mb)return;lKd=e;if(mb&&iMx(e))return;flM();
 };
 if(root!==doc&&iF(root.addEventListener))addL(root,'keydown',onKd,TR);
-addL(doc,'keydown',onKd,TR);addL(root,'blur',hideTip,FL);
+addL(doc,'keydown',onKd,TR);addL(root,'blur',()=>{nDr=FL;hideTip();},FL);
 addL(root,'resize',()=>{hideTip();const k=shK();if(k!==kA)setKeep(k);pD=TR;sSy(24);},FL);
 }
 if(!hObs&&de())hObs=mkObs(de(),{attributes:TR,attributeFilter:[CS_COL,CS_RES,CS_DRAG,BR_HOME,CS_BLUR,BR_MOT,CS_MOT,CS_PM,CS_IGRM]},ms=>{
@@ -384,7 +388,7 @@ sWa();rBt(TR);if(eng){if(ch)eng.setTheme(pol);eng.refreshReducedMotion();}
 };
 const setSuspended=f=>{const n=!!f;if(n===sus)return;sus=n;if(n)hideTip();eng?.refreshReducedMotion?.();};
 const destroy=()=>{
-if(dF)return;dF=TR;hideTip();
+if(dF)return;dF=TR;nDr=FL;hideTip();
 for(const k in Tms)if(Tms[k]){root.clearTimeout?.(Tms[k]);Tms[k]=0;}
 for(const r of[mRaf,pRaf,hRaf])caf(r);mRaf=pRaf=hRaf=0;
 if(hE){ra(hE,WS_HI);hE=N;}
