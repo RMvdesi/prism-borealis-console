@@ -694,16 +694,16 @@ function createBusRouter(doc, opts = {}) {
     if (clOf(t, AUX_TRIG_SEL)) warmSheet('aux', ms);
   };
   const onPtrOut = () => {
-    if (dead || !hasSheet.pop || rcT.pop) return;
+    if (dead || !hasSheet.pop) return;
     const popEl = doc?.getElementById?.(SHEET_META.pop.id);
     if (!popEl || popEl.disabled) return;
     const t = nowMs();
     if (t - lastPtrOutAt < 200) return;
     lastPtrOutAt = t;
-    if (!qsOf(doc, '[role="tooltip"],.compact-tooltip')) return;
+    if (!qsOf(doc, '[role="tooltip"]:not(.ag-br-status-tooltip,.hv4-island-tooltip),.compact-tooltip')) return;
     const rem = keepUntil.pop - Date.now();
     if (rem > 0) scheduleReclaim('pop', Math.max(80, Math.min(580, rem + 80)), 3);
-    else scheduleReclaim('pop', 260, 3);
+    else if (!rcT.pop) scheduleReclaim('pop', 260, 3);
   };
   const onPtrDown = (ev) => {
     if (dead) return;

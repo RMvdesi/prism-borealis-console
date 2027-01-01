@@ -57,6 +57,8 @@
         ok: false
       })
     };
+    const TERM_HOST = 'data-ag-br-term-host',
+      TERM_SEL = '.group\\/terminal-card';
     let dead = false,
       motionLevel = 'ultra',
       preset = 'terracotta',
@@ -757,8 +759,9 @@
           if (!row || cl(row, `[${OW}="1"], [data-testid="overview-panel"], [data-testid="step-plan"], [data-testid="step-plan-card"]`)) continue;
           if (row.matches?.('[data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="step-plan-item"], [data-testid="subagent-node"]')) continue;
           const det = row.nextElementSibling,
-            exp = ga(row, 'aria-expanded') === 'true';
-          if (settledTree.has(row) && ga(row, LV0) === '2' && ga(row, 'data-ag-br-step-state') !== 'active' && (!exp ? !det || ga(det, LV0) !== '3' : det && ga(det, LV0) === '3')) {
+            exp = ga(row, 'aria-expanded') === 'true',
+            hasTerm = Boolean(det && (det.matches?.(TERM_SEL) || qs(det, TERM_SEL)));
+          if (settledTree.has(row) && ga(row, LV0) === '2' && ga(row, 'data-ag-br-step-state') !== 'active' && (!exp ? !det || ga(det, LV0) !== '3' && ga(det, TERM_HOST) !== '1' : det && (hasTerm ? ga(det, TERM_HOST) === '1' && ga(det, LV0) !== '3' : ga(det, LV0) === '3'))) {
             counts.l2 += 1;
             if (exp && det && ga(det, LV0) === '3') counts.l3 += 1;
             continue;
@@ -773,14 +776,26 @@
           } else settledTree.add(row);
           if (exp) {
             if (det && visEl(det) && !det.matches?.(L2_SEL) && !qs(det, '[data-testid="tool-group-collapsible"]')) {
-              tagAttr(det, LV0, '3');
-              counts.l3 += 1;
+              if (hasTerm) {
+                if (ga(det, LV0) === '3') ra(det, LV0);
+                tagAttr(det, TERM_HOST, '1');
+              } else {
+                if (ga(det, TERM_HOST) === '1') ra(det, TERM_HOST);
+                tagAttr(det, LV0, '3');
+                counts.l3 += 1;
+              }
             }
-          } else if (det && ga(det, LV0) === '3') {
-            ra(det, LV0);
+          } else if (det) {
+            if (ga(det, LV0) === '3') ra(det, LV0);
+            if (ga(det, TERM_HOST) === '1') ra(det, TERM_HOST);
           }
         }
         for (const cmd of qa(cv, `[${LV0}="0"] [data-testid="background-task-command"]`)) {
+          if (cmd.matches?.(TERM_SEL) || cl(cmd, TERM_SEL) || qs(cmd, TERM_SEL)) {
+            if (ga(cmd, LV0) === '3') ra(cmd, LV0);
+            tagAttr(cmd, TERM_HOST, '1');
+            continue;
+          }
           tagAttr(cmd, LV0, '3');
           counts.l3 += 1;
         }
@@ -930,11 +945,38 @@
       }
       if (LIKE_RE.test(meta) && !DISLIKE_RE.test(meta) && cl(btn, '[data-ag-br-msg-footer="1"], [data-testid="cascade-system-message-toolbar"]')) triggerMoment('like', btn);
     };
+    const readSendMod = node => {
+      if (typeof mods.readSendWithModEnter === 'function') return Boolean(mods.readSendWithModEnter(node, doc));
+      const h = doc?.documentElement;
+      const attr = ga(h, 'data-ag-cs-send-with-mod-enter') || ga(h, 'data-ag-send-with-mod-enter');
+      if (attr === '1' || attr === 'true') return true;
+      if (attr === '0' || attr === 'false') return false;
+      const edSel = '[data-lexical-editor="true"], [contenteditable="true"], textarea';
+      const ed = (node?.matches?.(edSel) ? node : qs(node, edSel)) || qs(doc, edSel);
+      for (let el = ed, up = 0; el && up < 4; up += 1, el = el.parentElement) {
+        let fib = null;
+        try {
+          const fk = Object.keys(el).find(k => k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$'));
+          if (fk) fib = el[fk];
+        } catch {}
+        for (let d = 0; fib && d < 32; d += 1, fib = fib.return) {
+          const p = fib.memoizedProps;
+          if (p && typeof p.sendWithModEnter === 'boolean') return p.sendWithModEnter;
+        }
+      }
+      return false;
+    };
+    const isSendEnter = (ev, modMode) => {
+      if (typeof mods.isSendEnterKey === 'function') return Boolean(mods.isSendEnterKey(ev, modMode));
+      if (!ev || ev.key !== 'Enter' || ev.isComposing || ev.keyCode === 229) return false;
+      const hasMod = Boolean(ev.metaKey || ev.ctrlKey || ev.altKey);
+      return modMode ? hasMod : !ev.shiftKey && !hasMod;
+    };
     const onKeyDown = ev => {
-      if (dead || ev?.key !== 'Enter' || ev.shiftKey || ev.ctrlKey || ev.altKey || ev.metaKey || ev.isComposing || ev.keyCode === 229 || ev.defaultPrevented) return;
+      if (dead || ev?.key !== 'Enter' || ev.isComposing || ev.keyCode === 229 || ev.defaultPrevented) return;
       const t = ev?.target?.nodeType === 1 ? ev.target : ev?.target?.parentElement;
       const box = t ? cl(t, COMP_SEL) : null;
-      if (!box || hasOpenPopup(doc, box)) return;
+      if (!box || !isSendEnter(ev, readSendMod(t || box)) || hasOpenPopup(doc, box)) return;
       if (getDraftText(box).length === 0 && !hasAttachments(box)) triggerMoment('empty_shake', box);else armSendPress(t);
     };
     const onInput = ev => {
@@ -1018,6 +1060,7 @@
         ra(el, LVH);
         ra(el, LVL);
         ra(el, LVB);
+        ra(el, TERM_HOST);
       }
       tagged.clear();
       liveTrack.clear();

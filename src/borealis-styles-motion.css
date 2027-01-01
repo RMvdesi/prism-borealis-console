@@ -256,7 +256,7 @@ svg.ag-br-regen-spin,.ag-br-regen-spin>svg{animation:ag-br-regen-360 440ms var(-
 &[data-step-phase="error"],&[data-step-action="error"]:not([data-step-phase="done"]){--sc-a:var(--sc-er)}
 &[data-step-phase="waiting"]{.ag-br-sculpt-svg{animation:sc-wt 2.4s ease-in-out infinite}.sc-d{animation:sc-dot 1.6s ease-in-out infinite}.sc-d2{animation-delay:.2s}.sc-d3{animation-delay:.4s}}
 &[data-step-phase="error"] .ag-br-sculpt-svg{animation:sc-er 340ms var(--an) 1 both}
-&[data-ag-br-anneal="1"]{.ag-br-sculpt-svg{animation:ag-br-anneal-settle .28s var(--an) both}:is(.sc-a,.sc-p){transition-duration:.65s,.34s,.32s}}
+&[data-ag-br-anneal="1"]{.ag-br-sculpt-svg{animation:ag-br-anneal-settle .28s var(--an) both}.sc-a,.sc-p{transition-duration:.65s,.34s,.32s}}
 }
 .ag-br-swarm-glyph-wrap,.ag-br-swarm-glyph-slot{transition:color .65s var(--an);&[data-ag-br-anneal="1"]{animation:ag-br-anneal-settle .28s var(--an) both,sc-ac .65s var(--an) both}}
 [data-ag-br-tool-capsule="1"]:is(:hover,:focus-visible,[aria-expanded="true"]) .ag-br-tool-icon[data-step-phase="done"]{--sc-a:var(--b-i1);opacity:1}

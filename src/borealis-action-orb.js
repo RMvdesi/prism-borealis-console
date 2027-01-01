@@ -250,6 +250,28 @@
       }, 280);
       if (tid) tms.add(tid);
     }
+    const isMacPlat = /mac/i.test(String(root.navigator?.platform || root.navigator?.userAgent || ''));
+    const readSendMod = node => {
+      if (typeof mods.readSendWithModEnter === 'function') return Boolean(mods.readSendWithModEnter(node, doc));
+      const h = doc?.documentElement;
+      const attr = h?.getAttribute?.('data-ag-cs-send-with-mod-enter') || h?.getAttribute?.('data-ag-send-with-mod-enter');
+      if (attr === '1' || attr === 'true') return true;
+      if (attr === '0' || attr === 'false') return false;
+      const ed = (node?.matches?.(ED_SEL) ? node : qs(node, ED_SEL)) || qs(doc, ED_SEL);
+      for (let el = ed, up = 0; el && up < 4; up += 1, el = el.parentElement) {
+        let fib = null;
+        try {
+          const fk = Object.keys(el).find(k => k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$'));
+          if (fk) fib = el[fk];
+        } catch {}
+        for (let d = 0; fib && d < 32; d += 1, fib = fib.return) {
+          const p = fib.memoizedProps;
+          if (p && typeof p.sendWithModEnter === 'boolean') return p.sendWithModEnter;
+        }
+      }
+      return false;
+    };
+    const sendKeyLbl = mod => mod ? (isMacPlat ? 'Cmd+Enter' : 'Ctrl+Enter') : 'Enter';
     function mkSlot(box) {
       const sl = ce(doc, 'div', {
         class: 'ag-br-orb-slot',
@@ -264,7 +286,7 @@
         class: 'ag-br-orb-btn',
         'data-testid': 'borealis-action-orb',
         'aria-label': 'Send',
-        title: 'Send (Enter)'
+        title: `Send (${sendKeyLbl(readSendMod(box))})`
       });
       const cv = ce(doc, 'canvas', {
           class: 'ag-br-orb-canvas'
@@ -438,11 +460,17 @@
           ctx.triggerSendRipple?.(box);
           if (sb) sb.click();else {
             const ed = qs(box, ED_SEL);
-            if (ed && typeof KeyboardEvent === 'function') ed.dispatchEvent(new KeyboardEvent('keydown', {
-              key: 'Enter',
-              bubbles: true,
-              cancelable: true
-            }));
+            if (ed && typeof KeyboardEvent === 'function') {
+              const modSend = readSendMod(ed || box);
+              ed.dispatchEvent(new KeyboardEvent('keydown', {
+                key: 'Enter',
+                code: 'Enter',
+                ctrlKey: modSend && !isMacPlat,
+                metaKey: modSend && isMacPlat,
+                bubbles: true,
+                cancelable: true
+              }));
+            }
           }
           if (s.st === 'steer') {
             const ed = qs(box, ED_SEL);
@@ -523,7 +551,7 @@
         }
         sa1(s.sl, 'data-orb-state', nx);
       }
-      const nt = nx === 'voice' ? !vPh || vPh === 'idle' ? 'Start Voice mode' : 'Stop voice recording and send' : nx === 'settling' ? s.sr === 'abort' ? 'Stopped' : 'Completed' : ORB_TITLES[nx] || 'Send';
+      const nt = nx === 'voice' ? !vPh || vPh === 'idle' ? 'Start Voice mode' : 'Stop voice recording and send' : nx === 'settling' ? s.sr === 'abort' ? 'Stopped' : 'Completed' : nx === 'ready' ? `Send message (${sendKeyLbl(readSendMod(s.box))})` : nx === 'steer' ? `Steer / queue follow-up (${sendKeyLbl(readSendMod(s.box))})` : ORB_TITLES[nx] || 'Send';
       if (s.btn.title !== nt) {
         s.btn.title = nt;
         sa1(s.btn, 'aria-label', nt);

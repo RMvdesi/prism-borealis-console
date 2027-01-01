@@ -321,7 +321,33 @@
     }
     return false;
   }
-  const isValidHomeEnter = (doc, box, ev) => Boolean(ev && box && ev.key === 'Enter' && !ev.shiftKey && !ev.ctrlKey && !ev.altKey && !ev.metaKey && !ev.isComposing && ev.keyCode !== 229 && !isCandidateMenuOpen(doc) && (ev.target?.closest?.(ED_SEL) || box.contains?.(ev.target)));
+  function readSendWithModEnter(node, doc) {
+    const h = doc?.documentElement;
+    const attr = h?.getAttribute?.('data-ag-cs-send-with-mod-enter') || h?.getAttribute?.('data-ag-send-with-mod-enter');
+    if (attr === '1' || attr === 'true') return true;
+    if (attr === '0' || attr === 'false') return false;
+    const ed = (node?.matches?.(ED_SEL) ? node : node?.querySelector?.(ED_SEL)) || doc?.querySelector?.(ED_SEL);
+    for (let el = ed, up = 0; el && up < 4; up += 1, el = el.parentElement) {
+      let fib = null;
+      try {
+        const fk = Object.keys(el).find(k => k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$'));
+        if (fk) fib = el[fk];
+      } catch {}
+      for (let d = 0; fib && d < 32; d += 1, fib = fib.return) {
+        const p = fib.memoizedProps;
+        if (p && typeof p.sendWithModEnter === 'boolean') return p.sendWithModEnter;
+      }
+    }
+    return false;
+  }
+  const isSendEnterKey = (ev, modMode) => {
+    if (!ev || ev.key !== 'Enter' || ev.isComposing || ev.keyCode === 229) return false;
+    const hasMod = Boolean(ev.metaKey || ev.ctrlKey || ev.altKey);
+    return modMode ? hasMod : !ev.shiftKey && !hasMod;
+  };
+  mods.readSendWithModEnter = readSendWithModEnter;
+  mods.isSendEnterKey = isSendEnterKey;
+  const isValidHomeEnter = (doc, box, ev) => Boolean(ev && box && isSendEnterKey(ev, readSendWithModEnter(ev.target || box, doc)) && !isCandidateMenuOpen(doc) && (ev.target?.closest?.(ED_SEL) || box.contains?.(ev.target)));
   function writeComposerDraft(doc, box, text) {
     const ed = findComposerEditor(box);
     if (!ed || typeof text !== 'string' || !text) return false;

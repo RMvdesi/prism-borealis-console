@@ -341,18 +341,43 @@ if (ctx.isR && isFn(ctx.setSel)) { ctx.setSel(opt); ctx.selectedModel = opt; ret
 if (isFn(ctx.setConv)) { ctx.setConv(opt.label, ctx.cid, false); return done(); }
 if (isFn(ctx.setSel)) {
 const d = trig?.ownerDocument || root.document;
-const sc = trig?.closest?.('[data-testid="agent-input-box"],[data-testid="conversation-view"]');
+const sc = trig?.closest?.('[data-testid="agent-input-box"],[data-testid="conversation-view"],[data-tiling-pane],.surface-composer-card');
 const ed = sc?.querySelector?.('[contenteditable="true"]') || d?.querySelector?.('[contenteditable="true"]');
 const pf = d?.activeElement;
-const onF = (ev) => { ev?.stopPropagation?.(); try { ed?.blur?.(); } catch {} };
+const suppressFocus = (tgt, fn) => {
+if (!tgt || (typeof tgt !== 'object' && typeof tgt !== 'function')) return fn();
+const hadOwn = Object.prototype.hasOwnProperty.call(tgt, 'focus');
+const desc = hadOwn ? Object.getOwnPropertyDescriptor(tgt, 'focus') : null;
+let patched = false;
+try {
+Object.defineProperty(tgt, 'focus', { value: () => {}, configurable: true, writable: true });
+patched = true;
+} catch {}
+try { return fn(); }
+finally {
+if (patched) {
+try {
+if (hadOwn && desc) Object.defineProperty(tgt, 'focus', desc);
+else delete tgt.focus;
+} catch {}
+}
+}
+};
+let stoleFocus = false;
+const onF = (ev) => { stoleFocus = true; ev?.stopPropagation?.(); try { ed?.blur?.(); } catch {} };
 ed?.addEventListener?.('focus', onF, true);
 try {
-ctx.setSel(opt);
-if (ed && d?.activeElement === ed) {
-try { ed.blur?.(); } catch {}
-if (pf && pf !== ed) { try { pf.focus?.(); } catch {} }
+const lex = ed && typeof ed.__lexicalEditor === 'object' ? ed.__lexicalEditor : null;
+suppressFocus(ed, () => suppressFocus(lex, () => { ctx.setSel(opt); }));
+} finally {
+ed?.removeEventListener?.('focus', onF, true);
+if (stoleFocus || (ed && d?.activeElement === ed)) {
+try { ed?.blur?.(); } catch {}
+if (pf && pf !== ed && pf.isConnected !== false) {
+try { pf.focus?.({ preventScroll: true }); } catch { try { pf.focus?.(); } catch {} }
 }
-} finally { ed?.removeEventListener?.('focus', onF, true); }
+}
+}
 return done();
 }
 if (isFn(ctx.setCur)) { ctx.setCur(opt.label); return done(); }
