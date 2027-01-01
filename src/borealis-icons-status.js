@@ -791,6 +791,7 @@
       tipM = '';
       if (tE) {
         sa(tE, VIS, '0');
+        sa(tE, AHID, 'true');
         mods.reclaimSheet?.('pop', 220, 1);
       }
     };
@@ -857,7 +858,8 @@
         tX = mk(doc, 'span');
         tE = app(mk(doc, 'div', TT_C, {
           role: 'tooltip',
-          [VIS]: '0'
+          [VIS]: '0',
+          [AHID]: 'true'
         }, 1), mk(doc, 'span', `${TT_C}-dot`), tX);
         s1(tE, HM_A, isHome());
         doc.body.appendChild(tE);
@@ -883,6 +885,7 @@
         const rw = brOf(tE)?.width;
         if (rw > 20 && Math.abs(rw - est) > 6) place(rw);
       });
+      ra(tE, AHID);
       sa(tE, VIS, '1');
       cI(tipT);
       tipT = 0;
