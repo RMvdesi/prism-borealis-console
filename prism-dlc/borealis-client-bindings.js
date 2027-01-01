@@ -79,11 +79,13 @@ sSc(doc,mk,scNull?null:scs.size===1?[...scs][0]:scs.size?[...scs]:null,ikHit);}
 });o.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:[AGY_T,BH,DBH,'disabled','data-selected',CS('row-running'),'data-ag-sub-running',B('thinking-live'),'data-streaming','data-state','data-status','aria-busy','data-running','aria-expanded','hidden','aria-hidden','data-open','data-visible','data-cascade-id',DTC]
 });obs.add(o);}catch{}
 }
-if(lsns.length===0){const onP=()=>setPause(doc),onVtP=()=>{if(live.dead||live.transitioning)return;live.transitioning=true;ct(live.vT);live.vT=sT(()=>resumeVt(doc),2200);},onVtR=()=>resumeVt(doc),onSw=ev=>{if(live.dead)return;const rt0=ev?.detail?.resolvedTheme||ev?.detail?.theme,np=rt0===LD||rt0===DK?rt0:getPol(doc,live.config),df= !!(live.transitioning||ev?.detail?.deferHeavy||is1(de(doc),AF));live.pLk={pol:np,preset:'',until:now()+1400
+if(lsns.length===0){const AF_STD='data-ag-theme-vt-freeze';let vtCycle=0;const onP=()=>setPause(doc),onVtP=ev=>{const cid=ev?.detail?.cycleId;if(live.dead)return;if(live.transitioning){if(vtCycle&&cid!=null&&cid!==vtCycle){vtCycle=cid;ct(live.vT);live.vT=sT(()=>{vtCycle=0;resumeVt(doc);},2200);}
+return;}
+live.transitioning=true;vtCycle=cid??0;ct(live.vT);live.vT=sT(()=>{vtCycle=0;resumeVt(doc);},2200);},onVtR=ev=>{const cid=ev?.detail?.cycleId;if(live.dead|| !live.transitioning||cid!=null&&vtCycle&&cid!==vtCycle)return;vtCycle=0;resumeVt(doc);},onSw=ev=>{if(live.dead)return;const rt0=ev?.detail?.resolvedTheme||ev?.detail?.theme,np=rt0===LD||rt0===DK?rt0:getPol(doc,live.config),df= !!(live.transitioning||ev?.detail?.deferHeavy||is1(de(doc),AF)||is1(de(doc),AF_STD));live.pLk={pol:np,preset:'',until:now()+1400
 };if(live.pPr){const pp=live.pPr;live.pPr=null;ct(live.pTm);live.pTm=0;live.pLk.preset=pp.np;cPV(doc,pp.np,pp.tp,true,df);return;}
 if(now()<live.sUn){live.polarity=np;sa(de(doc),AP,np);return;}
 const tp=live.preset||readPr()||(np===DK?'deep_night':'terracotta');live.pLk.preset=tp;cPV(doc,tp,np,true,df);},addL=(tg,nm,fn,cap)=>{if(isF(tg?.addEventListener)){tg.addEventListener(nm,fn,cap);lsns.push([tg,nm,fn,cap]);}
-};addL(doc,'visibilitychange',onP);addL(root,'blur',onP);addL(root,'focus',onP);addL(root,'ag-prism-theme-switch',onSw);addL(root,'ag-br:vt-pause',onVtP);addL(root,'ag-br:vt-resume',onVtR);addL(root,'ag-br:drag-end',()=>fixHV(doc));}
+};addL(doc,'visibilitychange',onP);addL(root,'blur',onP);addL(root,'focus',onP);addL(root,'ag-prism-theme-switch',onSw);addL(root,'ag-theme:vt-pause',onVtP);addL(root,'ag-br:vt-pause',onVtP);addL(root,'ag-theme:vt-resume',onVtR);addL(root,'ag-br:vt-resume',onVtR);addL(root,'ag-br:drag-end',()=>fixHV(doc));}
 const hasBind=()=>isF(root.__agPrismThemeAssetCall)||isF(root.__agPrismSetting);if(hasBind())live.hadB=true;if(live.hadB&& !live.wT&&isF(root.setInterval)){live.mB=0;live.wT=root.setInterval(()=>{if(live.dead){root.clearInterval?.(live.wT);live.wT=0;return;}
 if(hasBind()){live.mB=0;return;}
 if(++live.mB>=2){root.clearInterval?.(live.wT);live.wT=0;try{root.__agPrismThemePack?.destroy?.();}catch{}

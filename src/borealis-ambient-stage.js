@@ -1128,15 +1128,26 @@
     }, {
       passive: true
     });
-    listen(rHost, 'ag-br:vt-pause', () => {
+    let vtCycle = 0;
+    const onVtP = ev => {
+      const cid = ev?.detail?.cycleId;
+      if (vtPaused && (cid == null || cid === vtCycle)) return;
       vtPaused = true;
+      vtCycle = cid ?? 0;
       pauseDots();
       stopWave();
-    });
-    listen(rHost, 'ag-br:vt-resume', () => {
+    };
+    const onVtR = ev => {
+      const cid = ev?.detail?.cycleId;
+      if (!vtPaused || (cid != null && vtCycle && cid !== vtCycle)) return;
       vtPaused = false;
+      vtCycle = 0;
       reconcile();
-    });
+    };
+    listen(rHost, 'ag-theme:vt-pause', onVtP);
+    listen(rHost, 'ag-br:vt-pause', onVtP);
+    listen(rHost, 'ag-theme:vt-resume', onVtR);
+    listen(rHost, 'ag-br:vt-resume', onVtR);
     listen(rHost, 'ag-br:drag-start', () => {
       scrolling = true;
       dragging = true;

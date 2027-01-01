@@ -550,19 +550,42 @@
         } catch {}
       }
       if (lsns.length === 0) {
+        const AF_STD = 'data-ag-theme-vt-freeze';
+        let vtCycle = 0;
         const onP = () => setPause(doc),
-          onVtP = () => {
-            if (live.dead || live.transitioning) return;
+          onVtP = ev => {
+            const cid = ev?.detail?.cycleId;
+            if (live.dead) return;
+            if (live.transitioning) {
+              if (vtCycle && cid != null && cid !== vtCycle) {
+                vtCycle = cid;
+                ct(live.vT);
+                live.vT = sT(() => {
+                  vtCycle = 0;
+                  resumeVt(doc);
+                }, 2200);
+              }
+              return;
+            }
             live.transitioning = true;
+            vtCycle = cid ?? 0;
             ct(live.vT);
-            live.vT = sT(() => resumeVt(doc), 2200);
+            live.vT = sT(() => {
+              vtCycle = 0;
+              resumeVt(doc);
+            }, 2200);
           },
-          onVtR = () => resumeVt(doc),
+          onVtR = ev => {
+            const cid = ev?.detail?.cycleId;
+            if (live.dead || !live.transitioning || cid != null && vtCycle && cid !== vtCycle) return;
+            vtCycle = 0;
+            resumeVt(doc);
+          },
           onSw = ev => {
             if (live.dead) return;
             const rt0 = ev?.detail?.resolvedTheme || ev?.detail?.theme,
               np = rt0 === LD || rt0 === DK ? rt0 : getPol(doc, live.config),
-              df = !!(live.transitioning || ev?.detail?.deferHeavy || is1(de(doc), AF));
+              df = !!(live.transitioning || ev?.detail?.deferHeavy || is1(de(doc), AF) || is1(de(doc), AF_STD));
             live.pLk = {
               pol: np,
               preset: '',
@@ -596,7 +619,9 @@
         addL(root, 'blur', onP);
         addL(root, 'focus', onP);
         addL(root, 'ag-prism-theme-switch', onSw);
+        addL(root, 'ag-theme:vt-pause', onVtP);
         addL(root, 'ag-br:vt-pause', onVtP);
+        addL(root, 'ag-theme:vt-resume', onVtR);
         addL(root, 'ag-br:vt-resume', onVtR);
         addL(root, 'ag-br:drag-end', () => fixHV(doc));
       }

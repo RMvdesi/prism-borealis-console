@@ -1000,12 +1000,19 @@
         }
       }
     };
-    const onVtP = () => {
+    let vtCycle = 0;
+    const onVtP = ev => {
+      const cid = ev?.detail?.cycleId;
+      if (vtPaused && (cid == null || cid === vtCycle)) return;
       vtPaused = true;
+      vtCycle = cid ?? 0;
       pause();
     };
-    const onVtR = () => {
+    const onVtR = ev => {
+      const cid = ev?.detail?.cycleId;
+      if (!vtPaused || (cid != null && vtCycle && cid !== vtCycle)) return;
       vtPaused = false;
+      vtCycle = 0;
       if (!dead && !isRedNow(true)) eLp();
     };
     if (doc?.documentElement && isFn(root.MutationObserver)) {
@@ -1035,7 +1042,9 @@
     }
     const dEvs = [['input', onIn], ['ag-borealis-draft-change', onIn], ['keydown', onVk]];
     for (let i = 0; i < dEvs.length; i += 1) doc?.addEventListener?.(dEvs[i][0], dEvs[i][1], true);
+    root.addEventListener?.('ag-theme:vt-pause', onVtP);
     root.addEventListener?.('ag-br:vt-pause', onVtP);
+    root.addEventListener?.('ag-theme:vt-resume', onVtR);
     root.addEventListener?.('ag-br:vt-resume', onVtR);
     return {
       syncDom,
@@ -1078,6 +1087,7 @@
       destroy() {
         dead = true;
         vtPaused = false;
+        vtCycle = 0;
         pause();
         try {
           hObs?.disconnect?.();
@@ -1090,7 +1100,9 @@
         for (const tid of tms) ct(tid);
         tms.clear();
         for (let i = 0; i < dEvs.length; i += 1) doc?.removeEventListener?.(dEvs[i][0], dEvs[i][1], true);
+        root.removeEventListener?.('ag-theme:vt-pause', onVtP);
         root.removeEventListener?.('ag-br:vt-pause', onVtP);
+        root.removeEventListener?.('ag-theme:vt-resume', onVtR);
         root.removeEventListener?.('ag-br:vt-resume', onVtR);
         for (const s of insts.values()) s.cleanup();
         insts.clear();

@@ -31,6 +31,7 @@
     AO = BR('orb-mode'),
     AV = B('view'),
     AF = B('vt-freeze'),
+    AF_STD = 'data-ag-theme-vt-freeze',
     AFp = B('fps'),
     AB = B('battery'),
     AT = CS('theme'),
@@ -386,10 +387,22 @@
   const setVtFrz = (doc, on) => run(() => {
     const h = de(doc);
     if (h) {
-      if (on) sa(h, AF, '1');else ra(h, AF);
+      if (on) {
+        sa(h, AF_STD, '1');
+        sa(h, AF, '1');
+      } else {
+        ra(h, AF_STD);
+        ra(h, AF);
+      }
     }
     for (const el of qa(doc, VT_FRZ_SEL)) {
-      if (on) sa(el, AF, '1');else ra(el, AF);
+      if (on) {
+        sa(el, AF_STD, '1');
+        sa(el, AF, '1');
+      } else {
+        ra(el, AF_STD);
+        ra(el, AF);
+      }
     }
     setVfCss(doc, on);
   });
@@ -409,7 +422,8 @@
     }
     fixHV(doc);
   }
-  let finishTransition = null;
+  let finishTransition = null,
+    vtSeq = 0;
   function aRv(origin, applyFn) {
     if (state.dead) return;
     const doc = root.document,
@@ -467,9 +481,14 @@
       }
     } catch {}
     const maxR = Math.ceil(Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y)));
+    const vtDetail = {
+      cycleId: ++vtSeq,
+      themeId: 'borealis'
+    };
     state.transitioning = true;
     setVtFrz(doc, true);
-    emitEv(doc, 'ag-br:vt-pause');
+    emitEv(doc, 'ag-theme:vt-pause', vtDetail);
+    emitEv(doc, 'ag-br:vt-pause', vtDetail);
     const cleanup = () => {
       if (cleaned || state.dead) return;
       cleaned = true;
@@ -478,7 +497,8 @@
       if (!applied) runApply();
       if (state.transitioning) {
         resumeVt(doc);
-        emitEv(doc, 'ag-br:vt-resume');
+        emitEv(doc, 'ag-theme:vt-resume', vtDetail);
+        emitEv(doc, 'ag-br:vt-resume', vtDetail);
       }
     };
     if (hSt()) state.vT = sT(cleanup, 2200);
@@ -1472,13 +1492,14 @@
     fDone = fLoad = false;
     gBr()?.revokeAll?.();
     for (const id of [CSS_ID, 'ag-br-vt-freeze-style']) ge(doc, id)?.remove?.();
-    const clA = [B('home'), B('rail'), AF, B('focused'), BR('focused'), B('ai-beat')];
+    const clA = [B('home'), B('rail'), AF, AF_STD, B('focused'), BR('focused'), B('ai-beat')];
     try {
       for (const n of qa(doc, `[${OWN}="1"]`)) n.remove?.();
       for (const n of qa(doc, clA.map(a => `[${a}]`).join(','))) for (const a of clA) ra(n, a);
     } catch {}
     const h = de(doc);
     ra(h, 'data-ag-theme-id');
+    ra(h, AF_STD);
     if (ownPm) {
       ra(h, APm);
       ownPm = false;

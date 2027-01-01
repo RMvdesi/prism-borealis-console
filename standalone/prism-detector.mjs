@@ -52,6 +52,67 @@ export function readDaemonLock(pidFile) {
 }
 
 const PRISM_IDS = Object.freeze(['obsidian-prism', 'antigravity-prism']);
+const MASTER_SIGNAL_MAX_BYTES = 64 * 1024;
+const MASTER_LEASE_DEFAULT_MS = 180_000;
+const MASTER_LEASE_MAX_MS = 10 * 60_000;
+
+export function readPrismMasterSignal(signalPath, opts = {}) {
+  const empty = { present: false, active: false, expired: false, pid: 0, instanceId: '', themeId: '', reason: 'absent' };
+  if (!signalPath) return empty;
+  let st;
+  try {
+    st = fs.lstatSync(signalPath);
+  } catch {
+    return empty;
+  }
+  if (st.isSymbolicLink()) {
+    return { ...empty, present: true, reason: 'symlink-refused' };
+  }
+  if (!st.isFile() || st.size > MASTER_SIGNAL_MAX_BYTES) {
+    return { ...empty, present: true, reason: 'invalid-file' };
+  }
+  let data;
+  try {
+    const text = fs.readFileSync(signalPath, 'utf8').replace(/^\uFEFF/, '');
+    data = JSON.parse(text);
+  } catch {
+    return { ...empty, present: true, reason: 'malformed-json' };
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return { ...empty, present: true, reason: 'malformed-json' };
+  }
+  if (data.master !== 'obsidian-prism') {
+    return { ...empty, present: true, reason: 'wrong-master' };
+  }
+  if (data.active !== true) {
+    return { ...empty, present: true, reason: 'inactive' };
+  }
+  if (data.instanceId !== undefined && (typeof data.instanceId !== 'string' || !data.instanceId.trim())) {
+    return { ...empty, present: true, reason: 'invalid-instance' };
+  }
+  const now = typeof opts.now === 'number' && Number.isFinite(opts.now) ? opts.now : Date.now();
+  const rawLease = Number(data.leaseMs);
+  const leaseMs = Number.isFinite(rawLease) && rawLease > 0 ? Math.min(rawLease, MASTER_LEASE_MAX_MS) : MASTER_LEASE_DEFAULT_MS;
+  const expMs = typeof data.expiresAt === 'string' ? Date.parse(data.expiresAt) : Number(data.expiresAt);
+  const updRaw = data.updatedAt ?? data.heartbeatAt;
+  const updMs = typeof updRaw === 'string' ? Date.parse(updRaw) : Number(updRaw);
+  const validUntil = Number.isFinite(expMs) ? expMs : (Number.isFinite(updMs) ? updMs + leaseMs : NaN);
+  if (!Number.isFinite(validUntil) || validUntil <= now) {
+    return { ...empty, present: true, expired: true, reason: 'lease-expired' };
+  }
+  const rawPid = Number(data.pid);
+  const pid = Number.isInteger(rawPid) && rawPid > 0 ? rawPid : 0;
+  return {
+    present: true,
+    active: true,
+    expired: false,
+    pid,
+    instanceId: typeof data.instanceId === 'string' ? data.instanceId.trim() : '',
+    themeId: typeof data.themeId === 'string' ? data.themeId.trim() : '',
+    expiresAt: validUntil,
+    reason: 'master-lease-active',
+  };
+}
 
 function readPluginEntry(cfg, id) {
   if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) return null;
@@ -84,17 +145,33 @@ function resolveEnabledState(hostCfg, pluginsCfg) {
 
 export function detectPrismStatus(opts = {}) {
   const paths = resolvePaths(opts);
+  const masterSignalPath = paths.prismMasterSignalPath || path.join(path.dirname(paths.hostConfigPath), '.obsidian-prism-master.json');
+  const masterSignal = readPrismMasterSignal(masterSignalPath, opts);
   const prismManifestPath = path.join(paths.prismPluginDir, 'plugin.json');
   const manifest = readRegularJsonSync(prismManifestPath);
   const validName = !manifest?.name || PRISM_IDS.includes(String(manifest.name).trim());
   const installed = Boolean(manifest && validName);
 
   if (!installed) {
+    if (masterSignal.active) {
+      return {
+        installed: false,
+        enabled: true,
+        explicitEnabled: false,
+        daemonAlive: false,
+        masterLeaseActive: true,
+        active: true,
+        shouldYield: true,
+        pid: masterSignal.pid,
+        reason: 'master-lease-active',
+      };
+    }
     return {
       installed: false,
       enabled: false,
       explicitEnabled: false,
       daemonAlive: false,
+      masterLeaseActive: false,
       active: false,
       shouldYield: false,
       pid: 0,
@@ -112,6 +189,7 @@ export function detectPrismStatus(opts = {}) {
       enabled: false,
       explicitEnabled: false,
       daemonAlive: false,
+      masterLeaseActive: false,
       active: false,
       shouldYield: false,
       pid: 0,
@@ -130,15 +208,44 @@ export function detectPrismStatus(opts = {}) {
     }
   }
 
+  if (daemonAlive) {
+    return {
+      installed: true,
+      enabled: true,
+      explicitEnabled,
+      daemonAlive: true,
+      masterLeaseActive: masterSignal.active,
+      active: true,
+      shouldYield: true,
+      pid: lock.pid,
+      reason: 'daemon-alive',
+    };
+  }
+
+  if (masterSignal.active) {
+    return {
+      installed: true,
+      enabled: true,
+      explicitEnabled,
+      daemonAlive: false,
+      masterLeaseActive: true,
+      active: true,
+      shouldYield: true,
+      pid: masterSignal.pid,
+      reason: 'master-lease-active',
+    };
+  }
+
   return {
     installed: true,
     enabled: true,
     explicitEnabled,
-    daemonAlive,
-    active: daemonAlive,
-    shouldYield: Boolean(daemonAlive || explicitEnabled),
-    pid: daemonAlive ? lock.pid : 0,
-    reason: daemonAlive ? 'daemon-alive' : (lock.valid ? 'pid-not-alive' : 'no-pid-lock'),
+    daemonAlive: false,
+    masterLeaseActive: false,
+    active: false,
+    shouldYield: Boolean(explicitEnabled),
+    pid: 0,
+    reason: lock.valid ? 'pid-not-alive' : 'no-pid-lock',
   };
 }
 
@@ -182,8 +289,8 @@ export function watchPrismOwnership(paths, persistent, wake) {
   // when atomic renameSync occurs inside a watched directory; fall back to polling.
   if (process.platform === 'win32') return null;
   const targets = new Map();
-  for (const file of [paths.hostConfigPath, paths.pluginsConfigPath, paths.prismPluginDir,
-    path.join(paths.prismPluginDir, 'plugin.json')]) {
+  for (const file of [paths.hostConfigPath, paths.pluginsConfigPath, paths.prismMasterSignalPath,
+    paths.prismPluginDir, path.join(paths.prismPluginDir, 'plugin.json')].filter(Boolean)) {
     const parent = path.dirname(file);
     if (!targets.has(parent)) targets.set(parent, new Set());
     targets.get(parent).add(path.basename(file).toLowerCase());

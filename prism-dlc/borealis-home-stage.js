@@ -83,11 +83,11 @@ st.id=pid;st.p=np;const s=cS();if(i||o?.preserveSkin){if(sc)setSk(state.skin,!lv
 }
 const setPreset=id=>{inited=Y;syncStudio(st.p,id);},setPolarity=p=>syncStudio(p,eP());function aSu(cs){const next= !!(eSu||state.hidden||vtS),wasH=state.pHid;state.pHid= !!doc?.hidden;if(next&&(state.cch||state.hidden)&&pTm&& !pEc&&isEco())sVF();if(next===state.susp){if(next&& !state.hidden&& !vtS&& !state.pHid&&iLv()&&(wasH||state.orbHost?.getDrawCount?.()===0||state.propsHost?.getDrawCount?.()===0))sFr();return;}
 state.susp=next;if(state.susp){sWk();for(const x of[state.orbHost,state.propsHost,state.fluidHost])setEngineSuspended(x,Y);sAn();state.title?.stop?.();state.clock?.stopRaf?.();state.living?.disarm?.();setEngineSuspended(state.theater,Y);if(cs)surg()?.clear?.();}else wE();}
-function sVt(flag){if(state.dead)return;vtT=clrAs(vtT);const nx= !!flag;if(nx)vtT=aA(()=>{vtT=0;sVt(F);},1200);if(vtS===nx)return;vtS=nx;aSu(F);if(!nx&&pShk){pShk=F;if(!state.dead&& !state.red&& !state.susp&&iLv()){shS();swp(.72,.85);}
+let vtCycle=0;function sVt(flag){if(state.dead)return;vtT=clrAs(vtT);const nx= !!flag;if(nx)vtT=aA(()=>{vtT=0;vtCycle=0;sVt(F);},1200);else vtCycle=0;if(vtS===nx)return;vtS=nx;aSu(F);if(!nx&&pShk){pShk=F;if(!state.dead&& !state.red&& !state.susp&&iLv()){shS();swp(.72,.85);}
 }
 }
-const onVtP=()=>sVt(Y),onVtR=()=>sVt(F),aVt=(t,e,fn)=>{if(t?.addEventListener){t.addEventListener(e,fn,F);vtL.push([t,e,fn,F]);}
-};for(const t of doc&&doc!==root?[root,doc]:[root]){aVt(t,'ag-br:vt-pause',onVtP);aVt(t,'ag-br:vt-resume',onVtR);}
+const onVtP=ev=>{const cid=ev?.detail?.cycleId;if(vtS&&(cid==null||cid===vtCycle))return;vtCycle=cid??0;sVt(Y);},onVtR=ev=>{const cid=ev?.detail?.cycleId;if(!vtS||(cid!=null&&vtCycle&&cid!==vtCycle))return;vtCycle=0;sVt(F);},aVt=(t,e,fn)=>{if(t?.addEventListener){t.addEventListener(e,fn,F);vtL.push([t,e,fn,F]);}
+};for(const t of doc&&doc!==root?[root,doc]:[root]){aVt(t,'ag-theme:vt-pause',onVtP);aVt(t,'ag-br:vt-pause',onVtP);aVt(t,'ag-theme:vt-resume',onVtR);aVt(t,'ag-br:vt-resume',onVtR);}
 aVt(root,OM_EV,ev=>{const m=vOm(ev?.detail?.orbMode);if(m&& !state.dead)setOrbMode(m,{persist:F,fromEvent:Y
 });});function fLF(){const now=nM(),hasCv= !!qs(doc,CV_SEL),hasIntent=state.lDr>0&&now-state.lDr<3500,navGuard=now-state.lSC<3500;if(wasAct){lHA=now;wasAct=F;if(!hasCv&&hasIntent&& !navGuard)for(const ms of[120,450])aA(()=>{const h0=qs(doc,'.agy-home');if(lHA>0&&(!h0|| !ht.isHomeVis?.(h0))&&qs(doc,CV_SEL))fLF();},ms);}
 if(!hasCv|| !hasIntent||navGuard|| !(lHA>0&&now-lHA<=900)||state.red||eSu||now-state.sAt<1800||surg()?.isActive?.())return;lHA=0;state.lDr=0;state.sAt=now;root[BPR+'LastHomeSendAt']=now;const o=lOrb||gOC();fireSurge(o.cx,o.cy,eP());}

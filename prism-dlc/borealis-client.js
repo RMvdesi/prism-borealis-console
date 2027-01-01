@@ -1,7 +1,7 @@
 (function(root){'use strict';if(!root)return;const PRESETS=new Set(['terracotta','porcelain','lilac_mint','deep_night']),P_POL=Object.freeze({terracotta:'light',porcelain:'light',lilac_mint:'light',deep_night:'dark'
 });const MOTIONS=new Set(['off','subtle','standard','ultra']),PERFS=new Set(['quality','balanced','performance','eco']),FPS_SET=new Set(['60','120','180','native']),OM_RE = /^(velvet3d|static)$/,
 nOm=o=>{const v=isO(o)&&Object.hasOwn(o,'orbMode')&&isS(o.orbMode)?o.orbMode.trim():'';return v==='liquid2d'?'static':OM_RE.test(v)?v:'';};const TF_FONT="'Google Sans Code', 'JetBrains Mono', 'Cascadia Code', Consolas, 'Microsoft YaHei UI', monospace";const TF_LH=1.32,TF_PUB=['__agTerminal','terminal','__xterm','_xterm','xterm'],DT = s => `[data-testid="${s}"]`;
-const BR=s=>'data-ag-borealis-'+s,B=s=>'data-ag-br-'+s,CS=s=>'data-ag-cs-'+s,AP=BR('polarity'),AR=BR('preset'),AM=BR('motion'),AH=BR('home-active'),AO=BR('orb-mode'),AV=B('view'),AF=B('vt-freeze'),AFp=B('fps'),AB=B('battery'),AT=CS('theme'),AVo=CS('theme-override'),ABl=CS('win-blur'),ACm=CS('motion'),APm=CS('perf-mode'),ACf=CS('fps'),ATf=CS('target-fps'),ACb=CS('battery'),CSS_ID='ag-prism-theme-pack-css',HCS='ag-prism-borealis-home-style',OWN='data-ag-prism-theme-pack-owned',H_OWN='data-ag-owned',HM='.agy-home',BH='data-has-browser-hole',DBH='data-has-drawer-browser-hole',AGY_T='data-agy-theme',DTC='data-turn-content',LD='light',DK='dark',SVT='startViewTransition',FF='fontFamily',LH='lineHeight';const PR_KEY='ag_br_preset_v1',SB_TOP = `${DT('sidebar-split')}>div:first-child`,
+const BR=s=>'data-ag-borealis-'+s,B=s=>'data-ag-br-'+s,CS=s=>'data-ag-cs-'+s,AP=BR('polarity'),AR=BR('preset'),AM=BR('motion'),AH=BR('home-active'),AO=BR('orb-mode'),AV=B('view'),AF=B('vt-freeze'),AF_STD='data-ag-theme-vt-freeze',AFp=B('fps'),AB=B('battery'),AT=CS('theme'),AVo=CS('theme-override'),ABl=CS('win-blur'),ACm=CS('motion'),APm=CS('perf-mode'),ACf=CS('fps'),ATf=CS('target-fps'),ACb=CS('battery'),CSS_ID='ag-prism-theme-pack-css',HCS='ag-prism-borealis-home-style',OWN='data-ag-prism-theme-pack-owned',H_OWN='data-ag-owned',HM='.agy-home',BH='data-has-browser-hole',DBH='data-has-drawer-browser-hole',AGY_T='data-agy-theme',DTC='data-turn-content',LD='light',DK='dark',SVT='startViewTransition',FF='fontFamily',LH='lineHeight';const PR_KEY='ag_br_preset_v1',SB_TOP = `${DT('sidebar-split')}>div:first-child`,
 RPOP='[data-radix-popper-content-wrapper]';const HM_HOST_SEL = `${SB_TOP},[data-main-content-header="true"],${DT('title-menu-bar')},.ag-br-status-tooltip`;
 const VT_FRZ_SEL = `${SB_TOP},${DT('conversation-list-sidebar')},${DT('pane-titlebar-toolbar')}`;
 const Z_HOME=1,Z_SB=2,Z_CV=4,Z_CP=8,Z_OV=16,Z_ST=32,Z_PL=64,Z_ALL=127;// One per-instance state record shared with the paired factory.
@@ -33,11 +33,13 @@ lastRun=r;const c={...(state.config||{}),preset:state.preset,polarity:state.pola
 run(()=>state.celebrate?.sync?.(c));};function setPause(doc){const nx=isSusp(doc),dnx=isDocSusp(doc),cf=nx!==state.susp,cd=dnx!==dSp;if(!cf&& !cd)return;state.susp=nx;dSp=dnx;if(cf){if(nx)state.actionOrb?.pause?.();else state.actionOrb?.resume?.();state.home?.setReducedMotion?.(nx);state.audio?.sync?.();for(const c of[state.home,state.prism,state.icons,state.account,state.conversation])c?.setSuspended?.(nx);sLv(doc);}
 if(cd)for(const c of[state.statusIcons,state.masthead])c?.setSuspended?.(dnx);}
 const setVfCss=(doc,on)=>run(()=>{let e=ge(doc,'ag-br-vt-freeze-style');if(!e&&on&&isF(doc?.createElement)){e=doc.createElement('style');e.id='ag-br-vt-freeze-style';e.textContent='button,a,svg,span{transition:none!important}';(doc.head||de(doc))?.appendChild?.(e);}
-if(e)e.disabled= !on;});const setVtFrz=(doc,on)=>run(()=>{const h=de(doc);if(h){if(on)sa(h,AF,'1');else ra(h,AF);}
-for(const el of qa(doc,VT_FRZ_SEL)){if(on)sa(el,AF,'1');else ra(el,AF);}
+if(e)e.disabled= !on;});const setVtFrz=(doc,on)=>run(()=>{const h=de(doc);if(h){if(on){sa(h,AF_STD,'1');sa(h,AF,'1');}else{ra(h,AF_STD);ra(h,AF);}
+}
+for(const el of qa(doc,VT_FRZ_SEL)){if(on){sa(el,AF_STD,'1');sa(el,AF,'1');}else{ra(el,AF_STD);ra(el,AF);}
+}
 setVfCss(doc,on);});function resumeVt(doc){if(state.dead)return;ct(state.vT);state.vT=0;state.transitioning=false;if(pVtS){const fn=pVtS;pVtS=null;ct(vST);if(hSt())vST=sT(()=>{vST=0;if(!state.dead&& !state.transitioning)fn();else if(!state.dead&& !pVtS)pVtS=fn;},0);else fn();}
 fixHV(doc);}
-let finishTransition=null;function aRv(origin,applyFn){if(state.dead)return;const doc=root.document,h=de(doc);let applied=false,cleaned=false;const runApply=()=>{if(applied)return;applied=true;const sv=doc&&isF(doc[SVT])?doc[SVT]:null;if(sv)try{doc[SVT]=cb=>{let p;try{p=PR(isF(cb)?cb():U);}catch(e){p=Promise.reject(e).catch(()=>{});}
+let finishTransition=null,vtSeq=0;function aRv(origin,applyFn){if(state.dead)return;const doc=root.document,h=de(doc);let applied=false,cleaned=false;const runApply=()=>{if(applied)return;applied=true;const sv=doc&&isF(doc[SVT])?doc[SVT]:null;if(sv)try{doc[SVT]=cb=>{let p;try{p=PR(isF(cb)?cb():U);}catch(e){p=Promise.reject(e).catch(()=>{});}
 return{updateCallbackDone:p,finished:p,skipTransition(){}
 };};}catch{}
 try{return isF(applyFn)?applyFn():U;}catch{}finally{if(sv)try{doc[SVT]=sv;}catch{}
@@ -46,7 +48,8 @@ try{return isF(applyFn)?applyFn():U;}catch{}finally{if(sv)try{doc[SVT]=sv;}catch
 }else if(origin&&isN(origin.x)&&isN(origin.y)){x=origin.x;y=origin.y;}
 }
 }catch{}
-const maxR=Math.ceil(Math.hypot(Math.max(x,vw-x),Math.max(y,vh-y)));state.transitioning=true;setVtFrz(doc,true);emitEv(doc,'ag-br:vt-pause');const cleanup=()=>{if(cleaned||state.dead)return;cleaned=true;finishTransition?.();setVtFrz(doc,false);if(!applied)runApply();if(state.transitioning){resumeVt(doc);emitEv(doc,'ag-br:vt-resume');}
+const maxR=Math.ceil(Math.hypot(Math.max(x,vw-x),Math.max(y,vh-y)));const vtDetail={cycleId:++vtSeq,themeId:'borealis'
+};state.transitioning=true;setVtFrz(doc,true);emitEv(doc,'ag-theme:vt-pause',vtDetail);emitEv(doc,'ag-br:vt-pause',vtDetail);const cleanup=()=>{if(cleaned||state.dead)return;cleaned=true;finishTransition?.();setVtFrz(doc,false);if(!applied)runApply();if(state.transitioning){resumeVt(doc);emitEv(doc,'ag-theme:vt-resume',vtDetail);emitEv(doc,'ag-br:vt-resume',vtDetail);}
 };if(hSt())state.vT=sT(cleanup,2200);try{const vt=doc[SVT](()=>new Promise(resolve=>{if(state.dead||cleaned)return resolve();try{const sp=h.style?.setProperty?.bind(h.style);sp?.('--vt-x', `${Math.round(x)}px`);
 sp?.('--vt-y', `${Math.round(y)}px`);
 sp?.('--vt-r', `${maxR}px`);
@@ -194,10 +197,10 @@ fRaf=ikRaf=state.pMask=0;ikAll=state.pFull=state.pIk=fPend=false;ikSc.clear();pS
 try{gM()?.stepMorph?.destroy?.();}catch{}
 const bm=gM();if(bm){delete bm.warmSheet;delete bm.reclaimSheet;}
 state.actionOrb=state.picker=state.workspace=state.attachments=state.conversation=state.home=state.statusIcons=state.icons=state.account=state.prism=state.router=state.settings=state.masthead=state.audio=state.ambient=state.celebrate=null;const doc=root.document;if(fFace&&doc?.fonts?.delete)try{doc.fonts.delete(fFace);}catch{}
-fFace=null;fDone=fLoad=false;gBr()?.revokeAll?.();for(const id of[CSS_ID,'ag-br-vt-freeze-style'])ge(doc,id)?.remove?.();const clA=[B('home'),B('rail'),AF,B('focused'),BR('focused'),B('ai-beat')];try{for (const n of qa(doc, `[${OWN}="1"]`)) n.remove?.();
+fFace=null;fDone=fLoad=false;gBr()?.revokeAll?.();for(const id of[CSS_ID,'ag-br-vt-freeze-style'])ge(doc,id)?.remove?.();const clA=[B('home'),B('rail'),AF,AF_STD,B('focused'),BR('focused'),B('ai-beat')];try{for (const n of qa(doc, `[${OWN}="1"]`)) n.remove?.();
 for (const n of qa(doc, clA.map(a => `[${a}]`).join(','))) for (const a of clA) ra(n, a);
 }catch{}
-const h=de(doc);ra(h,'data-ag-theme-id');if(ownPm){ra(h,APm);ownPm=false;}
+const h=de(doc);ra(h,'data-ag-theme-id');ra(h,AF_STD);if(ownPm){ra(h,APm);ownPm=false;}
 try{h?.classList?.remove?.('ag-th-sw');for(const p of['--vt-x','--vt-y','--vt-r'])h?.style?.removeProperty?.(p);}catch{}
 if (h?.attributes) for (const a of [...h.attributes]) if (/^data-ag-(?:borealis|br)-/.test(a.name)) ra(h, a.name);
 try{root.__agBrVelvetImgCache?.clear?.();}catch{}

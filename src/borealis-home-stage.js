@@ -1087,14 +1087,17 @@
         if (cs) surg()?.clear?.();
       } else wE();
     }
+    let vtCycle = 0;
     function sVt(flag) {
       if (state.dead) return;
       vtT = clrAs(vtT);
       const nx = !!flag;
       if (nx) vtT = aA(() => {
         vtT = 0;
+        vtCycle = 0;
         sVt(F);
       }, 1200);
+      else vtCycle = 0;
       if (vtS === nx) return;
       vtS = nx;
       aSu(F);
@@ -1106,8 +1109,18 @@
         }
       }
     }
-    const onVtP = () => sVt(Y),
-      onVtR = () => sVt(F),
+    const onVtP = ev => {
+        const cid = ev?.detail?.cycleId;
+        if (vtS && (cid == null || cid === vtCycle)) return;
+        vtCycle = cid ?? 0;
+        sVt(Y);
+      },
+      onVtR = ev => {
+        const cid = ev?.detail?.cycleId;
+        if (!vtS || (cid != null && vtCycle && cid !== vtCycle)) return;
+        vtCycle = 0;
+        sVt(F);
+      },
       aVt = (t, e, fn) => {
         if (t?.addEventListener) {
           t.addEventListener(e, fn, F);
@@ -1115,7 +1128,9 @@
         }
       };
     for (const t of doc && doc !== root ? [root, doc] : [root]) {
+      aVt(t, 'ag-theme:vt-pause', onVtP);
       aVt(t, 'ag-br:vt-pause', onVtP);
+      aVt(t, 'ag-theme:vt-resume', onVtR);
       aVt(t, 'ag-br:vt-resume', onVtR);
     }
     aVt(root, OM_EV, ev => {
