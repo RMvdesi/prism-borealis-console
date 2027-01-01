@@ -112,16 +112,62 @@ if (rf?.stateNode?.current && rf.stateNode.current !== rf) return { f: raw.alter
 }
 return { f: raw, r: isR };
 }
+function getAgentItemName(item) {
+if (!isObj(item)) return '';
+const direct = tr(item.agent?.name || item.agent?.displayName || item.name || item.displayName || item.title || '');
+if (direct) return direct;
+const p = tr(item.path || item.agent?.path || '');
+if (!p) return '';
+const base = p.split(/[\\/]/).pop() || '';
+return tr(base.replace(/\.[^.]+$/, '')) || base;
+}
+function isSameAgentItem(sel, item) {
+if (!isObj(sel) || !isObj(item)) return false;
+if (sel === item || (isObj(item.agent) && sel === item.agent)) return true;
+const sp = tr(sel.path || sel.agent?.path || ''), ip = tr(item.path || item.agent?.path || '');
+if (sp && ip && sp === ip) return true;
+const si = tr(sel.agent?.id || sel.id || ''), ii = tr(item.agent?.id || item.id || '');
+if (si && ii && si === ii) return true;
+const sn = getAgentItemName(sel), iname = getAgentItemName(item);
+return Boolean(sn && iname && sn === iname);
+}
+function readAgentFooter(fe) {
+if (!isObj(fe) || !fe.agentScriptsEnabled) return null;
+const raw = isArr(fe.agentCustomizations) ? fe.agentCustomizations : [], items = [];
+for (let i = 0; i < raw.length; i += 1) {
+const it = raw[i];
+if (!isObj(it) || !isObj(it.agent) || it.agent.disabled) continue;
+items.push(it);
+}
+const isLoading = Boolean(fe.isLoadingAgentScripts);
+const rawErr = fe.agentScriptsError;
+const error = rawErr ? (typeof rawErr === 'string' ? tr(rawErr) : tr(rawErr.message || String(rawErr))) : '';
+const hideIfEmpty = fe.hideAgentSelectorIfEmpty === true;
+const selected = isObj(fe.selectedAgentScriptItem) ? fe.selectedAgentScriptItem : null;
+const visible = !(!isLoading && !error && hideIfEmpty && items.length === 0 && !selected);
+if (!visible) return null;
+return {
+enabled: true,
+items,
+selected,
+isLoading,
+error,
+hideIfEmpty,
+setSelected: pickFn(fe, 'setSelectedAgentScriptItem'),
+refresh: pickFn(fe, 'refreshAgentScripts'),
+};
+}
 function readFiberCtx(el) {
 const found = getFiber(el);
 if (!found) return null;
-let sc = null, ip = null, op = null, cid, hasC = false, gc = null, oPref = null, cur = found.f;
+let sc = null, ip = null, op = null, cid, hasC = false, gc = null, oPref = null, fe = null, cur = found.f;
 for (let step = 0; cur && step < 500; step += 1, cur = cur.return) {
 const p = cur.memoizedProps;
 if (!isObj(p)) continue;
 const v = p.value;
 if (!sc && isObj(v) && isMap(v.effortIndex) && isArr(v.modelOptions)) sc = v;
 if (isFn(p.setIsOpen) && isFn(p.setSelectedModel) && isArr(p.modelOptions)) { if (!ip) ip = p; op = p; }
+if (!fe && isObj(p.footerExtra?.props) && 'agentScriptsEnabled' in p.footerExtra.props) fe = p.footerExtra.props;
 if (!hasC && 'conversationId' in p && 'placement' in p) { hasC = true; cid = p.conversationId; }
 if (!gc && isObj(v) && isFn(v.setModelConfigByLabelForConversation)) gc = v;
 if (!oPref && isObj(v)) {
@@ -147,6 +193,7 @@ oPlIdx: normIdx(sc?.orchestratorPlannerIndex, pls),
 oDef: sc?.orchestratorDefaultPlanner || null,
 oPref: oPref || null,
 oPick: isObj(sc?.orchestratorPick) ? sc.orchestratorPick : null,
+agentFooter: readAgentFooter(fe),
 cid,
 setConv: pickFn(gc, 'setModelConfigByLabelForConversation'),
 setCur: pickFn(gc, 'setCurrentModelConfigByLabel'),
@@ -401,7 +448,7 @@ return false;
 }
 mods.modelFiber = {
 EFFORT_ORDER, ALL_EFFORT_ORDER, EFFORT_LABELS, EFFORT_LABELS_ZH, POOL_TITLES, classifyModelMeta,
-normEf, parseEf, stripEf,
+normEf, parseEf, stripEf, getAgentItemName, isSameAgentItem, readAgentFooter,
 readRealHostModelContext, buildCatalogFromFiber, matchActiveState,
 commitStandardOption, commitOrchestratorPlanner,
 };

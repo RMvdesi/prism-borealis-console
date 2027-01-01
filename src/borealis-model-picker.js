@@ -49,6 +49,21 @@ function mkLock(doc) {
 const s = sv(doc, 'svg', { viewBox: '0 0 16 16', width: 12, height: 12, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.35, 'aria-hidden': 'true' });
 return ap(s, sv(doc, 'rect', { x: 3.2, y: 7, width: 9.6, height: 6.8, rx: 2 }), sv(doc, 'path', { d: 'M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7', 'stroke-linecap': 'round' }));
 }
+function mkAgentIcon(doc, cls) {
+const s = sv(doc, 'svg', { class: cls || 'ag-br-mp-icon', viewBox: '0 0 16 16', width: 14, height: 14, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.35, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', 'data-ag-br-kit-svg': '1' });
+return ap(s,
+sv(doc, 'path', { d: 'M8 2.2V4.2' }),
+sv(doc, 'rect', { x: 2.6, y: 4.4, width: 10.8, height: 8.4, rx: 3.2 }),
+sv(doc, 'circle', { cx: 6.1, cy: 8.5, r: 0.9, fill: 'currentColor', stroke: 'none' }),
+sv(doc, 'circle', { cx: 9.9, cy: 8.5, r: 0.9, fill: 'currentColor', stroke: 'none' }));
+}
+function mkManageIcon(doc) {
+const s = sv(doc, 'svg', { class: 'ag-br-agent-manage-icon', viewBox: '0 0 16 16', width: 13, height: 13, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.35, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' });
+return ap(s,
+sv(doc, 'path', { d: 'M3 5h6.5M12.5 5H13M3 11h1.5M7.5 11H13' }),
+sv(doc, 'circle', { cx: 11, cy: 5, r: 1.5 }),
+sv(doc, 'circle', { cx: 6, cy: 11, r: 1.5 }));
+}
 const shortP = (name) => String(name || '').replace(/^Gemini\s+(?:4\s+)?/i, '').replace(/^Claude\s+/i, '').trim() || String(name || '');
 const closeOthers = (ctx) => {
 try { delete root.__agPeriodicPendingOpen; } catch {}
@@ -62,11 +77,25 @@ const EFFORT_LABELS = mf?.EFFORT_LABELS || { none: 'None', xlow: 'Minimal', low:
 const EFFORT_LABELS_ZH = mf?.EFFORT_LABELS_ZH || { none: '无', xlow: '极低', low: '低', medium: '中', high: '高', xhigh: '极高', ultra: 'Ultra', max: '最大' };
 const POOL_TITLES = mf?.POOL_TITLES || { gemini: { title: 'Gemini 池', tone: 'cobalt' }, partner: { title: 'Claude / GPT 池', tone: 'sage' }, other: { title: '其他模型', tone: 'cobalt' } };
 const remEf = new Map(), trigIcons = new Map(), auxIcons = new Map(), hidIcons = new Set(), deadPortals = new Set(), popTms = new Map();
-let portal = null, sub = null, dom = null, actTrig = null, hCtx = null;
-let prevExp = null, hadExp = false, open = false, subOpen = false, cTm = 0, pRaf = 0, tRo = null;
+let portal = null, sub = null, agSub = null, dom = null, actTrig = null, hCtx = null, agFooter = null;
+let prevExp = null, hadExp = false, open = false, subOpen = false, agSubOpen = false, agPinned = false, cTm = 0, pRaf = 0, tRo = null;
 let cat = [], plFams = [], selM = 0, selP = 0, selEf = 'high', kbdI = -1;
-let fallbackTimer = 0;
+let fallbackTimer = 0, agHoverTm = 0, agRefreshTm = 0;
 let passOnce = false, supUntil = 0, dead = false, hold = null;
+const isZh = () => {
+const l = String(ga(doc?.documentElement, 'data-ag-cs-lang') || doc?.documentElement?.lang || root.navigator?.language || '').toLowerCase();
+if (l) return l.startsWith('zh');
+return /[\u4e00-\u9fff]/.test(String(doc?.body?.textContent || '').slice(0, 320));
+};
+const agTxt = () => (isZh()
+? { title: '自定义 Agent', def: '默认', manage: '管理 / 新建（原生）', loading: '正在加载自定义 Agent...', err: '自定义 Agent 加载失败', empty: '暂无已启用的自定义 Agent' }
+: { title: 'Custom Agent', def: 'Default', manage: 'Manage / New (Native)', loading: 'Loading custom agents...', err: 'Failed to load custom agents', empty: 'No enabled custom agents' });
+const agNameOf = (item) => (mf?.getAgentItemName ? mf.getAgentItemName(item) : String(item?.agent?.name || item?.name || '').trim());
+const agSame = (a, b) => (mf?.isSameAgentItem ? mf.isSameAgentItem(a, b) : Boolean(a && b && (a === b || a === b.agent)));
+const clearAgTimers = () => {
+if (agHoverTm) { root.clearTimeout?.(agHoverTm); agHoverTm = 0; }
+if (agRefreshTm) { root.clearTimeout?.(agRefreshTm); agRefreshTm = 0; }
+};
 const isLocked = (t, c) => !t || t.isConnected === false || t.disabled === true || Boolean(t.hasAttribute?.('disabled'))
 || ga(t, 'aria-disabled') === 'true' || ga(t, 'data-disabled') === 'true' || c?.disabled === true;
 const isMotionOff = () => {
@@ -175,15 +204,18 @@ const pH = Math.max(220, Math.min(vh - 28, mH > 80 ? mH : 360));
 const bot = Math.max(16, Math.min(Math.max(16, vh - pH - 12), vh - r.top + 8));
 portal.style.left = `${Math.round(left)}px`;
 portal.style.bottom = `${Math.round(bot)}px`;
-if (sub) {
-const sw = Math.min(276, vw - 24), gap = 6, canR = left + pw + gap + sw <= vw - 12, canL = left - gap - sw >= 12;
+const posCard = (card, wCap) => {
+if (!card) return;
+const sw = Math.min(wCap, vw - 24), gap = 6, canR = left + pw + gap + sw <= vw - 12, canL = left - gap - sw >= 12;
 let sL = left + pw + gap, side = 'right';
 if (!canR && canL) { sL = left - sw - gap; side = 'left'; }
 else if (!canR && !canL) { sL = Math.max(12, Math.min(vw - sw - 12, left + 24)); side = sL < left ? 'left' : 'right'; }
-sa(sub, 'data-side', side);
-sub.style.left = `${Math.round(sL)}px`;
-sub.style.bottom = `${Math.round(bot)}px`;
-}
+sa(card, 'data-side', side);
+card.style.left = `${Math.round(sL)}px`;
+card.style.bottom = `${Math.round(bot)}px`;
+};
+posCard(sub, 276);
+posCard(agSub, 264);
 }
 const schedPos = () => { if (open && !pRaf) pRaf = raf(() => { pRaf = 0; if (open) posPortal(); }); };
 function moveMer(mEl, btn, inst) {
@@ -256,11 +288,30 @@ sa(sub, 'data-open', Boolean(subOpen && plFams.length) ? '1' : '0');
 if (dom.oB && aPl) dom.oB.textContent = efL ? `${shortP(aPl.name)} · ${efL}` : shortP(aPl.name);
 for (let i = 0; i < dom.oR.length; i += 1) sa(dom.oR[i].b, 'aria-selected', i === selP);
 }
+if (dom.agBtn && agFooter) {
+const tx = agTxt(), selN = agNameOf(agFooter.selected);
+sa(dom.agBtn, 'data-sub-open', agSubOpen ? 'true' : 'false');
+sa(dom.agBtn, 'aria-expanded', agSubOpen ? 'true' : 'false');
+if (selN) sa(dom.agBtn, 'data-has-agent', '1'); else ra(dom.agBtn, 'data-has-agent');
+if (dom.agVal) dom.agVal.textContent = selN || tx.def;
+if (dom.agBadge) dom.agBadge.textContent = selN || tx.def;
+if (agSub) sa(agSub, 'data-open', agSubOpen ? '1' : '0');
+if (dom.agRows) {
+for (let i = 0; i < dom.agRows.length; i += 1) {
+const r = dom.agRows[i], isSel = r.item ? agSame(agFooter.selected, r.item) : !agFooter.selected;
+sa(r.b, 'aria-selected', isSel);
+}
+}
+}
 posPortal();
 raf(() => {
 moveMer(dom?.mer, dom?.rows?.[selM]?.b, Boolean(instMer));
 if (subOpen && dom?.oM && dom?.oR?.[selP]?.b) {
 moveMer(dom.oM, dom.oR[selP].b, Boolean(instMer || ga(dom.oM, 'data-ready') !== 'true'));
+}
+if (agSubOpen && dom?.agM && dom?.agRows?.length) {
+const actR = dom.agRows.find((r) => ga(r.b, 'aria-selected') === 'true') || dom.agRows[0];
+if (actR?.b) moveMer(dom.agM, actR.b, Boolean(instMer || ga(dom.agM, 'data-ready') !== 'true'));
 }
 });
 }
@@ -282,13 +333,13 @@ selEf = pickEf(pO);
 if (pO && pO.efforts.length > 1) remEf.set(pO.id, selEf);
 subOpen = plFams.length > 0;
 } else subOpen = plFams.length > 0 ? (fromTog ? !subOpen : true) : false;
-if (subOpen) mods.warmSheet?.('pop', 560, 1);
+if (subOpen) { agSubOpen = agPinned = false; mods.warmSheet?.('pop', 560, 1); }
 finSel(dom?.rows?.[idx]?.b, chg); return;
 }
 const chg = selM !== idx;
 const nEf = pickEf(nm), opt = (nm.optionsByEffort && nm.optionsByEffort[nEf]) || nm.defaultOption;
 if (!mf?.commitStandardOption?.(hCtx, opt, actTrig)) return;
-selM = kbdI = idx; selEf = nEf; subOpen = false;
+selM = kbdI = idx; selEf = nEf; subOpen = agSubOpen = agPinned = false;
 if (nm.efforts.length > 1) remEf.set(nm.id, selEf);
 finSel(dom?.rows?.[idx]?.b, chg);
 }
@@ -353,6 +404,124 @@ ap(card, ap(mk(doc, 'div', 'ag-br-orch-head'), mk(doc, 'span', 'ag-br-orch-title
 ap(doc.body || doc.documentElement, card);
 return { card, badge, oM, oR };
 }
+function cancelAgLeave() {
+if (agHoverTm) { root.clearTimeout?.(agHoverTm); agHoverTm = 0; }
+}
+function scheduleAgLeave() {
+if (agPinned || !agSubOpen || typeof root.setTimeout !== 'function') return;
+cancelAgLeave();
+agHoverTm = root.setTimeout(() => {
+agHoverTm = 0;
+if (!dead && open && !agPinned && agSubOpen) { agSubOpen = false; syncPortal(false); }
+}, 180);
+}
+function reloadAgentFooter() {
+if (dead || !open || !actTrig || !agSub) return;
+const fresh = mf?.readRealHostModelContext?.(actTrig, doc)?.agentFooter || null;
+if (!fresh) return;
+agFooter = fresh;
+if (hCtx) hCtx.agentFooter = fresh;
+renderAgentList();
+syncPortal(false);
+}
+function openAgentSub(pin) {
+if (dead || !open || !agSub || !agFooter) return;
+cancelAgLeave();
+const wasOpen = agSubOpen;
+if (pin) agPinned = true;
+subOpen = false;
+agSubOpen = true;
+mods.warmSheet?.('pop', 560, 1);
+if (!wasOpen && typeof agFooter.refresh === 'function') {
+try {
+const res = agFooter.refresh();
+if (res && typeof res.then === 'function') {
+res.then(() => { if (!dead && open && agSubOpen) reloadAgentFooter(); }, () => {});
+}
+} catch {}
+if (typeof root.setTimeout === 'function') {
+if (agRefreshTm) root.clearTimeout?.(agRefreshTm);
+agRefreshTm = root.setTimeout(() => { agRefreshTm = 0; if (!dead && open && agSubOpen) reloadAgentFooter(); }, 160);
+}
+}
+syncPortal(false);
+}
+function closeAgentSub() {
+cancelAgLeave();
+if (!agSubOpen && !agPinned) return;
+agSubOpen = agPinned = false;
+syncPortal(false);
+}
+function selAgent(itemOrNull) {
+if (dead || !agFooter || isLocked(actTrig, hCtx)) { close(false); return; }
+try {
+if (typeof agFooter.setSelected === 'function') {
+if (itemOrNull) agFooter.setSelected(itemOrNull.agent, itemOrNull.path);
+else agFooter.setSelected(void 0);
+}
+} catch { return; }
+agFooter = { ...agFooter, selected: itemOrNull || null };
+if (hCtx) hCtx.agentFooter = agFooter;
+mods.warmSheet?.('pop', 560, 1);
+syncPortal(false);
+}
+function openNativeManage() {
+const trig = actTrig;
+close(false);
+mods.warmSheet?.('set', 560, 1);
+mods.warmSheet?.('pop', 560, 1);
+if (!trig || dead || isLocked(trig, null)) return;
+passOnce = true;
+try { trig.click(); } finally { passOnce = false; }
+}
+function renderAgentList() {
+if (!dom?.agList || !agFooter) return;
+const tx = agTxt(), list = dom.agList;
+while (list.firstChild) rm(list.firstChild);
+const agM = mk(doc, 'div', 'ag-br-orch-mercury'), agRows = [];
+ap(list, agM);
+const mkAgRow = (id, lbl, item, desc) => {
+const row = mk(doc, 'button', 'ag-br-mp-row ag-br-orch-row ag-br-agent-row', null, { type: 'button', role: 'option', 'data-agent-id': id });
+if (desc) sa(row, 'title', desc);
+ap(row,
+ap(mk(doc, 'span', 'ag-br-mp-row-left'), mk(doc, 'span', 'ag-br-mp-row-name', lbl)),
+ap(mk(doc, 'span', 'ag-br-mp-row-right'), mkBadge(doc, 'ag-br-mp-check', '13', 'M2.6 7.3L5.6 10.3L11.5 4.1', '1.75')));
+row.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); selAgent(item); });
+ap(list, row);
+agRows.push({ b: row, item });
+};
+if (agFooter.isLoading && !agFooter.items.length) {
+ap(list, mk(doc, 'div', 'ag-br-agent-state', tx.loading));
+}
+if (agFooter.error) {
+ap(list, mk(doc, 'div', 'ag-br-agent-state is-error', agFooter.error || tx.err));
+}
+mkAgRow('default', tx.def, null, '');
+for (let i = 0; i < agFooter.items.length; i += 1) {
+const it = agFooter.items[i], nm = agNameOf(it) || `Agent ${i + 1}`;
+const desc = String(it.agent?.description || it.description || '').trim();
+mkAgRow(String(it.path || it.agent?.id || `agent-${i}`), nm, it, desc);
+}
+if (!agFooter.isLoading && !agFooter.error && !agFooter.items.length) {
+ap(list, mk(doc, 'div', 'ag-br-agent-state', tx.empty));
+}
+dom.agM = agM;
+dom.agRows = agRows;
+}
+function buildAgentSub() {
+if (!agFooter) return null;
+const tx = agTxt();
+const card = mk(doc, 'div', 'ag-br-orch-subcard ag-br-agent-subcard', null, { [OW]: '1', 'data-testid': 'borealis-agent-subcard', role: 'region', 'aria-label': tx.title, 'data-open': '0' });
+card.addEventListener('pointerenter', cancelAgLeave);
+card.addEventListener('pointerleave', scheduleAgLeave);
+const badge = mk(doc, 'span', 'ag-br-orch-badge', agNameOf(agFooter.selected) || tx.def);
+const list = mk(doc, 'div', 'ag-br-orch-list ag-br-mp-list ag-br-agent-list', null, { role: 'listbox' });
+const mBtn = ap(mk(doc, 'button', 'ag-br-agent-manage', null, { type: 'button', 'data-testid': 'borealis-agent-manage-native' }), mkManageIcon(doc), mk(doc, 'span', null, tx.manage));
+mBtn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); openNativeManage(); });
+ap(card, ap(mk(doc, 'div', 'ag-br-orch-head'), mk(doc, 'span', 'ag-br-orch-title', tx.title), badge), list, ap(mk(doc, 'div', 'ag-br-agent-foot'), mBtn));
+ap(doc.body || doc.documentElement, card);
+return { card, badge, list };
+}
 function buildShell() {
 if (!portal || !cat.length) return;
 const top = mk(doc, 'div', 'ag-br-mp-sheet-top', null, { role: 'listbox', 'aria-label': 'Borealis Model Picker' });
@@ -370,29 +539,54 @@ ap(top, rec.b); rows.push(rec);
 const eT = mk(doc, 'span', null, '推理等级'), eH = mk(doc, 'span');
 const { st: eS, segs: eG } = mkRail((ef) => selEffort(ef, false));
 const bot = ap(mk(doc, 'div', 'ag-br-mp-sheet-bot'), ap(mk(doc, 'div', 'ag-br-mp-effort-head'), eT, eH), eS);
+let agBtn = null, agVal = null, agPart = null;
+agFooter = hCtx?.agentFooter || null;
+if (agFooter) {
+const tx = agTxt();
+agVal = mk(doc, 'span', 'ag-br-mp-agent-val', agNameOf(agFooter.selected) || tx.def);
+agBtn = ap(
+mk(doc, 'button', 'ag-br-mp-row ag-br-mp-agent-row', null, { type: 'button', 'data-testid': 'borealis-agent-entry', 'aria-haspopup': 'listbox', 'aria-expanded': 'false' }),
+ap(mk(doc, 'span', 'ag-br-mp-row-left'), mkAgentIcon(doc), mk(doc, 'span', 'ag-br-mp-row-name', tx.title)),
+ap(mk(doc, 'span', 'ag-br-mp-row-right'), agVal, mkBadge(doc, 'ag-br-mp-chevron', '12', 'M5.2 3.2L9 7L5.2 10.8', '1.5'))
+);
+agBtn.addEventListener('pointerenter', () => openAgentSub(false));
+agBtn.addEventListener('pointerleave', scheduleAgLeave);
+agBtn.addEventListener('click', (ev) => {
+ev.preventDefault(); ev.stopPropagation(); cancelAgLeave();
+if (agSubOpen && agPinned) closeAgentSub(); else openAgentSub(true);
+});
+ap(bot, mk(doc, 'div', 'ag-br-mp-agent-sep', null, { 'aria-hidden': 'true' }), agBtn);
+agPart = buildAgentSub();
+}
 ap(portal, top, bot);
 const sp = buildSub();
 sub = sp?.card || null;
-dom = { top, bot, mer, rows, ph, eT, eH, eS, eG, oB: sp?.badge || null, oM: sp?.oM || null, oR: sp?.oR || null };
+agSub = agPart?.card || null;
+dom = {
+top, bot, mer, rows, ph, eT, eH, eS, eG,
+oB: sp?.badge || null, oM: sp?.oM || null, oR: sp?.oR || null,
+agBtn, agVal, agBadge: agPart?.badge || null, agList: agPart?.list || null, agM: null, agRows: null,
+};
+if (agFooter) renderAgentList();
 }
 const discObs = () => { if (pRaf) { root.cancelAnimationFrame?.(pRaf); pRaf = 0; } try { tRo?.disconnect?.(); } catch {} tRo = null; };
 const tearNow = () => {
-discObs();
+discObs(); clearAgTimers();
 if (cTm) { root.clearTimeout?.(cTm); cTm = 0; }
 for (const d of Array.from(deadPortals)) rm(d);
-deadPortals.clear(); rm(portal); rm(sub); portal = sub = dom = null;
+deadPortals.clear(); rm(portal); rm(sub); rm(agSub); portal = sub = agSub = dom = null;
 };
 function close(focusTrig) {
-if (!open && !portal && !sub && !actTrig) return;
-open = subOpen = false; kbdI = -1; discObs(); clrPush();
+if (!open && !portal && !sub && !agSub && !actTrig) return;
+open = subOpen = agSubOpen = agPinned = false; kbdI = -1; discObs(); clearAgTimers(); clrPush();
 ra(doc?.documentElement, 'data-ag-br-mp-open');
 if (actTrig) {
 try { if (hadExp && prevExp !== null) sa(actTrig, 'aria-expanded', prevExp); else ra(actTrig, 'aria-expanded'); } catch {}
 if (focusTrig) actTrig.focus?.();
 }
-actTrig = prevExp = hCtx = null; hadExp = false;
-const dl = [portal, sub].filter(Boolean);
-portal = sub = dom = null;
+actTrig = prevExp = hCtx = agFooter = null; hadExp = false;
+const dl = [portal, sub, agSub].filter(Boolean);
+portal = sub = agSub = dom = null;
 if (!dl.length) return;
 for (let i = 0; i < dl.length; i += 1) sa(dl[i], 'data-open', '0');
 mods.reclaimSheet?.('pop', 220, 1);
@@ -428,7 +622,7 @@ sa(doc?.documentElement, 'data-ag-br-mp-open', '1');
 actTrig = trig; hadExp = Boolean(trig.hasAttribute?.('aria-expanded')); prevExp = hadExp ? ga(trig, 'aria-expanded') : null;
 hCtx = ctx; cat = built.models; plFams = built.plannerFamilies;
 const m = mf.matchActiveState(ctx, trig, cat, plFams);
-selM = kbdI = m.idx; selP = m.pIdx; selEf = m.eff; subOpen = false; open = true;
+selM = kbdI = m.idx; selP = m.pIdx; selEf = m.eff; subOpen = agSubOpen = agPinned = false; open = true;
 sa(trig, 'aria-expanded', 'true');
 portal = mk(doc, 'div', 'ag-br-mp-portal', null, { [OW]: '1', 'data-testid': 'borealis-model-picker', 'data-open': '0' });
 ap(doc.body || doc.documentElement, portal);
@@ -446,7 +640,7 @@ return true;
 const findTrig = (ev) => { const t = ev?.target, n = t && typeof t.closest === 'function' ? t : t?.parentNode; return n?.closest?.(TRIGGER_SEL) || null; };
 const stopEv = (ev) => { ev.preventDefault?.(); ev.stopPropagation?.(); ev.stopImmediatePropagation?.(); };
 const hasMod = (ev) => Boolean(ev.altKey || ev.shiftKey || ev.ctrlKey || ev.metaKey);
-const inPopup = (t) => Boolean(t && ((portal && portal.contains(t)) || (sub && sub.contains(t))));
+const inPopup = (t) => Boolean(t && ((portal && portal.contains(t)) || (sub && sub.contains(t)) || (agSub && agSub.contains(t))));
 const isPerOn = () => {
 const p = root.__agPrismPeriodicPicker;
 if (p && typeof p.open === 'function') return p.getStatus?.()?.mode !== 'off';
@@ -572,7 +766,7 @@ isOpen: () => open,
 syncTriggerIcons,
 refreshPolarity() { syncTriggerIcons(); if (open) { if (isLocked(actTrig, hCtx)) close(false); else syncPortal(false); } },
 getDebugState: () => ({
-open, orchSubcardOpen: subOpen, catalogCount: cat.length, plannerCount: plFams.length,
+open, orchSubcardOpen: subOpen, agentFooterVisible: Boolean(agFooter), agentSubcardOpen: agSubOpen, agentCount: agFooter?.items?.length || 0, selectedAgentName: agNameOf(agFooter?.selected), catalogCount: cat.length, plannerCount: plFams.length,
 selectedModelIdx: selM, selectedPlannerIdx: selP, selectedEffort: selEf, kbdFocusIdx: kbdI, styledTriggers: trigIcons.size,
 }),
 close,

@@ -93,7 +93,7 @@ if(oM.size&& !ovO&& !fbR){const n=nowMs();for(const[k,v]of oM)if(n-v.at>30000)oM
 if(e.entries?.entries)for(const[id,x]of e.entries)if(!slots.has(id)||dead(x?.slotEl))unreg(e,id,slots.get(id)||N);}finally{up?.setViewPass?.(0);}
 };const hideTip=()=>{cI(tipT);tipT=0;if(tR){caf(tR);tR=0;}
 if(tV){sa(tV[0],'title',tV[1]);tV=N;}
-tA=N;tipM='';if(tE){sa(tE,VIS,'0');mods.reclaimSheet?.('pop',220,1);}
+tA=N;tipM='';if(tE){sa(tE,VIS,'0');sa(tE,AHID,'true');mods.reclaimSheet?.('pop',220,1);}
 };const resRailTip=el=>{if(!el)return N;const zh=isZh(doc),idx=zh?0:1;if (hasC(el, `${RL}mono-btn`)) {
 const name=S(ga(el,R_TIP)||ga(el,AL)).trim();if(!name)return N;const tier=ga(el,R_TIER)||'none';return{text: name + (TIER_LBL[tier] ? ` · ${TIER_LBL[tier][idx]}` : ''),
 state:tier==='none'?'rail':tier
@@ -104,12 +104,12 @@ const tid=sTd.get(tA),rec=tid?slots.get(tid):N,st=rec?.state||ga(tA,DST)||ID,lbl
 if(tV&&tV[0]!==anc){sa(tV[0],'title',tV[1]);tV=N;}
 if(mode==='rail'&& !tV&&hasA(anc,'title')){const t=ga(anc,'title');if(t!==N){tV=[anc,t];ra(anc,'title');}
 }
-mods.warmSheet?.('pop',560,1);if(dead(tE)){tX=mk(doc,'span');tE=app(mk(doc,'div',TT_C,{role:'tooltip',[VIS]:'0'
+mods.warmSheet?.('pop',560,1);if(dead(tE)){tX=mk(doc,'span');tE=app(mk(doc,'div',TT_C,{role:'tooltip',[VIS]:'0',[AHID]:'true'
 }, 1), mk(doc, 'span', `${TT_C}-dot`), tX);
 s1(tE,HM_A,isHome());doc.body.appendChild(tE);}
 tA=anc;tipM=mode||'status';updTip();if(!tA)return;const th=26,w0=root.innerWidth||1280,vh=root.innerHeight||800,est=Math.min(280,Math.max(72,S(tX?.textContent).length*7+30)),place=tw=>{let lf=r.right+10;if(lf+tw+10>w0)lf=Math.max(8,r.left-tw-10);tE.style.left = `${Math.round(lf)}px`;
 tE.style.top = `${Math.round(Math.max(8, Math.min(vh - th - 8, r.top + (r.height - th) / 2)))}px`;
-};place(est);if(r.right+280>w0&&hR())tR=raf(()=>{tR=0;if(dF|| !tE||tA!==anc)return;const rw=brOf(tE)?.width;if(rw>20&&Math.abs(rw-est)>6)place(rw);});sa(tE,VIS,'1');cI(tipT);tipT=0;if(tipM==='status'){const st=ga(anc,DST);if((st===TH||st===TK)&&iF(root.setInterval)&& !isRed())tipT=root.setInterval(updTip,200);}
+};place(est);if(r.right+280>w0&&hR())tR=raf(()=>{tR=0;if(dF|| !tE||tA!==anc)return;const rw=brOf(tE)?.width;if(rw>20&&Math.abs(rw-est)>6)place(rw);});ra(tE,AHID);sa(tE,VIS,'1');cI(tipT);tipT=0;if(tipM==='status'){const st=ga(anc,DST);if((st===TH||st===TK)&&iF(root.setInterval)&& !isRed())tipT=root.setInterval(updTip,200);}
 };const onScroll=()=>{sU=nowMs()+150;if(tA)hideTip();};const iDR=()=>g1(de(),CS_RES)||g1(de(),CS_DRAG)|| !!root.__agPrismDomBus?.isDragResizing?.(),iRT=()=>iDR()|| !!root.__agPrismDomBus?.isRouteTransitioning?.(),dtL=()=>{off(lRo);off(lObs);ok(()=>oL?.removeEventListener?.('scroll',onScroll,FL));lRo=lObs=oL=N;lD=dAll=pD=TR;rstC();};const sPR=()=>{if(dF)return;pD=TR;if(iDR())return;if(!hR())return sPl(TR);if(!pRaf)pRaf=raf(()=>{pRaf=0;if(!dF&& !iDR())sPl(TR);});};const obL=l=>{if(l===oL)return;dtL();oL=l;if(!l)return;if(iF(root.ResizeObserver))lRo=ok(()=>{const x=new root.ResizeObserver(()=>{if(dF)return;if(iRT()){pD=TR;sSy(240);}else sPR();});x.observe(l);return x;});const ign = n => !n || n.nodeType !== 1 || cl(n, `${OWN_S},[${TID}*="overlay-scrollbar"]`);
 lObs=mkObs(l,{childList:TR,subtree:TR,attributes:TR,attributeFilter:LIST_ATTRS
 },ms=>{let dL=0,dP=0;for(const m of ms){const t=m.target;if(ign(t))continue;if(m.type==='attributes'){const a=m.attributeName,spC = a === 'class' && (hasC(t, 'animate-spin') || mt(t, `${NAT_SP},.${PP}spinner,.${SB_P}spin,[${REP_SP}="1"],svg`));

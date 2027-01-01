@@ -98,7 +98,7 @@ html[data-ag-theme-id="borealis"]:not(#_):not(#_):not(#_){
 [data-ag-br-tree-lvl="2"] code,[data-ag-br-tree-lvl="2"] .font-mono,[data-ag-br-tree-lvl="2"] .font-medium,[data-ag-br-tree-lvl="2"] strong,[data-ag-br-tree-lvl="2"] a,[data-ag-br-tree-lvl="2"] [data-testid="entity-pill"],[data-ag-br-tree-lvl="2"] .inline-pill{color:var(--0)!important;font-weight:500}
 [data-ag-br-tree-lvl="2"]:hover,[data-ag-br-tree-lvl="2"][aria-expanded="true"]{background:var(--4)!important;color:var(--0)!important}
 
-[data-ag-br-tree-lvl="3"]:not([data-state="closed"],[aria-hidden="true"],[hidden]){border:0!important;border-left:0!important;box-shadow:none!important;background:var(--lv-l3-bg)!important;border-radius:11px!important;margin:4px 0 6px 2px;padding:7px 12px!important;color:var(--1)!important}
+[data-ag-br-tree-lvl="3"]:not([data-state="closed"],[aria-hidden="true"],[hidden],.group\/terminal-card,[data-ag-br-term-host="1"]){border:0!important;border-left:0!important;box-shadow:none!important;background:var(--lv-l3-bg)!important;border-radius:11px!important;margin:4px 0 6px 2px;padding:7px 12px!important;color:var(--1)!important}
 
 /* 3. Ambient Calm Life: Masthead Micro-Ceramic Floating Particles */
 .v4-session-masthead{position:relative}

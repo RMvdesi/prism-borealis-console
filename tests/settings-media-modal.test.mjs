@@ -174,7 +174,7 @@ test('#18: Settings sidebar maps v2.43.0 Usage screen and avoids double-gap on .
 
 test('#19: media-modal is excluded from opaque dialog rules and [data-closed] dialogs/backdrops bypass BR_POP animations', () => {
   const css = hostNativeCss();
-  const baseDialogLine = css.split('\n').find((l) => l.startsWith('.agy-dialog,div[role="dialog"]'));
+  const baseDialogLine = css.split('\n').find((l) => l.startsWith('.agy-dialog') && l.includes('div[role="dialog"]'));
   assert.ok(baseDialogLine, 'missing base div[role="dialog"] rule');
   assert.match(
     baseDialogLine,

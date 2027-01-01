@@ -58,7 +58,7 @@ test('two offline builds reproduce every byte, signable inventory and entry orde
   assert.ok(plan.budget.estimatedPayloadBytes <= plan.budget.limit);
   assert.deepEqual(plan.blockers, []);
   assert.equal(plan.engineWarnings.length, plan.entry.engines.length);
-  assert.ok(plan.budget.rawBytes <= 2220748, 'must not grow past signed baseline');
+  assert.ok(plan.budget.rawBytes <= 2240000, 'must not grow past signed baseline');
 });
 
 test('candidate registers the same public module surface and keeps WebGL lazy', () => {

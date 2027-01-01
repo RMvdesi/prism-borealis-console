@@ -644,7 +644,7 @@ test('finale: 15px action icon parity with --df-ink and quiet-step dimming for b
   assert.ok(moCss.includes('--sc-wa:#e3a74f;--sc-er:#ec8a94'), 'waiting/error semantic tones stay vivid');
   assert.ok(moCss.includes('.ag-br-diff-seal .ag-br-sculpt-svg{--sc-a:currentColor;width:16px;height:16px}'), 'approval seal stays 16x16 currentColor');
   assert.ok(moCss.includes('transition:fill .18s var(--an),opacity .34s ease,transform .32s'), 'default hover brighten transition is 180ms (.18s)');
-  assert.ok(moCss.includes('&[data-ag-br-anneal="1"]{.ag-br-sculpt-svg{animation:ag-br-anneal-settle .28s var(--an) both}:is(.sc-a,.sc-p){transition-duration:.65s,.34s,.32s}}'), 'anneal keeps .65s cooldown');
+  assert.ok(moCss.includes('&[data-ag-br-anneal="1"]{.ag-br-sculpt-svg{animation:ag-br-anneal-settle .28s var(--an) both}.sc-a,.sc-p{transition-duration:.65s,.34s,.32s}}'), 'anneal keeps .65s cooldown');
 
   assert.ok(lvCss.includes('--lv-sc-quiet:.58;'), 'Dark quiet step opacity must be .58');
   assert.ok(lvCss.includes('--lv-sc-quiet:.62;'), 'Light quiet step opacity must be .62');
