@@ -1,5 +1,37 @@
 # Changelog
 
+## [v0.2.6] - 2027-01-01
+
+### English Summary
+
+**Community Fixes & Feature Upgrades**
+- **Sidebar Status Tooltip Ghost-Flash Fix (`PR #40`, thanks to `@Gruu6y`, original Git `Author` preserved)**: Moved `.ag-br-status-tooltip` positioning and visibility rules out of the lazy `BR_POP` slice into core sidebar CSS, synchronized `aria-hidden`, and narrowed host-native `[role="tooltip"]` rules so hidden status tooltips never flash or wake `pop-style`.
+- **Telemetry Popover Stacking Over Scroll-to-Bottom (`PR #37` / `#36`, thanks to `@ChenYueC`, original Git `Author` preserved)**: Elevated the outer composer `.z-10` wrapper inside conversation views via `data-ag-br-pv-open="1"` while telemetry popovers are open so `.agy-scroll-bottom` no longer overlaps expanded telemetry details.
+- **Terminal Command Card Framing & Full-Width Polish (`PR #35` / `#34` & `#33`, thanks to `@ChenYueC`, original Git `Author` preserved)**: Scoped Markdown `pre > div` code-block chrome away from `.group/terminal-card` output (`#34`/`PR #35`), skipped `data-ag-br-tree-lvl="3"` box wrapping on terminal card hosts via `data-ag-br-term-host="1"`, and cleared right-side bleed inset so expanded terminal cards render cleanly at full width without double-boxed nesting (`#33`).
+- **Custom Agent Selector in Home / New Conversations (`#38`, thanks to `@orbitoo`)**: Read host `footerExtra` metadata with zero extra Fiber steps in the Borealis model picker, honoring the host visibility predicate to render an unglazed bottom Custom Agent row and matching side floating card (with default/custom agent switching, refresh on open, `pop-style` keepalive, bilingual labels, and a one-click `Manage / New (Native)` handoff) while keeping the composer trigger pill clean and uncluttered.
+- **Modifier-Enter Send Mode Support (`#39`, thanks to `@orbitoo`)**: Added full `sendWithModEnter` detection (supporting `Ctrl+Enter`, `Cmd+Enter`, `Alt+Enter`, and `Shift+Ctrl/Cmd+Enter` while treating bare `Enter` and `Shift+Enter` as newlines) across the Home theater submit path, conversation celebration effects, and Action Orb tooltips and fallback keyboard dispatch.
+
+**Focus Stability, CSS Isolation & Cross-Theme Protocol Alignment**
+- **Editor & Lexical Focus-Steal Guard**: Upgraded model-selection focus suppression to temporarily wrap both the contenteditable element and `ed.__lexicalEditor` with exact `finally` descriptor restoration plus a capture fallback and expanded composer seat lookup, preventing Lexical microtask focus-steal flicker during tier switches.
+- **Router Tooltip Reclaim & CSS Budget Hardening**: Fixed `bus-router` `onPtrOut` early short-circuiting so tooltip `pop-style` reclaim cleanly reschedules past `keepUntil`, reduced total compiled universal-bucket CSS rules across all 17 stylesheets to `2 <= 4`, and added `:not([data-ag-ext-plugin="1"])` isolation on base `.agy-dialog`, `div[role="dialog"]`, and `[role="alertdialog"]` selectors.
+- **Standard ViewTransition Freeze & Single-Master Lease Protocol**: Added idempotent dual-listening and dual-emission (`cycleId`-guarded) for standard `ag-theme:vt-pause` / `ag-theme:vt-resume` events and `data-ag-theme-vt-freeze="1"` alongside legacy `ag-br:*` signals, and enabled standalone Prism detection to recognize active `.obsidian-prism-master.json` single-master leases with strict `lstatSync` symlink refusal, expiry validation, and full legacy fallback.
+
+---
+
+### 中文更新摘要
+
+**社区修复与交互体验升级**
+- **根治侧栏状态气泡幽灵闪现（`PR #40`，感谢 `@Gruu6y`，保留原 Git `Author` 署名）**：将 `.ag-br-status-tooltip` 的定位与显隐规则从懒加载 `BR_POP` 切片移入核心侧栏样式，补齐 `aria-hidden` 同步并收窄宿主原生 `[role="tooltip"]` 规则，彻底消除隐藏状态气泡的闪现与多余 `pop-style` 唤醒。
+- **修复展开遥测弹窗被回到底部按钮遮挡（`PR #37` / `#36`，感谢 `@ChenYueC`，保留原 Git `Author` 署名）**：遥测弹窗展开期间同步为对话视口内输入框外层 `.z-10` 容器标记 `data-ag-br-pv-open="1"` 并抬升层级，确保 `.agy-scroll-bottom` 不再压过遥测详情卡。
+- **终端命令卡片去圆角误伤、去套娃与满宽收口（`PR #35` / `#34` 与 `#33`，感谢 `@ChenYueC`，保留原 Git `Author` 署名）**：将 Markdown `pre > div` 代码块样式精准排除在 `.group/terminal-card` 输出区之外（`#34`/`PR #35`），以 `data-ag-br-term-host="1"` 跳过 L3 外框套娃并清零右侧留白，让展开后的终端命令卡片满宽对齐、清爽无双层嵌套（`#33`）。
+- **首页/新会话模型选择器接入自定义 Agent（`#38`，感谢 `@orbitoo` 反馈与线索）**：在模型选择器既有 Fiber 路径上零额外步数顺读宿主 `footerExtra` 数据并复用原版显隐条件，保持底部模型胶囊极简清爽，在面板底栏新增素烧「自定义 Agent」入口与右侧二级素烧浮卡（支持展开自动刷新、默认/自定义水银切换、`pop-style` 保活、中英双语及底部「管理 / 新建（原生）」一键直达）。
+- **全面适配修饰键发送模式（`#39`，感谢 `@orbitoo` 反馈与复现）**：打通首页剧场、对话反馈动效与行动球三处的 `sendWithModEnter` 识别——开启修饰键发送时裸按 `Enter` 与 `Shift+Enter` 正常换行，`Ctrl+Enter` / `Cmd+Enter` / `Alt+Enter`（含 `Shift+Ctrl/Cmd+Enter`）准确触发发送动效与提示文案。
+
+**焦点稳定、样式隔离与通用协议对齐**
+- **模型切档焦点抢占根治**：将模型切换器的焦点拦截升级为同步包裹编辑器与 `ed.__lexicalEditor` 的实例级屏蔽，配合 `finally` 精确恢复原属性描述符、捕获级旁路兜底与扩展容器查找，根治切档时 Lexical 微任务异步抢焦引发的界面闪烁。
+- **路由延迟回收修复与 CSS 通配预算加固**：修复 `bus-router` `onPtrOut` 在 `keepUntil` 窗口内提前短路导致延迟回收失灵的问题；将 17 份编译 CSS 累计通配规则压减至 `2 <= 4`，并为基础 `.agy-dialog`、`div[role="dialog"]`、`[role="alertdialog"]` 补齐 `:not([data-ag-ext-plugin="1"])` 第三方插件隔离。
+- **标准视图过渡冻结与单主租约协议对齐**：全链路双听双发标准 `ag-theme:vt-pause` / `ag-theme:vt-resume` 事件（带 `cycleId` 幂等防重入）及 `data-ag-theme-vt-freeze="1"` 属性并 100% 兼容旧版信号；独立模式检测器新增 `.obsidian-prism-master.json` 单主租约感知，严格通过 `lstatSync` 拒绝符号链接并在租约过期、失效或文件缺失时安全回退独立复燃。
+
 ## [v0.2.5] - 2026-12-30
 
 ### English Summary
